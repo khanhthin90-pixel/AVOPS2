@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gran Turismo 4 — Copyright Screen Hang Investigation — AVOPS2 Compatibility Report</title>
+<meta name="description" content="Gran Turismo 4 (SCUS_973.28) loads its executable and displays the copyright/legal notice in AVOPS2, then transitions to a black screen. EE, CDVD and DMA hang investigation is ongoing.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://khanhthin90-pixel.github.io/AVOPS2/games/gran-turismo-4.html">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121e30;--text:#edf3fb;--muted:#a9b8ca;--line:#293b52;--accent:#70e1bd;--blue:#8abaff;--warn:#ffd58a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#18324a 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(900px,calc(100% - 36px));margin:auto}header{padding:20px 0;border-bottom:1px solid var(--line)}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.hero{padding:54px 0 28px}.eyebrow{color:var(--accent);font-weight:750;letter-spacing:.13em;text-transform:uppercase;font-size:.8rem}
+h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.08;letter-spacing:-.04em;margin:12px 0}h2{font-size:1.35rem;margin:30px 0 10px;color:var(--accent)}
+p,li{color:#c3d0df}.summary,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+.status{display:inline-block;border:1px solid #80532f;background:#382718;color:#ffc18b;border-radius:999px;padding:4px 10px;font-size:.82rem;font-weight:800}
+code{overflow-wrap:anywhere;background:#08101b;padding:2px 5px;border-radius:4px;color:#cfe4ff}
+.back{display:inline-block;margin:12px 0 28px;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+footer{border-top:1px solid var(--line);margin-top:42px;padding:24px 0;color:var(--muted);font-size:.9rem}
+.callout{border-left:3px solid var(--warn);padding:12px 15px;background:#2c261b;border-radius:0 10px 10px 0}
+</style></head><body>
+<header><div class="wrap"><a href="../" aria-label="Home">⌂ HOME</a> / Gran Turismo 4 game compatibility report</div></header>
+<main class="wrap"><div class="hero"><div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div><h1>Gran Turismo 4 — Copyright Screen Hang Investigation</h1><span class="status">BOOT</span>
+<div class="summary"><strong>Current result:</strong> Gran Turismo 4 displays the copyright/legal notice (©2005 Sony Computer Entertainment Inc.), then transitions to a black screen. The game has not reached its main menu or gameplay. Investigation is ongoing.</div></div>
+<section><h2>Observed boot progress</h2><div class="panel"><ul>
+<li>Disc executable identified as <code>cdrom0:\SCUS_973.28;1</code>.</li>
+<li>IOP <code>loadelf</code> reports that <code>SCUS_973.28;1</code> loaded successfully, with start address <code>0x01000008</code>.</li>
+<li>IOP reboot/update and multiple module loads are observed, including <code>SIO2MAN</code>, <code>MTAPMAN</code>, <code>MCMAN</code>, <code>MCSERV</code>, <code>PADMAN</code>, <code>LIBSD</code> and USB-related modules.</li>
+<li>The game renders its copyright/legal notice. After that screen, output becomes black and no main menu/gameplay is observed.</li>
+</ul></div></section>
+<section><h2>EE execution stops progressing</h2><div class="panel"><p>Two captured hang reports show the EE at the same program counter and the CD position unchanged:</p><ul>
+<li><code>khung=836</code>: <code>EE=00081FC0</code>, <code>cd=1651</code>.</li>
+<li><code>khung=1320</code>: <code>EE=00081FC0</code>, <code>cd=1651</code>.</li>
+</ul><p>This repeated state is consistent with the EE becoming stuck or waiting for an event/condition that is not being satisfied. The instruction sequence around <code>0x00081FC0</code> has not yet been fully disassembled in this investigation, so the exact wait condition is not confirmed.</p></div></section>
+<section><h2>GS and VU activity during the captured interval</h2><div class="panel"><p>The diagnostic snapshot reports:</p><ul>
+<li><code>prims=0</code> and <code>uploads=0</code>.</li>
+<li><code>gif=4</code> over the reported four-frame interval.</li>
+<li><code>vu0=0</code>, <code>vu1=0</code> and <code>xgkick=0</code> in the since-start counters.</li>
+</ul><p>These counters show no recorded new GS primitive/upload or VU/XGKICK activity in the sampled interval. They do not, by themselves, explain why the game stopped or prove that the GS/VU subsystem caused the hang.</p></div></section>
+<section><h2>DMA and interrupt state — investigation targets</h2><div class="panel"><ul>
+<li>EE DMA channel 5: <code>CHCR=0x00000184</code>, <code>MADR=0x00886780</code>, <code>QWC=0</code>.</li>
+<li>IOP DMA channel 10: <code>CHCR=0x41000300</code>, <code>BCR=0x00000020</code>.</li>
+<li>IOP DMA channel 9: <code>CHCR=0x00000701</code>, <code>BCR=0x00000020</code>, <code>TADR=0x0001C4DC</code>.</li>
+<li>Captured EE interrupt state: <code>INTC STAT=0x0008</code>, <code>MASK=0x1827</code>.</li>
+</ul><p>These are useful snapshots for tracing DMA completion, interrupt delivery and EE/IOP synchronization. A waiting DMA channel is an observed symptom, not proof that the channel itself is the root cause. Register-write history and event/interrupt traces are still needed.</p></div></section>
+<section><h2>External compatibility references</h2><div class="panel"><p>External PCSX2 compatibility notes have documented a Gran Turismo 4 hang after the copyright screen, with a historical dual-layer disc handling issue reported as one cause in that emulator. Separate technical discussion also mentions an EE wait location around <code>0x81FC0</code> in connection with GT4. These are investigation leads only: they do not establish that AVOPS2 has the same bug or that dual-layer handling is the cause of this test failure.</p><p>References: <a href="https://wiki.pcsx2.net/Gran_Turismo_4">PCSX2 Wiki — Gran Turismo 4</a>; <a href="https://github.com/PCSX2/pcsx2">PCSX2 source project</a>.</p></div></section>
+<section><h2>Investigation plan — still in progress</h2><div class="panel"><ol>
+<li>Disassemble EE instructions around <code>0x00081FC0</code> and identify the exact branch, polling loop or synchronization wait.</li>
+<li>Trace CDVD layer/sector handling for this disc, including any layer transition assumptions; do not assume a dual-layer fault without trace evidence.</li>
+<li>Record EE DMA channel 5 and IOP DMA channels 9/10 register writes, completion events and interrupt delivery leading up to the hang.</li>
+<li>Check EE/IOP SIF synchronization, event flags and interrupt masks against PS2 hardware documentation and a known-good emulator implementation.</li>
+<li>After a root cause is established, implement the smallest correction and add regression tests before retesting.</li>
+</ol><p class="callout"><strong>Current investigation status:</strong> Root cause not yet identified. No fix is claimed or applied. Gran Turismo 4 remains classified as BOOT while analysis continues.</p></div></section>
+<a class="back" href="../" aria-label="Return to AVOPS2 home">⌂ HOME — Back to AVOPS2</a>
+</main><footer><div class="wrap">Independent experimental PlayStation 2 emulator project. Test results are build-specific and do not imply full compatibility.</div></footer>
+</body></html>
