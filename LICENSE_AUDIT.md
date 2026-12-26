@@ -12,7 +12,7 @@
 - Trong mã nguồn có nhiều chú thích nói rõ PCSX2 được dùng để đối chiếu hành vi hoặc tham khảo thiết kế. Tham khảo kiến trúc, hành vi phần cứng hay tài liệu kỹ thuật không tự động đồng nghĩa với sao chép mã nguồn.
 - Chưa phát hiện bằng chứng trực tiếp, trong các phần đã kiểm tra, đủ để kết luận có đoạn mã PCSX2 được sao chép vào AVOPS2. Tuy nhiên, chưa thực hiện so sánh từng dòng/toàn bộ lịch sử nên không thể kết luận không có sao chép.
 - `src/ipu_vlc.hpp` là mục cần ưu tiên truy nguyên: phần đầu tệp mô tả các bảng mã VLC theo ISO/IEC 13818-2 Annex B; trong tệp có chú thích nhắc đến cách PCSX2 giải mã một trường hợp. Cần xác định chính xác bảng được tự nhập từ tiêu chuẩn, lấy từ nguồn nào, hoặc chuyển đổi từ implementation có sẵn.
-- **Khuyến nghị hiện tại: giữ repository Private; chưa quảng bá dự án là MIT-cleared và chưa phát hành binary/source theo tuyên bố MIT cho đến khi xử lý các mục chưa rõ.**
+- **Lưu ý phát hành:** báo cáo này chưa xác nhận MIT bao phủ hợp lệ toàn bộ repository. Việc công khai repository không đồng nghĩa với kết luận rằng mọi tệp đã được kiểm toán hoặc có thể phát hành theo MIT.
 
 ## 2. Những gì đã kiểm tra trực tiếp trên GitHub
 
@@ -75,7 +75,7 @@ Tài liệu tham khảo:
 
 ## 5. Quyết định phát hành ở thời điểm này
 
-- Repository: giữ **Private**.
+- Repository: chế độ công khai do chủ dự án quyết định; báo cáo này không xác nhận quyền phát hành theo MIT.
 - File `LICENSE`: chưa tự ý thay đổi; văn bản MIT hiện tại được giữ nguyên nhưng chưa được xác nhận bao phủ toàn bộ repository.
 - Không thêm tuyên bố “đã kiểm toán sạch”, “không chứa mã GPL” hoặc “toàn bộ source MIT” vào README.
 - Chỉ sau khi hoàn tất truy nguyên và xử lý các mục chưa rõ mới quyết định giữ MIT, dùng nhiều giấy phép, hoặc thay thế phần có vấn đề.
@@ -115,7 +115,7 @@ Các cặp tệp đã kiểm tra:
 
 Trong các cặp tệp và phép so sánh văn bản nêu trên, **chưa phát hiện đoạn triển khai dài trùng nguyên văn** đủ để kết luận AVOPS2 đã sao chép mã PCSX2. Có một số bảng dữ liệu/hằng số chung liên quan đến định dạng phần cứng hoặc MPEG. Kết quả âm tính của phép so sánh không loại trừ việc chuyển thể đã được viết lại, tương đồng về cấu trúc/logic, hoặc nguồn gốc không rõ của bảng dữ liệu.
 
-Vì vậy, kết luận giấy phép không thay đổi: đây vẫn là rà soát kỹ thuật sơ bộ, chưa phải kiểm toán toàn bộ và chưa phải ý kiến pháp lý. Giữ repository Private; chưa tuyên bố MIT-cleared. Không thay đổi `LICENSE` hoặc mã thực thi trong đợt cập nhật tài liệu này.
+Vì vậy, kết luận giấy phép không thay đổi: đây vẫn là rà soát kỹ thuật sơ bộ, chưa phải kiểm toán toàn bộ và chưa phải ý kiến pháp lý. Chưa tuyên bố MIT-cleared. Không thay đổi `LICENSE` hoặc mã thực thi trong đợt cập nhật tài liệu này.
 
 ### 7.4. Việc còn lại
 
