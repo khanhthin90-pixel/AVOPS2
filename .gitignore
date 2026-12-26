@@ -1,0 +1,18 @@
+build*/
+out/
+*.exe
+*.dll
+# BIOS, đĩa game, dump có chứa dữ liệu BIOS/game
+*.bin
+*.rom
+*.iso
+*.cue
+*.chd
+*.cso
+*.elf
+avops2_*
+avops2.ini
+chay_log.txt
+*.ppm
+*.png
+*.wav

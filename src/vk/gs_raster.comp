@@ -1,0 +1,238 @@
+// GS rasterizer: triangles, sprites, and points / lines stepped on the CPU. One workgroup draws one 16x16 screen tile, its primitives in submission order.
+// Invocation (lx, ly) owns pixels x = lx and lx + 8 of row ly: in the 16-bit formats exactly those two share a
+// 32-bit word, so no two invocations ever touch the same word. Arithmetic follows Gs::pixel / Gs::raster_prim.
+#version 450
+layout(local_size_x = 8, local_size_y = 16) in;
+
+struct Prim {
+    int erow[3]; uint z0[2], zdx[2], zdy[2];
+    uint fb, z, width, fbmsk, zmax, flags, atst, aref, afail, ztst, blend, fix, fogcol, tpsm, tbase, twidth, tfx, ta0, ta1, paloff;
+    int wu[4], wv[4];
+    int x0, x1, y0, y1;
+    int esx[3], esy[3], ebias[3];
+    float inv, s[3], t[3], q[3];
+    uint col[3], flat_;
+    float fog[3];
+    uint sz; float av, dv; int ay; uint line;
+};
+layout(set = 0, binding = 0, std430) buffer Vram { uint vram[]; };
+layout(set = 0, binding = 1, std430) readonly buffer Shadow { uint shadow_[]; };   // texture pages as they were before a feedback draw
+layout(set = 0, binding = 2, std430) readonly buffer Prims { Prim prims[]; };
+layout(set = 0, binding = 3, std430) readonly buffer Tiles { uvec4 tiles[]; };     // x, y, first index, count
+layout(set = 0, binding = 4, std430) readonly buffer Bins { uint bins[]; };
+layout(set = 0, binding = 5, std430) readonly buffer Pals { uint pals[]; };
+layout(set = 0, binding = 6, std430) readonly buffer Lines { uint lines[]; };
+layout(push_constant) uniform Push { uint tile_base; };
+
+const uint SPRITE = 1u << 0, F16 = 1u << 1, Z16 = 1u << 2, FS = 1u << 3, ZS = 1u << 4, FZ = 1u << 5, GOURAUD = 1u << 6,
+    TME = 1u << 7, ABE = 1u << 8, PABE = 1u << 9, FBA = 1u << 10, CLAMPC = 1u << 11, ATE = 1u << 12, DATE = 1u << 13,
+    DATM = 1u << 14, ZTEST = 1u << 15, ZWRITE = 1u << 16, TCC = 1u << 17, LINEAR = 1u << 18, AEM = 1u << 19,
+    UVC = 1u << 20, FOG = 1u << 21, F24 = 1u << 22, FEEDBACK = 1u << 23,
+    AA = 1u << 24, LINE = 1u << 25, XMAJOR = 1u << 26;
+
+const int BLOCK16[32] = int[](0,2,8,10, 1,3,9,11, 4,6,12,14, 5,7,13,15, 16,18,24,26, 17,19,25,27, 20,22,28,30, 21,23,29,31);
+const int BLOCK16S[32] = int[](0,2,16,18, 1,3,17,19, 8,10,24,26, 9,11,25,27, 4,6,20,22, 5,7,21,23, 12,14,28,30, 13,15,29,31);
+const int COL16[64] = int[](0,2,8,10,16,18,24,26,1,3,9,11,17,19,25,27, 4,6,12,14,20,22,28,30,5,7,13,15,21,23,29,31,
+    32,34,40,42,48,50,56,58,33,35,41,43,49,51,57,59, 36,38,44,46,52,54,60,62,37,39,45,47,53,55,61,63);
+const int COL8[128] = int[](0,4,16,20,32,36,48,52,2,6,18,22,34,38,50,54, 8,12,24,28,40,44,56,60,10,14,26,30,42,46,58,62,
+    33,37,49,53,1,5,17,21,35,39,51,55,3,7,19,23, 41,45,57,61,9,13,25,29,43,47,59,63,11,15,27,31,
+    96,100,112,116,64,68,80,84,98,102,114,118,66,70,82,86, 104,108,120,124,72,76,88,92,106,110,122,126,74,78,90,94,
+    65,69,81,85,97,101,113,117,67,71,83,87,99,103,115,119, 73,77,89,93,105,109,121,125,75,79,91,95,107,111,123,127);
+const int FIRST4[16] = int[](0,8,32,40,64,72,96,104, 65,73,97,105,1,9,33,41);
+
+// BLOCK32 and COL32 are bit interleaves: computing them is much cheaper than indexing a constant array
+uint block32(uint bx, uint by) { return (bx & 1u) | ((by & 1u) << 1) | ((bx & 2u) << 1) | ((by & 2u) << 2) | ((bx & 4u) << 2); }
+uint col32(uint x, uint y) { return (x & 1u) | ((x & 6u) << 1) | ((y & 1u) << 1) | ((y & 6u) << 3); }
+uint addr32(uint base, uint bw, uint x, uint y, bool z) {
+    uint page = (base >> 5) + (y >> 5) * bw + (x >> 6);
+    uint block = (base & 31u) + (block32((x >> 3) & 7u, (y >> 3) & 3u) ^ (z ? 24u : 0u));
+    return ((page * 32u + block) * 64u + col32(x & 7u, y & 7u)) & 0xFFFFFu;
+}
+uint addr16(uint base, uint bw, uint x, uint y, bool z, bool sv) {
+    uint page = (base >> 5) + (y >> 6) * bw + (x >> 6);
+    uint i = ((y >> 3) & 7u) * 4u + ((x >> 4) & 3u);
+    uint block = (base & 31u) + uint((sv ? BLOCK16S[i] : BLOCK16[i]) ^ (z ? 24 : 0));
+    return ((page * 32u + block) * 128u + uint(COL16[(y & 3u) * 16u + (x & 15u)]) + ((y >> 2) & 1u) * 64u) & 0x1FFFFFu;
+}
+uint addr8(uint base, uint bw, uint x, uint y) {
+    uint page = (base >> 5) + (y >> 6) * (bw >> 1) + (x >> 7);
+    uint block = (base & 31u) + block32((x >> 4) & 7u, (y >> 4) & 3u);
+    return ((page * 32u + block) * 256u + uint(COL8[(y & 7u) * 16u + (x & 15u)]) + ((y >> 3) & 1u) * 128u) & 0x3FFFFFu;
+}
+uint addr4(uint base, uint bw, uint x, uint y) {
+    uint page = (base >> 5) + (y >> 7) * (bw >> 1) + (x >> 7);
+    uint block = (base & 31u) + uint(BLOCK16[((y >> 4) & 7u) * 4u + ((x >> 5) & 3u)]);
+    uint column = (y >> 2) & 3u, r = (y & 3u) ^ ((column & 1u) << 1);
+    uint n = uint(FIRST4[(r >> 1) * 8u + (x & 7u)]) + 2u * ((x >> 3) & 3u) + 16u * (r & 1u);
+    return ((page * 32u + block) * 512u + (n ^ (column & 1u)) + column * 128u) & 0x7FFFFFu;
+}
+uint load16(uint n) { return (vram[n >> 1] >> ((n & 1u) * 16u)) & 0xFFFFu; }
+void store16(uint n, uint v) {
+    uint s = (n & 1u) * 16u;
+    vram[n >> 1] = (vram[n >> 1] & ~(0xFFFFu << s)) | ((v & 0xFFFFu) << s);
+}
+uint wide(uint c) { return ((c & 31u) << 3) | ((c & 0x3E0u) << 6) | ((c & 0x7C00u) << 9) | ((c & 0x8000u) << 16); }
+uint narrow_(uint c) { return ((c >> 3) & 31u) | ((c >> 6) & 0x3E0u) | ((c >> 9) & 0x7C00u) | ((c >> 16) & 0x8000u); }
+ivec4 unpack(uint c) { return ivec4(c & 255u, (c >> 8) & 255u, (c >> 16) & 255u, c >> 24); }
+uint pack(ivec4 c) { uvec4 u = uvec4(clamp(c, ivec4(0), ivec4(255))); return u.x | (u.y << 8) | (u.z << 16) | (u.w << 24); }
+
+uint p;   // the primitive being drawn
+#define P prims[p]
+
+uint texword(uint n) { return (P.flags & FEEDBACK) != 0u ? shadow_[n] : vram[n]; }
+uint texel(int iu, int iv) {
+    uint u = uint(iu), v = uint(iv), psm = P.tpsm;
+    bool z = psm >= 0x30u;
+    if (psm == 0x13u) { uint n = addr8(P.tbase, P.twidth, u, v); return pals[P.paloff + ((texword(n >> 2) >> ((n & 3u) * 8u)) & 255u)]; }
+    if (psm == 0x14u) { uint n = addr4(P.tbase, P.twidth, u, v); return pals[P.paloff + ((texword(n >> 3) >> ((n & 7u) * 4u)) & 15u)]; }
+    if ((psm & 0xFu) == 2u || (psm & 0xFu) == 0xAu) {
+        uint n = addr16(P.tbase, P.twidth, u, v, z, (psm & 0xFu) == 0xAu);
+        uint c = wide((texword(n >> 1) >> ((n & 1u) * 16u)) & 0xFFFFu);
+        uint a = (c & 0x80000000u) != 0u ? P.ta1 << 24 : ((P.flags & AEM) != 0u && (c & 0xFFFFFFu) == 0u) ? 0u : P.ta0 << 24;
+        return (c & 0xFFFFFFu) | a;
+    }
+    uint w = texword(addr32(P.tbase, P.twidth, u, v, z));
+    if (psm == 0x1Bu) return pals[P.paloff + (w >> 24)];
+    if (psm == 0x24u) return pals[P.paloff + ((w >> 24) & 15u)];
+    if (psm == 0x2Cu) return pals[P.paloff + (w >> 28)];
+    if (psm == 1u || psm == 0x31u) return (w & 0xFFFFFFu) | (((P.flags & AEM) != 0u && (w & 0xFFFFFFu) == 0u) ? 0u : P.ta0 << 24);
+    return w;
+}
+int wrapu(int c) { return (min(max(c, P.wu[0]), P.wu[1]) & P.wu[2]) | P.wu[3]; }
+int wrapv(int c) { return (min(max(c, P.wv[0]), P.wv[1]) & P.wv[2]) | P.wv[3]; }
+int ifloor(float f) { return int(clamp(floor(f), -1.0e9, 1.0e9)); }
+uint filtered(float u, float v) {
+    if ((P.flags & LINEAR) == 0u) return texel(wrapu(ifloor(u)), wrapv(ifloor(v)));
+    precise float us = u - 0.5, vs = v - 0.5;
+    int iu = ifloor(us), iv = ifloor(vs);
+    precise float du = (us - float(iu)) * 16.0, dv = (vs - float(iv)) * 16.0;
+    int fu = int(du), fv = int(dv);
+    if (fu == 0 && fv == 0) return texel(wrapu(iu), wrapv(iv));
+    int x0 = wrapu(iu), x1 = wrapu(iu + 1), y0 = wrapv(iv), y1 = wrapv(iv + 1);
+    ivec4 sum = unpack(texel(x0, y0)) * ((16 - fu) * (16 - fv)) + unpack(texel(x1, y0)) * (fu * (16 - fv))
+              + unpack(texel(x0, y1)) * ((16 - fu) * fv) + unpack(texel(x1, y1)) * (fu * fv);
+    return pack(sum >> 8);
+}
+
+void pixel(uint x, uint y, uint z, uint c, float u, float v, int cover, int fg) {
+    uint fl = P.flags;
+    bool f16 = (fl & F16) != 0u, z16 = (fl & Z16) != 0u;
+    uint at = f16 ? addr16(P.fb, P.width, x, y, (fl & FZ) != 0u, (fl & FS) != 0u) : addr32(P.fb, P.width, x, y, (fl & FZ) != 0u);
+    uint dst = f16 ? wide(load16(at)) : vram[at];
+    if ((fl & DATE) != 0u && (fl & F24) == 0u && (dst >> 31) != uint((fl & DATM) != 0u)) return;
+    if (P.ztst == 0u) return;
+    z = min(z, P.zmax);
+    uint za = 0u;
+    if ((fl & (ZTEST | ZWRITE)) != 0u) {
+        za = z16 ? addr16(P.z, P.width, x, y, true, (fl & ZS) != 0u) : addr32(P.z, P.width, x, y, true);
+        uint old = z16 ? load16(za) : vram[za] & P.zmax;
+        if ((fl & ZTEST) != 0u && (P.ztst == 2u ? z < old : z <= old)) return;
+    }
+    if ((fl & TME) != 0u) {
+        uint t = filtered(u, v);
+        ivec4 tc = unpack(t), vc = unpack(c);
+        ivec4 o = tc;
+        if (P.tfx != 1u) {
+            o = (tc * vc) >> 7;
+            if (P.tfx >= 2u) o += vc.a;
+        }
+        int oa = (fl & TCC) == 0u ? vc.a : P.tfx == 0u ? min(255, (tc.a * vc.a) >> 7) : P.tfx == 2u ? min(255, tc.a + vc.a) : tc.a;
+        o.a = oa;
+        c = pack(o);
+    }
+    if ((fl & FOG) != 0u) {
+        ivec4 m = (unpack(c) * fg + unpack(P.fogcol) * (255 - fg) + 255) >> 8;
+        c = (c & 0xFF000000u) | (pack(m) & 0xFFFFFFu);
+    }
+    bool write_fb = true, write_z = (fl & ZWRITE) != 0u, keep_alpha = false;
+    if ((fl & ATE) != 0u) {
+        uint sa = c >> 24, rf = P.aref, m = P.atst;
+        bool pass_ = m == 1u || (m == 2u && sa < rf) || (m == 3u && sa <= rf) || (m == 4u && sa == rf) ||
+                     (m == 5u && sa >= rf) || (m == 6u && sa > rf) || (m == 7u && sa != rf);
+        if (!pass_) {
+            if (P.afail == 0u) return;
+            if (P.afail == 1u) write_z = false; else if (P.afail == 2u) write_fb = false; else { write_z = false; keep_alpha = true; }
+        }
+    }
+    if (write_z) {
+        if (z16) store16(za, z);
+        else vram[za] = (vram[za] & ~P.zmax) | z;
+    }
+    if (!write_fb) return;
+    if ((fl & F24) != 0u) { dst = (dst & 0xFFFFFFu) | 0x80000000u; keep_alpha = true; }
+    bool aa_blend = (fl & AA) != 0u && cover < 256;
+    if (aa_blend) c = (c & 0xFFFFFFu) | (uint(cover >> 1) << 24);
+    if (((fl & ABE) != 0u || aa_blend) && !((fl & PABE) != 0u && (c >> 31) == 0u)) {
+        uint sel = (P.blend >> 4) & 3u;
+        int f = int(sel == 0u ? c >> 24 : sel == 1u ? dst >> 24 : P.fix);
+        ivec3 cs = unpack(c).rgb, cd = unpack(dst).rgb;
+        uint a = P.blend & 3u, b = (P.blend >> 2) & 3u, d = (P.blend >> 6) & 3u;
+        ivec3 ta = a == 0u ? cs : a == 1u ? cd : ivec3(0), tb = b == 0u ? cs : b == 1u ? cd : ivec3(0), td = d == 0u ? cs : d == 1u ? cd : ivec3(0);
+        ivec3 r = (((ta - tb) * f) >> 7) + td;
+        if ((fl & CLAMPC) == 0u) r &= 255;
+        c = (c & 0xFF000000u) | (pack(ivec4(r, 0)) & 0xFFFFFFu);
+    }
+    if ((fl & FBA) != 0u) c |= 0x80000000u;
+    uint m = P.fbmsk | (keep_alpha ? 0xFF000000u : 0u);
+    if (f16) store16(at, narrow_((dst & m) | (c & ~m)));
+    else vram[at] = (vram[at] & m) | (c & ~m);
+}
+
+// 64-bit two's complement in two words (x = low, y = high)
+uvec2 mul64(uint lo, uint hi, uint n) { uint msb, lsb; umulExtended(lo, n, msb, lsb); return uvec2(lsb, msb + hi * n); }
+uvec2 add64(uvec2 a, uvec2 b) { uint carry, lo = uaddCarry(a.x, b.x, carry); return uvec2(lo, a.y + b.y + carry); }
+
+void draw(int x, int y) {
+    if (x < P.x0 || x > P.x1 || y < P.y0 || y > P.y1) return;
+    if ((P.flags & LINE) != 0u) {   // one entry per major-axis step from ay: minor, two coverages, colour, z, u, v
+        bool xm = (P.flags & XMAJOR) != 0u;
+        int k = (xm ? x : y) - P.ay;
+        if (k < 0 || k >= int(P.sz)) return;
+        uint at = P.line + uint(k) * 7u;
+        int across = (xm ? y : x) - int(lines[at]);
+        if (across < 0 || across > 1) return;
+        int cover = int(lines[at + 1u + uint(across)]);
+        if (cover <= 0) return;
+        pixel(uint(x), uint(y), lines[at + 4u], lines[at + 3u], uintBitsToFloat(lines[at + 5u]), uintBitsToFloat(lines[at + 6u]), cover, int(P.fog[0]));
+        return;
+    }
+    if ((P.flags & SPRITE) != 0u) {
+        float u = 0.0; precise float v = 0.0;
+        if ((P.flags & TME) != 0u) { u = uintBitsToFloat(lines[P.line + uint(x - P.x0)]); v = P.av + P.dv * float(y * 16 - P.ay); }
+        pixel(uint(x), uint(y), P.sz, P.flat_, u, v, 256, int(P.fog[0]));
+        return;
+    }
+    int w[3];
+    for (int k = 0; k < 3; k++) {   // the products may wrap; the sum is exact because the true value fits
+        w[k] = P.erow[k] + P.esy[k] * (y - P.y0) + P.esx[k] * (x - P.x0);
+        if (w[k] + P.ebias[k] < 0) return;
+    }
+    precise float l0 = float(w[0]) * P.inv, l1 = float(w[1]) * P.inv;
+    precise float l2 = 1.0 - l0 - l1;
+    uint z = add64(add64(uvec2(P.z0[0], P.z0[1]), mul64(P.zdx[0], P.zdx[1], uint(x - P.x0))),
+                   mul64(P.zdy[0], P.zdy[1], uint(y - P.y0))).y;
+    uint col = P.flat_;
+    if ((P.flags & GOURAUD) != 0u) {
+        precise vec4 f = l0 * vec4(unpack(P.col[0])) + l1 * vec4(unpack(P.col[1])) + l2 * vec4(unpack(P.col[2]));
+        col = pack(ivec4(f + 0.5));
+    }
+    float u = 0.0, v = 0.0;
+    if ((P.flags & TME) != 0u) {
+        precise float q = (P.flags & UVC) != 0u ? 1.0 : l0 * P.q[0] + l1 * P.q[1] + l2 * P.q[2];
+        precise float nu = l0 * P.s[0] + l1 * P.s[1] + l2 * P.s[2], nv = l0 * P.t[0] + l1 * P.t[1] + l2 * P.t[2];
+        u = nu / q; v = nv / q;
+    }
+    int fg = 255;
+    if ((P.flags & FOG) != 0u) { precise float ff = l0 * P.fog[0] + l1 * P.fog[1] + l2 * P.fog[2] + 0.5; fg = int(clamp(ff, 0.0, 255.0)); }
+    pixel(uint(x), uint(y), z, col, u, v, 256, fg);
+}
+
+void main() {
+    uvec4 tile = tiles[tile_base + gl_WorkGroupID.x];
+    int x = int(tile.x * 16u + gl_LocalInvocationID.x), y = int(tile.y * 16u + gl_LocalInvocationID.y);
+    for (uint i = 0u; i < tile.w; i++) {
+        p = bins[tile.z + i];
+        draw(x, y);
+        draw(x + 8, y);
+    }
+}
