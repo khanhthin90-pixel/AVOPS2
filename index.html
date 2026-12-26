@@ -74,6 +74,19 @@
     .compat-status.nothing{color:#ff9d9d;border-color:#754343;background:#351f25}
     .compat-count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.86rem;margin-left:4px}
     .compat-empty{padding:22px;text-align:center;color:var(--muted)}
+    .game-open{border:0;background:none;color:var(--accent);font:inherit;font-weight:800;text-align:left;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+    .game-open:hover{color:#b6ffe9}
+    .game-detail-dialog{width:min(820px,calc(100% - 28px));max-height:85vh;overflow:auto;background:#101c2c;color:var(--text);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 24px 80px #000b}
+    .game-detail-dialog::backdrop{background:#020712d9}
+    .game-detail-dialog h3{font-size:1.35rem;margin:0 0 8px}
+    .game-detail-dialog h4{margin:18px 0 6px;color:var(--accent)}
+    .game-detail-dialog p,.game-detail-dialog li{color:#c3d0df}
+    .game-detail-dialog .dialog-close{float:right;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:7px 12px;cursor:pointer}
+    .game-meta{color:var(--muted);font-size:.9rem;margin-bottom:15px}
+    .finding{border-left:3px solid var(--blue);background:#15263a;padding:12px 15px;border-radius:0 10px 10px 0;margin:12px 0}
+    .finding strong{color:#d9eaff}
+    .pending-test{border:1px dashed #8b7545;background:#2b261b;border-radius:12px;padding:16px;margin-top:18px}
+
     .notice{border-left:3px solid var(--warn);padding:14px 17px;background:#2c261b;border-radius:0 12px 12px 0;color:#f4dfb7}
     .notice p{color:#f4dfb7;margin:0}
     .code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#08101b;border:1px solid var(--line);border-radius:12px;padding:16px;color:#cfe4ff;font: .9rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
@@ -116,23 +129,14 @@
   </div></section>
 
   <section id="progress"><div class="wrap">
-    <h2>Development progress</h2>
-    <p>Developer-reported tests on Windows 11 using an Intel Core i3-N305 CPU and integrated Intel UHD graphics have reached gameplay in the following titles:</p>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Game</th><th>Reported test result</th><th>Current status</th></tr></thead>
-      <tbody>
-        <tr><td>Grand Theft Auto III</td><td>About 12–14 FPS on average; lighter scenes may reach around 20 FPS</td><td>Reached gameplay; visual and performance issues remain</td></tr>
-        <tr><td>Grand Theft Auto: Vice City</td><td>About 12–14 FPS on average; lighter scenes may reach around 20 FPS</td><td>Reached gameplay; visual and performance issues remain</td></tr>
-        <tr><td>Grand Theft Auto: San Andreas</td><td>About 12–14 FPS on average; lighter scenes may reach around 20 FPS</td><td>Reached gameplay; visual and performance issues remain</td></tr>
-      </tbody>
-    </table></div>
-    <p class="small" style="margin-top:12px">These are development-team observations, not independent benchmarks or guaranteed frame rates. Results vary by scene, settings and hardware.</p>
-    <div class="notice" style="margin-top:18px"><p><strong>Known limitations:</strong> low performance, audio stutter, broken or distorted text rendering, character-display errors and other graphical glitches. Reaching gameplay does not mean a game is fully playable or accurately emulated.</p></div>
+    <h2>Development progress — v0.1 EXPERIMENT</h2>
+    <p>All compatibility notes on this page refer to the developer's current <strong>AVOPS2 v0.1 EXPERIMENT</strong> test build. This is an in-development test version, not a stable release. Select any game in the compatibility table below to read its individual test record.</p>
+    <div class="notice"><p><strong>Important:</strong> Results are build-specific observations. They are not claims of full compatibility, and performance figures must not be treated as guaranteed benchmarks.</p></div>
   </div></section>
 
   <section id="compatibility"><div class="wrap">
     <h2>Game compatibility ranking</h2>
-    <p>Browse tested titles by their current boot and gameplay progress. Select a status to filter the list, or search by game name.</p>
+    <p>Click a game title to open its full test record, including what currently works, observed problems and investigation status. Records below are for <strong>AVOPS2 v0.1 EXPERIMENT</strong>.</p>
     <div class="compat-toolbar" role="group" aria-label="Filter games by compatibility status">
       <button class="compat-filter" type="button" data-status="All" aria-pressed="true">All <span class="compat-count" data-count="All">4</span></button>
       <button class="compat-filter" type="button" data-status="Playable" aria-pressed="false">Playable <span class="compat-count" data-count="Playable">0</span></button>
@@ -145,18 +149,27 @@
     <input id="compat-search" class="compat-search" type="search" placeholder="Type a game title…" autocomplete="off">
     <div class="table-wrap" style="margin-top:14px">
       <table id="compat-table">
-        <thead><tr><th>Rank</th><th>Game</th><th>Status</th><th>Test notes</th></tr></thead>
+        <thead><tr><th>Rank</th><th>Game — click for details</th><th>Status</th><th>Short result</th></tr></thead>
         <tbody>
-          <tr data-status="In-game"><td>1</td><td>Grand Theft Auto III</td><td><span class="compat-status ingame">In-game</span></td><td>Reaches gameplay; low performance and graphics issues remain.</td></tr>
-          <tr data-status="In-game"><td>2</td><td>Grand Theft Auto: Vice City</td><td><span class="compat-status ingame">In-game</span></td><td>Reaches gameplay; loading, performance and visual issues remain.</td></tr>
-          <tr data-status="In-game"><td>3</td><td>Grand Theft Auto: San Andreas</td><td><span class="compat-status ingame">In-game</span></td><td>Reaches gameplay; low performance and compatibility issues remain.</td></tr>
-          <tr data-status="Boot"><td>4</td><td>FIFA 13</td><td><span class="compat-status boot">Boot</span></td><td>Observed Sony/EA startup screens; does not yet reach gameplay.</td></tr>
+          <tr data-status="In-game"><td>1</td><td><button class="game-open" type="button" data-game="gta3">Grand Theft Auto III ↗</button></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; severe performance and compatibility issues remain.</td></tr>
+          <tr data-status="In-game"><td>2</td><td><button class="game-open" type="button" data-game="vicecity">Grand Theft Auto: Vice City ↗</button></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing; loading and visual issues remain.</td></tr>
+          <tr data-status="In-game"><td>3</td><td><button class="game-open" type="button" data-game="gtasa">Grand Theft Auto: San Andreas ↗</button></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; very low performance and compatibility issues remain.</td></tr>
+          <tr data-status="Boot"><td>4</td><td><button class="game-open" type="button" data-game="fifa13">FIFA 13 ↗</button></td><td><span class="compat-status boot">Boot</span></td><td>Sony/EA startup observed; game does not reach gameplay. EE fault investigation ongoing.</td></tr>
         </tbody>
       </table>
       <div id="compat-empty" class="compat-empty" hidden>No tested games in this category yet. Untested titles are not listed as failures.</div>
     </div>
-    <p class="small" style="margin-top:12px">Status definitions: <strong>Playable</strong> = can play through with no major blocking issues; <strong>In-game</strong> = gameplay is reached but major issues remain; <strong>Menu</strong> = reaches a game menu only; <strong>Boot</strong> = reaches startup/logo only; <strong>Nothing</strong> = tested but no meaningful output. Categories reflect developer observations, not independent compatibility certification. Empty categories mean no verified entry has been added yet.</p>
+    <div class="pending-test">
+      <strong>FIFA 15 — Awaiting test</strong>
+      <p style="margin:6px 0 0">Not tested yet. No compatibility status or result has been assigned. This entry will be updated only after the developer completes a test.</p>
+    </div>
+    <p class="small" style="margin-top:12px">Status definitions: <strong>Playable</strong> = can play through with no major blocking issues; <strong>In-game</strong> = gameplay is reached but major issues remain; <strong>Menu</strong> = reaches a game menu only; <strong>Boot</strong> = reaches startup/logo only; <strong>Nothing</strong> = tested but no meaningful output. FIFA 15 is awaiting testing and is deliberately excluded from the tested-game ranking.</p>
   </div></section>
+
+  <dialog id="game-detail-dialog" class="game-detail-dialog" aria-labelledby="game-detail-title">
+    <button class="dialog-close" type="button" id="game-detail-close">Close ✕</button>
+    <div id="game-detail-content"></div>
+  </dialog>
 
   <section id="architecture"><div class="wrap">
     <h2>Inside the emulator</h2>
@@ -241,6 +254,76 @@ chay.bat</code>
         update();
       }));
       search.addEventListener('input', update);
+
+      const records = {
+        gta3: {
+          title: 'Grand Theft Auto III',
+          status: 'IN-GAME — AVOPS2 v0.1 EXPERIMENT',
+          html: `
+            <h4>Observed result</h4>
+            <p>The game has reached Liberty City gameplay during development testing. It is not yet classified as fully playable. Earlier test observations reported roughly 1–1.8 FPS in the demanding gameplay scene; performance varies with scene and build.</p>
+            <h4>Known limitations</h4>
+            <ul><li>Very low gameplay performance.</li><li>Graphics, timing and compatibility problems remain.</li><li>Reaching the game world does not establish that missions or a complete playthrough work.</li></ul>
+            <h4>Current investigation</h4>
+            <p>Performance work has included EE JIT, VU1 execution and GS multithreading. These are development experiments; subsystem benchmark gains do not directly translate into equivalent in-game speed.</p>
+            <p><strong>Test scope:</strong> AVOPS2 v0.1 EXPERIMENT. No claim of full-game completion.</p>`
+        },
+        vicecity: {
+          title: 'Grand Theft Auto: Vice City',
+          status: 'IN-GAME — AVOPS2 v0.1 EXPERIMENT',
+          html: `
+            <h4>Observed result</h4>
+            <p>Gameplay has been reached in development testing. A prior gameplay observation was around 23 FPS, while loading-screen frame rates were not representative of gameplay performance. Treat this as a reported test observation, not a guaranteed result for every build or scene.</p>
+            <h4>Known limitations</h4>
+            <ul><li>Disc boot with Fast Boot disabled previously produced a red screen of death in one test path.</li><li>Loading and compatibility behavior remain inconsistent.</li><li>Graphics, performance and audio still require further validation.</li></ul>
+            <h4>Current status</h4>
+            <p>Classified as In-game because gameplay was reached, but a stable full playthrough has not been established.</p>
+            <p><strong>Test scope:</strong> AVOPS2 v0.1 EXPERIMENT.</p>`
+        },
+        gtasa: {
+          title: 'Grand Theft Auto: San Andreas',
+          status: 'IN-GAME — AVOPS2 v0.1 EXPERIMENT',
+          html: `
+            <h4>Observed result</h4>
+            <p>Gameplay has been reached during development testing. A prior observation with JIT enabled was approximately 9–11 FPS; results vary by scene and build.</p>
+            <h4>Known limitations</h4>
+            <ul><li>Low performance.</li><li>Graphics and subsystem compatibility remain incomplete.</li><li>No complete-playthrough verification has been reported.</li></ul>
+            <h4>Current status</h4>
+            <p>Classified as In-game, not Playable. Further testing is required before making stronger compatibility claims.</p>
+            <p><strong>Test scope:</strong> AVOPS2 v0.1 EXPERIMENT.</p>`
+        },
+        fifa13: {
+          title: 'FIFA 13 — EE startup failure investigation',
+          status: 'BOOT — AVOPS2 v0.1 EXPERIMENT',
+          html: `
+            <p class="game-meta">The Sony/EA startup screens are observed, but the game does not reach gameplay. The following is a log-based investigation summary. No code fix, rebuild or emulator run is claimed here.</p>
+            <h4>Observed failure — current analysis</h4>
+            <div class="finding"><strong>PROVEN (from the supplied trace):</strong> The game appears to call through an uninitialized or NULL function pointer around <code>0x00533000</code>. The observed control-flow path is <code>0x00522140 → 0x00532FF0 → 0x00533000 → 0x00000000</code>, with <code>ra=00533008</code>. The subsequent invalid address and hang are downstream symptoms.</div>
+            <div class="finding"><strong>PROVEN (from the supplied trace):</strong> Immediately before the fault, execution references a format string around <code>0x00723170–0x007231B6</code> and writes to a buffer around <code>0x00803AD9–0x00803B13</code>. A <code>FlushCache</code> and <code>Deci2Call a0=1</code> follow. The emulator log only shows <code>a0=0x10</code> (<code>kputs</code>), so the message content is not currently visible in the supplied log.</div>
+            <div class="finding"><strong>PROVEN (from the supplied trace):</strong> The low-address mapping in <code>Ee::reset()</code> and <code>map_tlb()</code> allows execution to continue from address zero in this emulator configuration, rather than immediately stopping at the NULL call.</div>
+            <div class="finding"><strong>PROVEN (from the supplied trace):</strong> Execution then reaches the kernel syscall exception path at <code>0x80000280</code> with <code>v1=0x00700000</code>, which is not a valid syscall number. Repeated table-index calculations eventually read <code>0x9C014F40</code> and produce <code>0x24030013</code>, followed by an invalid address exception.</div>
+            <div class="finding"><strong>LIKELY:</strong> The repeated kernel/INTC activity with <code>EXL=1</code>, unchanged <code>cd=5498</code> and no new drawing activity is the resulting hang, rather than the original cause.</div>
+            <h4>Subsystems not currently implicated by this trace</h4>
+            <ul><li><strong>EE:</strong> The fault is on the EE execution path.</li><li><strong>VU / GS / Vulkan / IPU:</strong> The supplied counters show <code>vu0=0</code>, <code>vu1=0</code> and no IPU activity at the failure point; there is no current evidence that these caused this fault.</li><li><strong>CDVD:</strong> <code>cdbusy=0</code> at the observed point.</li><li><strong>IOP:</strong> <code>0x0000BE9C</code> appears to be an idle loop in the supplied trace.</li><li><strong>Unsupported EE instruction:</strong> No corresponding warning appears in the supplied log.</li></ul>
+            <h4>Root cause — still UNKNOWN</h4>
+            <ul><li>The game may have detected an initialization failure, emitted a diagnostic message, and then called a handler whose function pointer was never initialized.</li><li>An earlier EE interpreter operation may have calculated or stored the wrong value.</li><li>Disc data or an IOP response may have caused the pointer not to be initialized.</li><li>A boot-path difference is still a theoretical possibility, but the latest comparison weakens this explanation.</li></ul>
+            <div class="finding"><strong>Tested configuration changes:</strong> EE JIT disabled — same failure. Fast Boot disabled — same failure. Therefore, neither switching off EE JIT nor disabling Fast Boot resolves the boot failure. These results make either setting less likely to be the sole cause; they do not identify the root cause.</div>
+            <h4>Next diagnostic evidence requested</h4>
+            <ol><li>Preserve and inspect <code>avops2_ram.bin</code> from the <code>build-mingw-6.12.1</code> directory, if available, to recover the game's diagnostic text and inspect code/data around <code>0x00532FF0</code>.</li><li>Compare the EE register and memory state immediately before the NULL function call in interpreter mode.</li><li>Trace the value used as the function pointer back to the instruction or data load that supplied it.</li></ol>
+            <p><strong>Investigation status:</strong> Ongoing. The NULL call is the observed failure mechanism; why the pointer became NULL has not yet been established. No fix is claimed.</p>`
+        }
+      };
+
+      const dialog = document.getElementById('game-detail-dialog');
+      const content = document.getElementById('game-detail-content');
+      document.querySelectorAll('.game-open').forEach(button => button.addEventListener('click', () => {
+        const record = records[button.dataset.game];
+        if (!record) return;
+        content.innerHTML = '<h3 id="game-detail-title">' + record.title + '</h3><p class="game-meta">' + record.status + '</p>' + record.html;
+        dialog.showModal();
+      }));
+      document.getElementById('game-detail-close').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
       update();
     })();
   </script>
