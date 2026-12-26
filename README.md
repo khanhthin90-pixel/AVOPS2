@@ -149,9 +149,11 @@ Mở Issue, ghi tên game, máy của bạn (CPU, GPU, Windows), làm gì thì b
 
 ## Giấy phép và nguồn gốc mã
 
-Repository hiện có file [LICENSE](LICENSE) với nội dung giấy phép MIT. Tuy nhiên, việc rà soát nguồn gốc và giấy phép của toàn bộ mã nguồn, bảng dữ liệu và thành phần được tham khảo **chưa hoàn tất**. Báo cáo kiểm tra hiện tại chỉ ghi nhận PCSX2 là tài liệu tham khảo; điều đó tự nó không chứng minh mọi phần trong repository đều đủ điều kiện phát hành theo MIT.
+Repository hiện có file [LICENSE](LICENSE) chứa văn bản MIT. **Tuy nhiên, MIT chưa được xác nhận là giấy phép phù hợp cho toàn bộ nội dung repository.** Việc kiểm tra nguồn gốc mã, bảng dữ liệu và thành phần tham khảo vẫn đang tiến hành.
 
-Trước khi xác nhận quyền tái sử dụng, phân phối hoặc chuyển repository sang Public, cần hoàn tất việc đối chiếu nguồn gốc từng thành phần và xử lý mọi phần có giấy phép khác (nếu có). Không nên xem nhãn MIT hiện tại là kết luận của một cuộc kiểm toán giấy phép.
+Đợt rà soát sơ bộ ngày 26-12-2026 đã tìm thấy các chú thích về việc đối chiếu hành vi/thiết kế với PCSX2 trong một số tệp, cùng bảng VLC MPEG-2 cần xác minh nguồn gốc. Chưa có bằng chứng đủ để kết luận AVOPS2 sao chép mã GPL; cũng chưa đủ căn cứ để khẳng định toàn bộ mã là độc lập và có thể phát hành theo MIT.
+
+Xem **[LICENSE_AUDIT.md](LICENSE_AUDIT.md)** để biết phạm vi đã kiểm tra, các điểm cần truy nguyên và việc còn phải làm. Cho đến khi hoàn tất, hãy giữ repository ở chế độ **Private** và không coi nhãn MIT trên GitHub là kết luận kiểm toán.
 
 ## Tham khảo
 
