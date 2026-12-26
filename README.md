@@ -18,7 +18,7 @@ Trong lần kiểm thử trên Windows 11 với CPU Intel Core i3-N305 và đồ
 
 **Cấu hình kiểm thử:** Windows 11 · Intel Core i3-N305 · Intel UHD Graphics tích hợp.
 
-**Cách hiểu số liệu:** Đây là khoảng FPS được ghi nhận trong quá trình tự thử nghiệm, không phải kết quả benchmark độc lập hay cam kết FPS cố định. Tốc độ thay đổi theo khu vực, hiệu ứng, thiết lập và tình trạng tải của hệ thống. Hình ảnh vẫn còn lỗi; khung hình thấp có thể khiến chuyển động khựng và âm thanh giật.
+**Cách hiểu số liệu và chất lượng hình ảnh:** Đây là khoảng FPS được ghi nhận trong quá trình tự thử nghiệm, không phải kết quả benchmark độc lập hay cam kết FPS cố định. Tốc độ thay đổi theo khu vực, hiệu ứng, thiết lập và tình trạng tải của hệ thống. Dù cả ba game đã vào được gameplay, chất lượng hình ảnh vẫn chưa ổn định: còn hiện tượng rách/vỡ nét font chữ, lỗi hiển thị ký tự và nhiều lỗi đồ họa khác. Khung hình thấp cũng có thể khiến chuyển động khựng và âm thanh giật. Vì vậy, kết quả vào được gameplay không đồng nghĩa các game đã chạy hoàn chỉnh hoặc không còn lỗi.
 
 ### Phần đã làm được
 
@@ -30,8 +30,8 @@ EE và VU1 đều có JIT, GS phần mềm có thêm JIT AVX2, IPU giải mã đ
 
 - Tốc độ giả lập còn hạn chế, đây là vấn đề lớn nhất.
 - Âm thanh giật, rè vì giả lập không chạy kịp.
-- Chữ (font) bị rách. Chúng tôi chưa tìm ra nguyên nhân, đang nghi phần bảng màu CLUT hoặc cách làm tròn tọa độ texture.
-- Vẫn còn vài lỗi đồ họa khác.
+- **Lỗi font và hiển thị chữ:** chữ/ký tự có thể bị rách, vỡ nét hoặc hiển thị không chính xác. Nguyên nhân chưa được xác định; hiện mới là giả thuyết có thể liên quan đến bảng màu CLUT hoặc cách làm tròn tọa độ texture, chưa phải kết luận đã kiểm chứng.
+- **Các lỗi đồ họa khác:** vẫn còn nhiều lỗi hiển thị trong game và cần tiếp tục kiểm tra, sửa theo từng trường hợp.
 
 Chưa có bản tải sẵn, muốn dùng thì bạn tự build từ mã nguồn.
 
