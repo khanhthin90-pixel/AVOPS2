@@ -62,6 +62,18 @@
     th,td{text-align:left;padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top}
     th{color:var(--accent);font-size:.88rem}
     tr:last-child td{border-bottom:0}
+    .compat-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 14px}
+    .compat-filter{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:9px 13px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer}
+    .compat-filter[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#092018;font-weight:800}
+    .compat-search{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 13px;font:inherit}
+    .compat-status{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid var(--line);border-radius:999px;font-size:.82rem;font-weight:750;white-space:nowrap}
+    .compat-status.playable{color:#8ce3b0;border-color:#37694b;background:#173326}
+    .compat-status.ingame{color:#8abaff;border-color:#365b83;background:#172b43}
+    .compat-status.menu{color:#e5cf8b;border-color:#74643a;background:#342e1c}
+    .compat-status.boot{color:#ffc18b;border-color:#80532f;background:#382718}
+    .compat-status.nothing{color:#ff9d9d;border-color:#754343;background:#351f25}
+    .compat-count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.86rem;margin-left:4px}
+    .compat-empty{padding:22px;text-align:center;color:var(--muted)}
     .notice{border-left:3px solid var(--warn);padding:14px 17px;background:#2c261b;border-radius:0 12px 12px 0;color:#f4dfb7}
     .notice p{color:#f4dfb7;margin:0}
     .code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#08101b;border:1px solid var(--line);border-radius:12px;padding:16px;color:#cfe4ff;font: .9rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
@@ -77,7 +89,7 @@
   <div class="wrap nav">
     <a class="brand" href="#top" aria-label="AVOPS2 home">AVOPS2</a>
     <nav aria-label="Main navigation">
-      <a href="#about">About</a><a href="#progress">Progress</a><a href="#architecture">Architecture</a><a href="#build">Build</a><a href="#license">License</a>
+      <a href="#about">About</a><a href="#progress">Progress</a><a href="#compatibility">Compatibility</a><a href="#architecture">Architecture</a><a href="#build">Build</a><a href="#license">License</a>
     </nav>
   </div>
 </header>
@@ -116,6 +128,34 @@
     </table></div>
     <p class="small" style="margin-top:12px">These are development-team observations, not independent benchmarks or guaranteed frame rates. Results vary by scene, settings and hardware.</p>
     <div class="notice" style="margin-top:18px"><p><strong>Known limitations:</strong> low performance, audio stutter, broken or distorted text rendering, character-display errors and other graphical glitches. Reaching gameplay does not mean a game is fully playable or accurately emulated.</p></div>
+  </div></section>
+
+  <section id="compatibility"><div class="wrap">
+    <h2>Game compatibility ranking</h2>
+    <p>Browse tested titles by their current boot and gameplay progress. Select a status to filter the list, or search by game name.</p>
+    <div class="compat-toolbar" role="group" aria-label="Filter games by compatibility status">
+      <button class="compat-filter" type="button" data-status="All" aria-pressed="true">All <span class="compat-count" data-count="All">4</span></button>
+      <button class="compat-filter" type="button" data-status="Playable" aria-pressed="false">Playable <span class="compat-count" data-count="Playable">0</span></button>
+      <button class="compat-filter" type="button" data-status="In-game" aria-pressed="false">In-game <span class="compat-count" data-count="In-game">3</span></button>
+      <button class="compat-filter" type="button" data-status="Menu" aria-pressed="false">Menu <span class="compat-count" data-count="Menu">0</span></button>
+      <button class="compat-filter" type="button" data-status="Boot" aria-pressed="false">Boot <span class="compat-count" data-count="Boot">1</span></button>
+      <button class="compat-filter" type="button" data-status="Nothing" aria-pressed="false">Nothing <span class="compat-count" data-count="Nothing">0</span></button>
+    </div>
+    <label for="compat-search" class="small">Search tested games</label><br>
+    <input id="compat-search" class="compat-search" type="search" placeholder="Type a game title…" autocomplete="off">
+    <div class="table-wrap" style="margin-top:14px">
+      <table id="compat-table">
+        <thead><tr><th>Rank</th><th>Game</th><th>Status</th><th>Test notes</th></tr></thead>
+        <tbody>
+          <tr data-status="In-game"><td>1</td><td>Grand Theft Auto III</td><td><span class="compat-status ingame">In-game</span></td><td>Reaches gameplay; low performance and graphics issues remain.</td></tr>
+          <tr data-status="In-game"><td>2</td><td>Grand Theft Auto: Vice City</td><td><span class="compat-status ingame">In-game</span></td><td>Reaches gameplay; loading, performance and visual issues remain.</td></tr>
+          <tr data-status="In-game"><td>3</td><td>Grand Theft Auto: San Andreas</td><td><span class="compat-status ingame">In-game</span></td><td>Reaches gameplay; low performance and compatibility issues remain.</td></tr>
+          <tr data-status="Boot"><td>4</td><td>FIFA 13</td><td><span class="compat-status boot">Boot</span></td><td>Observed Sony/EA startup screens; does not yet reach gameplay.</td></tr>
+        </tbody>
+      </table>
+      <div id="compat-empty" class="compat-empty" hidden>No tested games in this category yet. Untested titles are not listed as failures.</div>
+    </div>
+    <p class="small" style="margin-top:12px">Status definitions: <strong>Playable</strong> = can play through with no major blocking issues; <strong>In-game</strong> = gameplay is reached but major issues remain; <strong>Menu</strong> = reaches a game menu only; <strong>Boot</strong> = reaches startup/logo only; <strong>Nothing</strong> = tested but no meaningful output. Categories reflect developer observations, not independent compatibility certification. Empty categories mean no verified entry has been added yet.</p>
   </div></section>
 
   <section id="architecture"><div class="wrap">
@@ -177,5 +217,32 @@ chay.bat</code>
   <p>AVOPS2 is an independent experimental software project. PlayStation is a trademark of Sony Interactive Entertainment. This project is not affiliated with or endorsed by Sony.</p>
   <p>Project source: <a href="https://github.com/khanhthin90-pixel/AVOPS2">github.com/khanhthin90-pixel/AVOPS2</a></p>
 </div></footer>
+  <script>
+    (() => {
+      const buttons = [...document.querySelectorAll('.compat-filter')];
+      const rows = [...document.querySelectorAll('#compat-table tbody tr')];
+      const search = document.getElementById('compat-search');
+      const empty = document.getElementById('compat-empty');
+      let activeStatus = 'All';
+      const update = () => {
+        const query = search.value.trim().toLowerCase();
+        let visible = 0;
+        rows.forEach(row => {
+          const matchesStatus = activeStatus === 'All' || row.dataset.status === activeStatus;
+          const matchesQuery = row.innerText.toLowerCase().includes(query);
+          row.hidden = !(matchesStatus && matchesQuery);
+          if (!row.hidden) visible++;
+        });
+        empty.hidden = visible !== 0;
+      };
+      buttons.forEach(button => button.addEventListener('click', () => {
+        activeStatus = button.dataset.status;
+        buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        update();
+      }));
+      search.addEventListener('input', update);
+      update();
+    })();
+  </script>
 </body>
 </html>
