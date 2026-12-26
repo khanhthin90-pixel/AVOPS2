@@ -153,7 +153,7 @@ Repository hiện có file [LICENSE](LICENSE) chứa văn bản MIT. **Tuy nhiê
 
 Đợt rà soát ngày 26-12-2026 đã bổ sung đối chiếu văn bản/token giữa các tệp EE, VU/VIF, VU JIT, GS, SPU2 và IPU với PCSX2. Chưa phát hiện đoạn triển khai dài trùng nguyên văn trong các cặp đã thử; có các bảng/hằng số chung như Zig-zag MPEG và VIF UNPACK cần ghi nguồn. Đây chỉ là sàng lọc văn bản, không loại trừ mã được viết lại hoặc tác phẩm phái sinh. Nguồn gốc từng bảng VLC vẫn cần truy nguyên.
 
-Xem **[LICENSE_AUDIT.md](LICENSE_AUDIT.md)** để biết phạm vi đã kiểm tra, các điểm cần truy nguyên và việc còn phải làm. Cho đến khi hoàn tất, hãy giữ repository ở chế độ **Private** và không coi nhãn MIT trên GitHub là kết luận kiểm toán.
+Xem **[LICENSE_AUDIT.md](LICENSE_AUDIT.md)** để biết phạm vi đã kiểm tra, các điểm cần truy nguyên và việc còn phải làm. Lưu ý: việc repository được công khai không đồng nghĩa toàn bộ nội dung đã được xác nhận có thể phát hành theo MIT.
 
 ## Tham khảo
 
