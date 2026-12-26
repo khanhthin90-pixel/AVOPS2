@@ -4,15 +4,21 @@ Trình giả lập PlayStation 2 chúng tôi đang viết bằng C++17, giao di�
 
 v0.1 (EXPERIMENT) · In Development – Not Released
 
+> **Lưu ý về mức độ kiểm chứng:** Đây là kết quả tự thử nghiệm do nhóm phát triển ghi nhận trên bản source được đăng trong repository GitHub này. AVOPS2 vẫn là phần mềm thử nghiệm, chưa phải bản phát hành ổn định; kết quả có thể thay đổi theo cảnh trong game và cấu hình máy.
+
 ## Đang tới đâu rồi
 
-GTA III, Vice City và San Andreas đã vào được trong game, hình khá ổn, FPS trên 10. Với chúng tôi đây là bước tiến lớn, nhưng còn xa mới gọi là chơi mượt. Khung hình thấp nên chuyển động khựng, và tiếng cũng bị kéo theo.
+Trong lần kiểm thử trên Windows 11 với CPU Intel Core i3-N305 và đồ họa tích hợp Intel UHD, cả ba tựa game GTA III, GTA Vice City và GTA San Andreas đều đã vào được gameplay. Theo kết quả đo của nhà phát triển, tốc độ trung bình nằm khoảng **12–14 FPS**; ở những cảnh nhẹ, FPS có thể tăng lên khoảng **20 FPS**.
 
-| Game | Tình trạng | Ghi chú |
+| Game | Kết quả kiểm thử | Ghi chú |
 |---|---|---|
-| GTA III | Vào game, trên 10 FPS | Lỗi sọc menu đã hết |
-| GTA Vice City | Vào game, trên 10 FPS | Đã qua chỗ treo ở màn "Marco's Bistro" |
-| GTA San Andreas | Vào game, trên 10 FPS | Lỗi vệt chéo đã hết |
+| GTA III | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
+| GTA Vice City | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
+| GTA San Andreas | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
+
+**Cấu hình kiểm thử:** Windows 11 · Intel Core i3-N305 · Intel UHD Graphics tích hợp.
+
+**Cách hiểu số liệu:** Đây là khoảng FPS được ghi nhận trong quá trình tự thử nghiệm, không phải kết quả benchmark độc lập hay cam kết FPS cố định. Tốc độ thay đổi theo khu vực, hiệu ứng, thiết lập và tình trạng tải của hệ thống. Hình ảnh vẫn còn lỗi; khung hình thấp có thể khiến chuyển động khựng và âm thanh giật.
 
 ### Phần đã làm được
 
@@ -44,7 +50,7 @@ Cài Visual Studio 2022 với mục "Desktop development with C++", rồi cài Q
 Tải mã nguồn:
 
 ```cmd
-git clone <URL-repository> AVOPS2
+git clone https://github.com/khanhthin90-pixel/AVOPS2.git AVOPS2
 cd AVOPS2
 ```
 
@@ -141,9 +147,11 @@ Thẻ nhớ (để lưu game), rung, tay cầm thứ hai, timing sát máy thậ
 
 Mở Issue, ghi tên game, máy của bạn (CPU, GPU, Windows), làm gì thì bị, có bật Vulkan hay không, kèm ảnh chụp. Đừng gửi BIOS, ISO hay các file `avops2_*.bin` lên.
 
-## Giấy phép
+## Giấy phép và nguồn gốc mã
 
-AVOPS2 phát hành theo giấy phép MIT, xem file [LICENSE](LICENSE).
+Repository hiện có file [LICENSE](LICENSE) với nội dung giấy phép MIT. Tuy nhiên, việc rà soát nguồn gốc và giấy phép của toàn bộ mã nguồn, bảng dữ liệu và thành phần được tham khảo **chưa hoàn tất**. Báo cáo kiểm tra hiện tại chỉ ghi nhận PCSX2 là tài liệu tham khảo; điều đó tự nó không chứng minh mọi phần trong repository đều đủ điều kiện phát hành theo MIT.
+
+Trước khi xác nhận quyền tái sử dụng, phân phối hoặc chuyển repository sang Public, cần hoàn tất việc đối chiếu nguồn gốc từng thành phần và xử lý mọi phần có giấy phép khác (nếu có). Không nên xem nhãn MIT hiện tại là kết luận của một cuộc kiểm toán giấy phép.
 
 ## Tham khảo
 
