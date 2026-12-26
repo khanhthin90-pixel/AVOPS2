@@ -4,7 +4,6 @@
 
 Trình giả lập PlayStation 2 chúng tôi đang viết bằng C++17, giao diện Qt 6.
 
-
 v0.1 (EXPERIMENT) · In Development – Not Released
 
 > **Lưu ý về mức độ kiểm chứng:** Đây là kết quả tự thử nghiệm do nhóm phát triển ghi nhận trên bản source được đăng trong repository GitHub này. AVOPS2 vẫn là phần mềm thử nghiệm, chưa phải bản phát hành ổn định; kết quả có thể thay đổi theo cảnh trong game và cấu hình máy.
@@ -62,12 +61,12 @@ Nhanh nhất là chạy `chay.bat`. Nó tự tìm công cụ có sẵn trên má
 Muốn build tay thì mở "x64 Native Tools Command Prompt for VS 2022", sửa đường dẫn Qt cho đúng máy bạn:
 
 ```cmd
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\\Qt\\6.x.x\\msvc2022_64
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\6.x.x\msvc2022_64
 cmake --build build --parallel
-set PATH=C:\\Qt\\6.x.x\\msvc2022_64\\bin;%PATH%
+set PATH=C:\Qt\6.x.x\msvc2022_64\bin;%PATH%
 ctest --test-dir build --output-on-failure
-windeployqt --release --compiler-runtime build\\AVOPS2.exe
-build\\AVOPS2.exe
+windeployqt --release --compiler-runtime build\AVOPS2.exe
+build\AVOPS2.exe
 ```
 
 Không thấy file `AVOPS2.exe` thì thường là do CMake không tìm ra Qt. `build_pgo.bat` dùng để build bản tối ưu theo cách bạn chơi.
