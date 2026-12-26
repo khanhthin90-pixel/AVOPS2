@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://khanhthin90-pixel.github.io/AVOPS2/sitemap.xml
