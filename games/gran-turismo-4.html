@@ -18,7 +18,7 @@ footer{border-top:1px solid var(--line);margin-top:42px;padding:24px 0;color:var
 .callout{border-left:3px solid var(--warn);padding:12px 15px;background:#2c261b;border-radius:0 10px 10px 0}
 </style></head><body>
 <header><div class="wrap"><a href="../" aria-label="Home">⌂ HOME</a> / Gran Turismo 4 game compatibility report</div></header>
-<main class="wrap"><div class="hero"><div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div><h1>Gran Turismo 4 — Copyright Screen Hang Investigation</h1><span class="status">BOOT</span>
+<main class="wrap"><div class="hero"><div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div><h1>Gran Turismo 4 — Root Cause Identified: Missing IOP USB OHCI</h1><span class="status">BOOT</span>
 <div class="summary"><strong>Current result:</strong> Gran Turismo 4 displays the copyright/legal notice (©2005 Sony Computer Entertainment Inc.), then transitions to a black screen. The game has not reached its main menu or gameplay. <strong>Root cause identified in code/dump analysis:</strong> the IOP USB OHCI controller is not emulated, causing <code>USBD.IRX</code> initialization to fail and a leftover IOP thread to spin. The proposed OHCI fix has not yet been implemented or tested; the compatibility status therefore remains BOOT.</div></div>
 <section><h2>Observed boot progress</h2><div class="panel"><ul>
 <li>Disc executable identified as <code>cdrom0:\SCUS_973.28;1</code>.</li>
