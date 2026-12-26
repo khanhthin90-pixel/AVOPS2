@@ -4,19 +4,21 @@ Trình giả lập PlayStation 2 chúng tôi đang viết bằng C++17, giao di�
 
 v0.1 (EXPERIMENT) · In Development – Not Released
 
-> **Lưu ý về mức độ kiểm chứng:** Các kết quả tương thích game bên dưới là kết quả thử nghiệm được ghi nhận trong quá trình phát triển. Chúng chưa được chạy xác nhận lại độc lập trên đúng gói source v0.1 đang đăng ở repository này. Đây là bản thử nghiệm, không phải bản phát hành ổn định.
+> **Lưu ý về mức độ kiểm chứng:** Đây là kết quả tự thử nghiệm do nhóm phát triển ghi nhận trên bản source được đăng trong repository GitHub này. AVOPS2 vẫn là phần mềm thử nghiệm, chưa phải bản phát hành ổn định; kết quả có thể thay đổi theo cảnh trong game và cấu hình máy.
 
 ## Đang tới đâu rồi
 
-Trong các lần thử nghiệm trước, GTA III, Vice City và San Andreas đã vào được gameplay, với tốc độ được ghi nhận trên 10 FPS ở cấu hình thử nghiệm. Hình ảnh vẫn còn lỗi, khung hình thấp nên chuyển động khựng và âm thanh có thể bị giật. Kết quả này không phải cam kết rằng cả ba game sẽ chạy giống nhau trên mọi máy hoặc đã được xác nhận lại trên commit hiện tại.
+Trong lần kiểm thử trên Windows 11 với CPU Intel Core i3-N305 và đồ họa tích hợp Intel UHD, cả ba tựa game GTA III, GTA Vice City và GTA San Andreas đều đã vào được gameplay. Theo kết quả đo của nhà phát triển, tốc độ trung bình nằm khoảng **12–14 FPS**; ở những cảnh nhẹ, FPS có thể tăng lên khoảng **20 FPS**.
 
-| Game | Kết quả đã được báo cáo trước đây | Ghi chú |
+| Game | Kết quả kiểm thử | Ghi chú |
 |---|---|---|
-| GTA III | Đã vào gameplay, từng ghi nhận trên 10 FPS | Lỗi sọc menu đã được xử lý trong lần thử nghiệm được báo cáo |
-| GTA Vice City | Đã vào gameplay, từng ghi nhận trên 10 FPS | Đã vượt qua màn "Marco's Bistro" trong lần thử nghiệm được báo cáo |
-| GTA San Andreas | Đã vào gameplay, từng ghi nhận trên 10 FPS | Lỗi vệt chéo đã được xử lý trong lần thử nghiệm được báo cáo |
+| GTA III | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
+| GTA Vice City | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
+| GTA San Andreas | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
 
-**Trạng thái kiểm thử:** Chưa có báo cáo chạy lại đủ ba game trên đúng commit v0.1 này. FPS thực tế phụ thuộc cấu hình máy, thiết lập và đoạn gameplay.
+**Cấu hình kiểm thử:** Windows 11 · Intel Core i3-N305 · Intel UHD Graphics tích hợp.
+
+**Cách hiểu số liệu:** Đây là khoảng FPS được ghi nhận trong quá trình tự thử nghiệm, không phải kết quả benchmark độc lập hay cam kết FPS cố định. Tốc độ thay đổi theo khu vực, hiệu ứng, thiết lập và tình trạng tải của hệ thống. Hình ảnh vẫn còn lỗi; khung hình thấp có thể khiến chuyển động khựng và âm thanh giật.
 
 ### Phần đã làm được
 
