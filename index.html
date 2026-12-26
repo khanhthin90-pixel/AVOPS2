@@ -290,24 +290,43 @@ chay.bat</code>
             <p><strong>Test scope:</strong> AVOPS2 v0.1 EXPERIMENT.</p>`
         },
         fifa13: {
-          title: 'FIFA 13 — EE startup failure investigation',
+          title: 'FIFA 13 — VIF1 Interrupt Failure Investigation',
           status: 'BOOT — AVOPS2 v0.1 EXPERIMENT',
           html: `
-            <p class="game-meta">The Sony/EA startup screens are observed, but the game does not reach gameplay. The following is a log-based investigation summary. No code fix, rebuild or emulator run is claimed here.</p>
-            <h4>Observed failure — current analysis</h4>
-            <div class="finding"><strong>PROVEN (from the supplied trace):</strong> The game appears to call through an uninitialized or NULL function pointer around <code>0x00533000</code>. The observed control-flow path is <code>0x00522140 → 0x00532FF0 → 0x00533000 → 0x00000000</code>, with <code>ra=00533008</code>. The subsequent invalid address and hang are downstream symptoms.</div>
-            <div class="finding"><strong>PROVEN (from the supplied trace):</strong> Immediately before the fault, execution references a format string around <code>0x00723170–0x007231B6</code> and writes to a buffer around <code>0x00803AD9–0x00803B13</code>. A <code>FlushCache</code> and <code>Deci2Call a0=1</code> follow. The emulator log only shows <code>a0=0x10</code> (<code>kputs</code>), so the message content is not currently visible in the supplied log.</div>
-            <div class="finding"><strong>PROVEN (from the supplied trace):</strong> The low-address mapping in <code>Ee::reset()</code> and <code>map_tlb()</code> allows execution to continue from address zero in this emulator configuration, rather than immediately stopping at the NULL call.</div>
-            <div class="finding"><strong>PROVEN (from the supplied trace):</strong> Execution then reaches the kernel syscall exception path at <code>0x80000280</code> with <code>v1=0x00700000</code>, which is not a valid syscall number. Repeated table-index calculations eventually read <code>0x9C014F40</code> and produce <code>0x24030013</code>, followed by an invalid address exception.</div>
-            <div class="finding"><strong>LIKELY:</strong> The repeated kernel/INTC activity with <code>EXL=1</code>, unchanged <code>cd=5498</code> and no new drawing activity is the resulting hang, rather than the original cause.</div>
-            <h4>Subsystems not currently implicated by this trace</h4>
-            <ul><li><strong>EE:</strong> The fault is on the EE execution path.</li><li><strong>VU / GS / Vulkan / IPU:</strong> The supplied counters show <code>vu0=0</code>, <code>vu1=0</code> and no IPU activity at the failure point; there is no current evidence that these caused this fault.</li><li><strong>CDVD:</strong> <code>cdbusy=0</code> at the observed point.</li><li><strong>IOP:</strong> <code>0x0000BE9C</code> appears to be an idle loop in the supplied trace.</li><li><strong>Unsupported EE instruction:</strong> No corresponding warning appears in the supplied log.</li></ul>
-            <h4>Root cause — still UNKNOWN</h4>
-            <ul><li>The game may have detected an initialization failure, emitted a diagnostic message, and then called a handler whose function pointer was never initialized.</li><li>An earlier EE interpreter operation may have calculated or stored the wrong value.</li><li>Disc data or an IOP response may have caused the pointer not to be initialized.</li><li>A boot-path difference is still a theoretical possibility, but the latest comparison weakens this explanation.</li></ul>
-            <div class="finding"><strong>Tested configuration changes:</strong> EE JIT disabled — same failure. Fast Boot disabled — same failure. Therefore, neither switching off EE JIT nor disabling Fast Boot resolves the boot failure. These results make either setting less likely to be the sole cause; they do not identify the root cause.</div>
-            <h4>Next diagnostic evidence requested</h4>
-            <ol><li>Preserve and inspect <code>avops2_ram.bin</code> from the <code>build-mingw-6.12.1</code> directory, if available, to recover the game's diagnostic text and inspect code/data around <code>0x00532FF0</code>.</li><li>Compare the EE register and memory state immediately before the NULL function call in interpreter mode.</li><li>Trace the value used as the function pointer back to the instruction or data load that supplied it.</li></ol>
-            <p><strong>Investigation status:</strong> Ongoing. The NULL call is the observed failure mechanism; why the pointer became NULL has not yet been established. No fix is claimed.</p>`
+            <p class="game-meta">The Sony/EA startup screens are observed, but FIFA 13 does not reach gameplay. A new RAM and execution-trace analysis has identified a specific missing hardware event in AVOPS2: the VIF1 interrupt is not being delivered. This is the identified cause of the current startup failure. No code fix has been implemented yet.</p>
+            <h4>Root cause identified — VIF1 interrupt is not delivered</h4>
+            <div class="finding"><strong>PROVEN (from the supplied RAM and trace analysis):</strong> FIFA 13 registers an interrupt handler for VIF1 (<code>INTC 5</code>) at <code>0x005219B8</code>, and a DMA channel 2 handler at <code>0x00521AE0</code>. The game waits until it has received both events before writing <code>D2_CHCR=0x184</code> to continue its texture-loading DMA chain.</div>
+            <div class="finding"><strong>PROVEN (from the supplied code and trace analysis):</strong> AVOPS2's <code>vif_word()</code> in <code>vu.cpp</code> currently ignores the VIF command interrupt flag (bit 31). No code path calls <code>ee_irq(5)</code> for this VIF1 interrupt. As a result, the game receives the DMA channel 2 event but never receives the required VIF1 interrupt.</div>
+            <div class="finding"><strong>PROVEN (from the supplied RAM values):</strong> The game's event counters show that only one of the two required events has arrived:
+              <ul>
+                <li><code>0x006F9A6C</code> — DMA channel 2 interrupts received: <strong>1</strong>.</li>
+                <li><code>0x006F9A70</code> — VIF1 interrupts received: <strong>0</strong>.</li>
+                <li><code>0x006F9A74</code> — events collected; the game requires <strong>2</strong>: <strong>1</strong>.</li>
+              </ul>
+            </div>
+            <div class="finding"><strong>PROVEN (from the supplied trace analysis):</strong> DMA channel 2 remains at a <code>CNT</code> tag (<code>CHCR=0x90000084</code>) while the game waits for the chain to reach <code>END</code>. Since the VIF1 event is missing, the game does not advance the texture DMA sequence as expected.</div>
+            <div class="finding"><strong>PROVEN (from the supplied trace analysis):</strong> After its timeout, FIFA 13 enters the error routine <code>0x00530B78</code>, which reports <code>Texture DMA chain did not terminate</code>, and then enters the emergency-stop routine at <code>0x00532FF0</code>. That routine calls through the NULL function pointer at <code>0x006F9E78</code>. The NULL call is therefore a downstream consequence of the missing VIF1 interrupt, not the original cause.</div>
+            <h4>Why the earlier NULL-pointer analysis was incomplete</h4>
+            <p>The earlier investigation correctly identified the final NULL function-pointer call and the resulting invalid execution path, but did not identify what caused the game to enter its emergency-stop routine. The new RAM counters and VIF/DMA trace identify the missing VIF1 interrupt as the upstream cause. The earlier JIT, Fast Boot and IOP hypotheses are not supported as the cause of this specific failure by the new evidence.</p>
+            <h4>Proposed implementation — not yet applied</h4>
+            <ol>
+              <li>When a VIF command with interrupt bit 31 is encountered, set the appropriate VIF1 status flag, raise <code>INTC 5</code> through <code>ee_irq(5)</code>, and pause VIF1 execution at the correct point.</li>
+              <li>Allow VIF1 DMA channel 1 to stop partway through a transfer while preserving the unprocessed data and execution state.</li>
+              <li>Resume VIF1 when the game writes <code>VIF1_FBRST=8</code>.</li>
+              <li>Add unit tests for an interrupt-bearing VIF command, checking that VIF1 pauses, the interrupt is raised, and execution resumes correctly.</li>
+            </ol>
+            <p><strong>Important:</strong> Raising the interrupt alone may not be sufficient. AVOPS2 currently processes DMA synchronously, so multiple interrupt events could be collapsed into one and the game could observe an incorrect <code>VIF1_CODE</code> value. Correct pause/resume behavior and preservation of the remaining transfer state are required.</p>
+            <h4>Reference checks and regression risk</h4>
+            <p>Before implementation, the VIF command edge cases — including <code>MARK</code> and interrupt masking — need to be checked against PS2 hardware documentation (PS2TEK) and the PCSX2 implementation.</p>
+            <p>This change affects shared VIF/DMA execution paths used by GTA III, GTA Vice City and GTA San Andreas. An incorrect pause/resume implementation could cause hangs or graphics corruption in those games. The planned validation is to build on Linux, run <code>ctest</code>, and retest all three GTA titles.</p>
+            <h4>Confidence and remaining unknowns</h4>
+            <ul>
+              <li><strong>PROVEN:</strong> The supplied RAM counters show that the DMA channel 2 event arrives but the VIF1 interrupt event does not.</li>
+              <li><strong>PROVEN:</strong> The supplied analysis traces the missing event to the VIF interrupt flag being ignored and no <code>ee_irq(5)</code> being issued.</li>
+              <li><strong>LIKELY:</strong> Correct VIF1 interrupt and DMA pause/resume handling will allow FIFA 13 to pass this texture-loading point.</li>
+              <li><strong>UNKNOWN:</strong> Whether FIFA 13 will encounter additional compatibility problems after this point.</li>
+            </ul>
+            <p><strong>Investigation status:</strong> Root cause identified; implementation and regression testing are pending. AVOPS2 has not yet been modified to fix this issue, and no successful FIFA 13 gameplay boot is claimed.</p>`
         }
       };
 
