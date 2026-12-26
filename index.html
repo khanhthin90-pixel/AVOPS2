@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVOPS2 — Experimental PlayStation 2 Emulator for Windows</title>
+  <meta name="description" content="AVOPS2 is an experimental PlayStation 2 emulator written in C++17 with a Qt 6 interface. Explore its architecture, development status, tested games, build requirements and source code.">
+  <meta name="keywords" content="AVOPS2, PlayStation 2 emulator, PS2 emulator, C++17, Qt 6, Windows emulator, open source emulator">
+  <meta name="author" content="AVOPS2 development project">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://khanhthin90-pixel.github.io/AVOPS2/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AVOPS2 — Experimental PlayStation 2 Emulator">
+  <meta property="og:description" content="A work-in-progress PS2 emulator built with C++17 and Qt 6. See development progress, test notes and source code.">
+  <meta property="og:url" content="https://khanhthin90-pixel.github.io/AVOPS2/">
+  <meta name="theme-color" content="#101827">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AVOPS2",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Windows 10, Windows 11",
+    "description": "An experimental PlayStation 2 emulator written in C++17 with a Qt 6 interface. It is under active development and is not a stable release.",
+    "softwareVersion": "0.1 EXPERIMENT",
+    "url": "https://khanhthin90-pixel.github.io/AVOPS2/",
+    "codeRepository": "https://github.com/khanhthin90-pixel/AVOPS2"
+  }
+  </script>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#121e30;--panel2:#17263a;--text:#edf3fb;--muted:#a9b8ca;--line:#293b52;--accent:#70e1bd;--blue:#8abaff;--warn:#ffd58a}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:radial-gradient(ellipse at 80% 0%,#18324a 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+    .wrap{width:min(1100px,calc(100% - 36px));margin:auto}
+    header{padding:22px 0;border-bottom:1px solid var(--line);background:#0b1220cc}
+    .nav{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+    .brand{font-weight:850;letter-spacing:.08em;color:var(--text);font-size:1.1rem}
+    nav{display:flex;gap:18px;flex-wrap:wrap;font-size:.92rem}
+    .hero{padding:82px 0 66px}
+    .eyebrow{color:var(--accent);font-weight:750;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem}
+    h1{font-size:clamp(2.5rem,7vw,5.2rem);line-height:1.02;letter-spacing:-.055em;margin:14px 0 20px}
+    .lead{font-size:clamp(1.08rem,2vw,1.3rem);color:#c7d5e5;max-width:760px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:12px;font-weight:750;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+    .btn.primary{background:var(--accent);color:#092018;border-color:var(--accent)}
+    .status{display:inline-flex;align-items:center;gap:8px;border:1px solid #735b2c;background:#342b1a;color:var(--warn);padding:6px 11px;border-radius:999px;font-size:.82rem;font-weight:750}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+    section{padding:38px 0}
+    h2{font-size:clamp(1.7rem,4vw,2.35rem);line-height:1.15;letter-spacing:-.03em;margin:0 0 16px}
+    h3{font-size:1.1rem;margin:0 0 8px}
+    p{margin:0 0 14px;color:#c3d0df}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .card{background:linear-gradient(145deg,var(--panel),#101a29);border:1px solid var(--line);border-radius:18px;padding:22px}
+    .card p:last-child{margin-bottom:0}
+    .metric{font-size:1.65rem;font-weight:850;color:var(--accent);line-height:1.2;margin-bottom:5px}
+    .small{font-size:.9rem;color:var(--muted)}
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+    table{width:100%;border-collapse:collapse;min-width:600px;background:var(--panel)}
+    th,td{text-align:left;padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top}
+    th{color:var(--accent);font-size:.88rem}
+    tr:last-child td{border-bottom:0}
+    .notice{border-left:3px solid var(--warn);padding:14px 17px;background:#2c261b;border-radius:0 12px 12px 0;color:#f4dfb7}
+    .notice p{color:#f4dfb7;margin:0}
+    .code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#08101b;border:1px solid var(--line);border-radius:12px;padding:16px;color:#cfe4ff;font: .9rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+    ul{color:#c3d0df;padding-left:22px}li{margin:7px 0}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .lang{border-top:1px solid var(--line);margin-top:28px;padding-top:22px}
+    footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 0 44px;color:var(--muted);font-size:.9rem}
+    @media(max-width:760px){.grid{grid-template-columns:1fr}.split{grid-template-columns:1fr}.hero{padding:58px 0 44px}nav{gap:10px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="AVOPS2 home">AVOPS2</a>
+    <nav aria-label="Main navigation">
+      <a href="#about">About</a><a href="#progress">Progress</a><a href="#architecture">Architecture</a><a href="#build">Build</a><a href="#license">License</a>
+    </nav>
+  </div>
+</header>
+<main id="top">
+  <div class="wrap hero">
+    <span class="status"><span class="dot"></span> v0.1 EXPERIMENT · IN DEVELOPMENT · NOT RELEASED</span>
+    <div class="eyebrow" style="margin-top:24px">A native C++ PlayStation 2 emulation project</div>
+    <h1>Meet AVOPS2.</h1>
+    <p class="lead">An experimental PlayStation 2 emulator written in C++17 with a Qt 6 desktop interface. The project is focused on understanding the PS2 hardware, improving performance and fixing compatibility one subsystem at a time.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Explore source code ↗</a>
+      <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/README.md">Read build instructions</a>
+      <a class="btn" href="https://www.youtube.com/results?search_query=AVOPS2+GTA+III+Running+on+a+Custom+PS2+Emulator">Find the GTA III demo ↗</a>
+    </div>
+  </div>
+
+  <section id="about"><div class="wrap">
+    <h2>About the project</h2>
+    <div class="grid">
+      <article class="card"><div class="metric">C++17</div><h3>Native core</h3><p>A custom emulator core with an x86-64 dynamic recompiler and hardware-oriented subsystems.</p></article>
+      <article class="card"><div class="metric">Qt 6</div><h3>Desktop interface</h3><p>A Windows desktop interface for selecting a BIOS, opening disc images, viewing logs and controlling emulation.</p></article>
+      <article class="card"><div class="metric">Experimental</div><h3>Work in progress</h3><p>Not a stable release. Compatibility, speed, graphics and audio still need substantial work.</p></article>
+    </div>
+  </div></section>
+
+  <section id="progress"><div class="wrap">
+    <h2>Development progress</h2>
+    <p>Developer-reported tests on Windows 11 using an Intel Core i3-N305 CPU and integrated Intel UHD graphics have reached gameplay in the following titles:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Game</th><th>Reported test result</th><th>Current status</th></tr></thead>
+      <tbody>
+        <tr><td>Grand Theft Auto III</td><td>About 12–14 FPS on average; lighter scenes may reach around 20 FPS</td><td>Reached gameplay; visual and performance issues remain</td></tr>
+        <tr><td>Grand Theft Auto: Vice City</td><td>About 12–14 FPS on average; lighter scenes may reach around 20 FPS</td><td>Reached gameplay; visual and performance issues remain</td></tr>
+        <tr><td>Grand Theft Auto: San Andreas</td><td>About 12–14 FPS on average; lighter scenes may reach around 20 FPS</td><td>Reached gameplay; visual and performance issues remain</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small" style="margin-top:12px">These are development-team observations, not independent benchmarks or guaranteed frame rates. Results vary by scene, settings and hardware.</p>
+    <div class="notice" style="margin-top:18px"><p><strong>Known limitations:</strong> low performance, audio stutter, broken or distorted text rendering, character-display errors and other graphical glitches. Reaching gameplay does not mean a game is fully playable or accurately emulated.</p></div>
+  </div></section>
+
+  <section id="architecture"><div class="wrap">
+    <h2>Inside the emulator</h2>
+    <div class="grid">
+      <article class="card"><h3>Emotion Engine (EE)</h3><p>Interpreter and x64 dynamic recompiler for the PS2 main CPU.</p></article>
+      <article class="card"><h3>Vector Units</h3><p>VU0 interpreter and VU1 JIT, with VIF and DMA-related functionality.</p></article>
+      <article class="card"><h3>Graphics Synthesizer (GS)</h3><p>CPU software renderer with an AVX2 JIT path; experimental Vulkan renderer also exists.</p></article>
+      <article class="card"><h3>IPU</h3><p>MPEG-1/2 video decoding support for the PS2 image processing unit.</p></article>
+      <article class="card"><h3>SPU2 audio</h3><p>Audio output is implemented, but stutter and timing issues remain.</p></article>
+      <article class="card"><h3>CDVD and IOP</h3><p>Disc-image handling and the I/O processor are part of the ongoing compatibility work.</p></article>
+    </div>
+    <p style="margin-top:16px">Synthetic Linux single-core tests reported approximate speedups of 4.5–5.6× for EE JIT, around 6× for VU1 JIT, and 2–4× for GS JIT in several drawing workloads. These are subsystem microbenchmarks, not in-game FPS results.</p>
+  </div></section>
+
+  <section id="build"><div class="wrap">
+    <h2>Build from source</h2>
+    <p>There is currently no ready-to-download binary release. Users who want to try AVOPS2 need to build it from source.</p>
+    <div class="split">
+      <article class="card">
+        <h3>Requirements</h3>
+        <ul>
+          <li>64-bit Windows and an x86-64 CPU</li>
+          <li>Visual Studio 2022 with Desktop development with C++</li>
+          <li>CMake and Ninja</li>
+          <li>Qt 6 for MSVC 64-bit, including Widgets and Multimedia</li>
+          <li>Vulkan SDK and compatible graphics hardware only for the experimental Vulkan renderer</li>
+          <li>A PS2 BIOS image obtained from your own console</li>
+        </ul>
+      </article>
+      <article class="card">
+        <h3>Quick start (Windows CMD)</h3>
+        <code class="code">git clone https://github.com/khanhthin90-pixel/AVOPS2.git AVOPS2
+cd AVOPS2
+chay.bat</code>
+        <p class="small" style="margin-top:12px">The batch file attempts to locate the build tools, compile the project and launch the emulator. See the repository README for manual CMake commands and troubleshooting.</p>
+      </article>
+    </div>
+    <p class="small" style="margin-top:16px">AVOPS2 does not include a PS2 BIOS or commercial game files. A BIOS is required to run the emulator.</p>
+  </div></section>
+
+  <section id="license"><div class="wrap">
+    <h2>License and code provenance</h2>
+    <div class="notice"><p>The repository contains an MIT LICENSE file, but the project has <strong>not yet confirmed that MIT is appropriate for every file and component</strong>. Code provenance and referenced data tables are still being reviewed. Do not interpret the presence of that file as a completed clearance of the entire repository.</p></div>
+    <p style="margin-top:16px">See the <a href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/LICENSE_AUDIT.md">license audit</a> for the current review scope, unresolved provenance questions and follow-up work.</p>
+    <p>Technical references include <a href="https://israpps.github.io/ps2tek/">PS2TEK</a> and the <a href="https://github.com/PCSX2/pcsx2">PCSX2 project</a>.</p>
+  </div></section>
+
+  <section><div class="wrap lang">
+    <h2>Giới thiệu bằng tiếng Việt</h2>
+    <p><strong>AVOPS2</strong> là dự án giả lập PlayStation 2 thử nghiệm, viết bằng C++17 và sử dụng Qt 6 cho giao diện. Dự án hiện ở trạng thái <strong>v0.1 EXPERIMENT – đang phát triển, chưa phát hành</strong>.</p>
+    <p>Nhóm phát triển đã thử nghiệm và vào được gameplay của GTA III, GTA Vice City và GTA San Andreas trên Windows 11 với Intel Core i3-N305 và Intel UHD Graphics tích hợp. FPS được ghi nhận khoảng 12–14 ở mức trung bình trong các lần thử nghiệm, nhưng còn nhiều lỗi đồ họa, lỗi chữ, âm thanh giật và hiệu năng thấp. Đây không phải cam kết tương thích hoặc benchmark độc lập.</p>
+    <p>Hiện chưa có file cài đặt hoặc bản tải sẵn. Muốn thử nghiệm, người dùng cần tự build mã nguồn, cài các công cụ cần thiết và tự cung cấp BIOS PS2 hợp pháp của mình. Không gửi BIOS hoặc ISO trò chơi lên repository.</p>
+    <p>Giấy phép MIT trong repository chưa được xác nhận là phù hợp cho toàn bộ nội dung; quá trình rà soát nguồn gốc mã vẫn đang tiếp tục.</p>
+    <div class="actions"><a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Mở repository AVOPS2 ↗</a><a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/issues">Báo lỗi trên GitHub</a></div>
+  </div></section>
+</main>
+<footer><div class="wrap">
+  <p>AVOPS2 is an independent experimental software project. PlayStation is a trademark of Sony Interactive Entertainment. This project is not affiliated with or endorsed by Sony.</p>
+  <p>Project source: <a href="https://github.com/khanhthin90-pixel/AVOPS2">github.com/khanhthin90-pixel/AVOPS2</a></p>
+</div></footer>
+</body>
+</html>
