@@ -151,7 +151,7 @@ Mở Issue, ghi tên game, máy của bạn (CPU, GPU, Windows), làm gì thì b
 
 Repository hiện có file [LICENSE](LICENSE) chứa văn bản MIT. **Tuy nhiên, MIT chưa được xác nhận là giấy phép phù hợp cho toàn bộ nội dung repository.** Việc kiểm tra nguồn gốc mã, bảng dữ liệu và thành phần tham khảo vẫn đang tiến hành.
 
-Đợt rà soát sơ bộ ngày 26-12-2026 đã tìm thấy các chú thích về việc đối chiếu hành vi/thiết kế với PCSX2 trong một số tệp, cùng bảng VLC MPEG-2 cần xác minh nguồn gốc. Chưa có bằng chứng đủ để kết luận AVOPS2 sao chép mã GPL; cũng chưa đủ căn cứ để khẳng định toàn bộ mã là độc lập và có thể phát hành theo MIT.
+Đợt rà soát ngày 26-12-2026 đã bổ sung đối chiếu văn bản/token giữa các tệp EE, VU/VIF, VU JIT, GS, SPU2 và IPU với PCSX2. Chưa phát hiện đoạn triển khai dài trùng nguyên văn trong các cặp đã thử; có các bảng/hằng số chung như Zig-zag MPEG và VIF UNPACK cần ghi nguồn. Đây chỉ là sàng lọc văn bản, không loại trừ mã được viết lại hoặc tác phẩm phái sinh. Nguồn gốc từng bảng VLC vẫn cần truy nguyên.
 
 Xem **[LICENSE_AUDIT.md](LICENSE_AUDIT.md)** để biết phạm vi đã kiểm tra, các điểm cần truy nguyên và việc còn phải làm. Cho đến khi hoàn tất, hãy giữ repository ở chế độ **Private** và không coi nhãn MIT trên GitHub là kết luận kiểm toán.
 
