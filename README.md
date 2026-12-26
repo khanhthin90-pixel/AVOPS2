@@ -4,15 +4,19 @@ Trình giả lập PlayStation 2 chúng tôi đang viết bằng C++17, giao di�
 
 v0.1 (EXPERIMENT) · In Development – Not Released
 
+> **Lưu ý về mức độ kiểm chứng:** Các kết quả tương thích game bên dưới là kết quả thử nghiệm được ghi nhận trong quá trình phát triển. Chúng chưa được chạy xác nhận lại độc lập trên đúng gói source v0.1 đang đăng ở repository này. Đây là bản thử nghiệm, không phải bản phát hành ổn định.
+
 ## Đang tới đâu rồi
 
-GTA III, Vice City và San Andreas đã vào được trong game, hình khá ổn, FPS trên 10. Với chúng tôi đây là bước tiến lớn, nhưng còn xa mới gọi là chơi mượt. Khung hình thấp nên chuyển động khựng, và tiếng cũng bị kéo theo.
+Trong các lần thử nghiệm trước, GTA III, Vice City và San Andreas đã vào được gameplay, với tốc độ được ghi nhận trên 10 FPS ở cấu hình thử nghiệm. Hình ảnh vẫn còn lỗi, khung hình thấp nên chuyển động khựng và âm thanh có thể bị giật. Kết quả này không phải cam kết rằng cả ba game sẽ chạy giống nhau trên mọi máy hoặc đã được xác nhận lại trên commit hiện tại.
 
-| Game | Tình trạng | Ghi chú |
+| Game | Kết quả đã được báo cáo trước đây | Ghi chú |
 |---|---|---|
-| GTA III | Vào game, trên 10 FPS | Lỗi sọc menu đã hết |
-| GTA Vice City | Vào game, trên 10 FPS | Đã qua chỗ treo ở màn "Marco's Bistro" |
-| GTA San Andreas | Vào game, trên 10 FPS | Lỗi vệt chéo đã hết |
+| GTA III | Đã vào gameplay, từng ghi nhận trên 10 FPS | Lỗi sọc menu đã được xử lý trong lần thử nghiệm được báo cáo |
+| GTA Vice City | Đã vào gameplay, từng ghi nhận trên 10 FPS | Đã vượt qua màn "Marco's Bistro" trong lần thử nghiệm được báo cáo |
+| GTA San Andreas | Đã vào gameplay, từng ghi nhận trên 10 FPS | Lỗi vệt chéo đã được xử lý trong lần thử nghiệm được báo cáo |
+
+**Trạng thái kiểm thử:** Chưa có báo cáo chạy lại đủ ba game trên đúng commit v0.1 này. FPS thực tế phụ thuộc cấu hình máy, thiết lập và đoạn gameplay.
 
 ### Phần đã làm được
 
@@ -44,7 +48,7 @@ Cài Visual Studio 2022 với mục "Desktop development with C++", rồi cài Q
 Tải mã nguồn:
 
 ```cmd
-git clone <URL-repository> AVOPS2
+git clone https://github.com/khanhthin90-pixel/AVOPS2.git AVOPS2
 cd AVOPS2
 ```
 
@@ -141,9 +145,11 @@ Thẻ nhớ (để lưu game), rung, tay cầm thứ hai, timing sát máy thậ
 
 Mở Issue, ghi tên game, máy của bạn (CPU, GPU, Windows), làm gì thì bị, có bật Vulkan hay không, kèm ảnh chụp. Đừng gửi BIOS, ISO hay các file `avops2_*.bin` lên.
 
-## Giấy phép
+## Giấy phép và nguồn gốc mã
 
-AVOPS2 phát hành theo giấy phép MIT, xem file [LICENSE](LICENSE).
+Repository hiện có file [LICENSE](LICENSE) với nội dung giấy phép MIT. Tuy nhiên, việc rà soát nguồn gốc và giấy phép của toàn bộ mã nguồn, bảng dữ liệu và thành phần được tham khảo **chưa hoàn tất**. Báo cáo kiểm tra hiện tại chỉ ghi nhận PCSX2 là tài liệu tham khảo; điều đó tự nó không chứng minh mọi phần trong repository đều đủ điều kiện phát hành theo MIT.
+
+Trước khi xác nhận quyền tái sử dụng, phân phối hoặc chuyển repository sang Public, cần hoàn tất việc đối chiếu nguồn gốc từng thành phần và xử lý mọi phần có giấy phép khác (nếu có). Không nên xem nhãn MIT hiện tại là kết luận của một cuộc kiểm toán giấy phép.
 
 ## Tham khảo
 
