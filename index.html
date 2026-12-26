@@ -74,7 +74,7 @@
     .compat-status.nothing{color:#ff9d9d;border-color:#754343;background:#351f25}
     .compat-count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.86rem;margin-left:4px}
     .compat-empty{padding:22px;text-align:center;color:var(--muted)}
-    .game-open{border:0;background:none;color:var(--accent);font:inherit;font-weight:800;text-align:left;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+    .game-open{color:var(--accent);font:inherit;font-weight:800;text-align:left;text-decoration:underline;text-underline-offset:3px}.game-open:hover{color:#b6ffe9}
     .game-open:hover{color:#b6ffe9}
     .game-detail-dialog{width:min(820px,calc(100% - 28px));max-height:85vh;overflow:auto;background:#101c2c;color:var(--text);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 24px 80px #000b}
     .game-detail-dialog::backdrop{background:#020712d9}
@@ -151,10 +151,10 @@
       <table id="compat-table">
         <thead><tr><th>Rank</th><th>Game — click for details</th><th>Status</th><th>Short result</th></tr></thead>
         <tbody>
-          <tr data-status="In-game"><td>1</td><td><button class="game-open" type="button" data-game="gta3">Grand Theft Auto III ↗</button></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; severe performance and compatibility issues remain.</td></tr>
-          <tr data-status="In-game"><td>2</td><td><button class="game-open" type="button" data-game="vicecity">Grand Theft Auto: Vice City ↗</button></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing; loading and visual issues remain.</td></tr>
-          <tr data-status="In-game"><td>3</td><td><button class="game-open" type="button" data-game="gtasa">Grand Theft Auto: San Andreas ↗</button></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; very low performance and compatibility issues remain.</td></tr>
-          <tr data-status="Boot"><td>4</td><td><button class="game-open" type="button" data-game="fifa13">FIFA 13 ↗</button></td><td><span class="compat-status boot">Boot</span></td><td>Sony/EA startup observed; game does not reach gameplay. EE fault investigation ongoing.</td></tr>
+          <tr data-status="In-game"><td>1</td><td><a class="game-open" href="games/gta-iii.html">Grand Theft Auto III ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; severe performance and compatibility issues remain.</td></tr>
+          <tr data-status="In-game"><td>2</td><td><a class="game-open" href="games/gta-vice-city.html">Grand Theft Auto: Vice City ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing; loading and visual issues remain.</td></tr>
+          <tr data-status="In-game"><td>3</td><td><a class="game-open" href="games/gta-san-andreas.html">Grand Theft Auto: San Andreas ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; very low performance and compatibility issues remain.</td></tr>
+          <tr data-status="Boot"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13 ↗</a></td><td><span class="compat-status boot">Boot</span></td><td>Sony/EA startup observed; game does not reach gameplay. EE fault investigation ongoing.</td></tr>
         </tbody>
       </table>
       <div id="compat-empty" class="compat-empty" hidden>No tested games in this category yet. Untested titles are not listed as failures.</div>
@@ -162,11 +162,6 @@
 
     <p class="small" style="margin-top:12px">Status definitions: <strong>Playable</strong> = can play through with no major blocking issues; <strong>In-game</strong> = gameplay is reached but major issues remain; <strong>Menu</strong> = reaches a game menu only; <strong>Boot</strong> = reaches startup/logo only; <strong>Nothing</strong> = tested but no meaningful output. FIFA 15 is awaiting testing and is deliberately excluded from the tested-game ranking.</p>
   </div></section>
-
-  <dialog id="game-detail-dialog" class="game-detail-dialog" aria-labelledby="game-detail-title">
-    <button class="dialog-close" type="button" id="game-detail-close">Close ✕</button>
-    <div id="game-detail-content"></div>
-  </dialog>
 
   <section id="architecture"><div class="wrap">
     <h2>Inside the emulator</h2>
@@ -252,94 +247,6 @@ chay.bat</code>
       }));
       search.addEventListener('input', update);
 
-      const records = {
-        gta3: {
-          title: 'Grand Theft Auto III',
-          status: 'IN-GAME — AVOPS2 v0.1 EXPERIMENT',
-          html: `
-            <h4>Observed result</h4>
-            <p>The game has reached Liberty City gameplay during development testing. It is not yet classified as fully playable. Earlier test observations reported roughly 1–1.8 FPS in the demanding gameplay scene; performance varies with scene and build.</p>
-            <h4>Known limitations</h4>
-            <ul><li>Very low gameplay performance.</li><li>Graphics, timing and compatibility problems remain.</li><li>Reaching the game world does not establish that missions or a complete playthrough work.</li></ul>
-            <h4>Current investigation</h4>
-            <p>Performance work has included EE JIT, VU1 execution and GS multithreading. These are development experiments; subsystem benchmark gains do not directly translate into equivalent in-game speed.</p>
-            <p><strong>Test scope:</strong> AVOPS2 v0.1 EXPERIMENT. No claim of full-game completion.</p>`
-        },
-        vicecity: {
-          title: 'Grand Theft Auto: Vice City',
-          status: 'IN-GAME — AVOPS2 v0.1 EXPERIMENT',
-          html: `
-            <h4>Observed result</h4>
-            <p>Gameplay has been reached in development testing. A prior gameplay observation was around 23 FPS, while loading-screen frame rates were not representative of gameplay performance. Treat this as a reported test observation, not a guaranteed result for every build or scene.</p>
-            <h4>Known limitations</h4>
-            <ul><li>Disc boot with Fast Boot disabled previously produced a red screen of death in one test path.</li><li>Loading and compatibility behavior remain inconsistent.</li><li>Graphics, performance and audio still require further validation.</li></ul>
-            <h4>Current status</h4>
-            <p>Classified as In-game because gameplay was reached, but a stable full playthrough has not been established.</p>
-            <p><strong>Test scope:</strong> AVOPS2 v0.1 EXPERIMENT.</p>`
-        },
-        gtasa: {
-          title: 'Grand Theft Auto: San Andreas',
-          status: 'IN-GAME — AVOPS2 v0.1 EXPERIMENT',
-          html: `
-            <h4>Observed result</h4>
-            <p>Gameplay has been reached during development testing. A prior observation with JIT enabled was approximately 9–11 FPS; results vary by scene and build.</p>
-            <h4>Known limitations</h4>
-            <ul><li>Low performance.</li><li>Graphics and subsystem compatibility remain incomplete.</li><li>No complete-playthrough verification has been reported.</li></ul>
-            <h4>Current status</h4>
-            <p>Classified as In-game, not Playable. Further testing is required before making stronger compatibility claims.</p>
-            <p><strong>Test scope:</strong> AVOPS2 v0.1 EXPERIMENT.</p>`
-        },
-        fifa13: {
-          title: 'FIFA 13 — VIF1 Interrupt Failure Investigation',
-          status: 'BOOT — AVOPS2 v0.1 EXPERIMENT',
-          html: `
-            <p class="game-meta">The Sony/EA startup screens are observed, but FIFA 13 does not reach gameplay. A new RAM and execution-trace analysis has identified a specific missing hardware event in AVOPS2: the VIF1 interrupt is not being delivered. This is the identified cause of the current startup failure. No code fix has been implemented yet.</p>
-            <h4>Root cause identified — VIF1 interrupt is not delivered</h4>
-            <div class="finding"><strong>PROVEN (from the supplied RAM and trace analysis):</strong> FIFA 13 registers an interrupt handler for VIF1 (<code>INTC 5</code>) at <code>0x005219B8</code>, and a DMA channel 2 handler at <code>0x00521AE0</code>. The game waits until it has received both events before writing <code>D2_CHCR=0x184</code> to continue its texture-loading DMA chain.</div>
-            <div class="finding"><strong>PROVEN (from the supplied code and trace analysis):</strong> AVOPS2's <code>vif_word()</code> in <code>vu.cpp</code> currently ignores the VIF command interrupt flag (bit 31). No code path calls <code>ee_irq(5)</code> for this VIF1 interrupt. As a result, the game receives the DMA channel 2 event but never receives the required VIF1 interrupt.</div>
-            <div class="finding"><strong>PROVEN (from the supplied RAM values):</strong> The game's event counters show that only one of the two required events has arrived:
-              <ul>
-                <li><code>0x006F9A6C</code> — DMA channel 2 interrupts received: <strong>1</strong>.</li>
-                <li><code>0x006F9A70</code> — VIF1 interrupts received: <strong>0</strong>.</li>
-                <li><code>0x006F9A74</code> — events collected; the game requires <strong>2</strong>: <strong>1</strong>.</li>
-              </ul>
-            </div>
-            <div class="finding"><strong>PROVEN (from the supplied trace analysis):</strong> DMA channel 2 remains at a <code>CNT</code> tag (<code>CHCR=0x90000084</code>) while the game waits for the chain to reach <code>END</code>. Since the VIF1 event is missing, the game does not advance the texture DMA sequence as expected.</div>
-            <div class="finding"><strong>PROVEN (from the supplied trace analysis):</strong> After its timeout, FIFA 13 enters the error routine <code>0x00530B78</code>, which reports <code>Texture DMA chain did not terminate</code>, and then enters the emergency-stop routine at <code>0x00532FF0</code>. That routine calls through the NULL function pointer at <code>0x006F9E78</code>. The NULL call is therefore a downstream consequence of the missing VIF1 interrupt, not the original cause.</div>
-            <h4>Why the earlier NULL-pointer analysis was incomplete</h4>
-            <p>The earlier investigation correctly identified the final NULL function-pointer call and the resulting invalid execution path, but did not identify what caused the game to enter its emergency-stop routine. The new RAM counters and VIF/DMA trace identify the missing VIF1 interrupt as the upstream cause. The earlier JIT, Fast Boot and IOP hypotheses are not supported as the cause of this specific failure by the new evidence.</p>
-            <h4>Proposed implementation — not yet applied</h4>
-            <ol>
-              <li>When a VIF command with interrupt bit 31 is encountered, set the appropriate VIF1 status flag, raise <code>INTC 5</code> through <code>ee_irq(5)</code>, and pause VIF1 execution at the correct point.</li>
-              <li>Allow VIF1 DMA channel 1 to stop partway through a transfer while preserving the unprocessed data and execution state.</li>
-              <li>Resume VIF1 when the game writes <code>VIF1_FBRST=8</code>.</li>
-              <li>Add unit tests for an interrupt-bearing VIF command, checking that VIF1 pauses, the interrupt is raised, and execution resumes correctly.</li>
-            </ol>
-            <p><strong>Important:</strong> Raising the interrupt alone may not be sufficient. AVOPS2 currently processes DMA synchronously, so multiple interrupt events could be collapsed into one and the game could observe an incorrect <code>VIF1_CODE</code> value. Correct pause/resume behavior and preservation of the remaining transfer state are required.</p>
-            <h4>Reference checks and regression risk</h4>
-            <p>Before implementation, the VIF command edge cases — including <code>MARK</code> and interrupt masking — need to be checked against PS2 hardware documentation (PS2TEK) and the PCSX2 implementation.</p>
-            <p>This change affects shared VIF/DMA execution paths used by GTA III, GTA Vice City and GTA San Andreas. An incorrect pause/resume implementation could cause hangs or graphics corruption in those games. The planned validation is to build on Linux, run <code>ctest</code>, and retest all three GTA titles.</p>
-            <h4>Confidence and remaining unknowns</h4>
-            <ul>
-              <li><strong>PROVEN:</strong> The supplied RAM counters show that the DMA channel 2 event arrives but the VIF1 interrupt event does not.</li>
-              <li><strong>PROVEN:</strong> The supplied analysis traces the missing event to the VIF interrupt flag being ignored and no <code>ee_irq(5)</code> being issued.</li>
-              <li><strong>LIKELY:</strong> Correct VIF1 interrupt and DMA pause/resume handling will allow FIFA 13 to pass this texture-loading point.</li>
-              <li><strong>UNKNOWN:</strong> Whether FIFA 13 will encounter additional compatibility problems after this point.</li>
-            </ul>
-            <p><strong>Investigation status:</strong> Root cause identified; implementation and regression testing are pending. AVOPS2 has not yet been modified to fix this issue, and no successful FIFA 13 gameplay boot is claimed.</p>`
-        }
-      };
-
-      const dialog = document.getElementById('game-detail-dialog');
-      const content = document.getElementById('game-detail-content');
-      document.querySelectorAll('.game-open').forEach(button => button.addEventListener('click', () => {
-        const record = records[button.dataset.game];
-        if (!record) return;
-        content.innerHTML = '<h3 id="game-detail-title">' + record.title + '</h3><p class="game-meta">' + record.status + '</p>' + record.html;
-        dialog.showModal();
-      }));
-      document.getElementById('game-detail-close').addEventListener('click', () => dialog.close());
-      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
       update();
     })();
   </script>
