@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">AVOPS2 brand logo</title><desc id="desc">A blue and cyan PlayStation 2 inspired emblem above the AVOPS2 name on a black square background.</desc>
+<defs>
+ <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#174cff"/><stop offset=".55" stop-color="#087dff"/><stop offset="1" stop-color="#00d7e8"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b9c9df"/></linearGradient>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" rx="70" fill="#050912"/>
+<rect x="18" y="18" width="476" height="476" rx="56" fill="none" stroke="url(#g)" stroke-width="7"/>
+<g fill="none" stroke="url(#g)" stroke-width="19" stroke-linecap="square" stroke-linejoin="miter" filter="url(#glow)">
+ <path d="M76 145H205V178H94V226"/>
+ <path d="M220 226H292V145H337"/>
+ <path d="M356 145H438V178H373V226"/>
+</g>
+<path d="M55 265H457" stroke="url(#g)" stroke-width="3" filter="url(#glow)"/>
+<text x="256" y="350" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="77" font-weight="800" letter-spacing="-5" fill="url(#silver)">AVOPS<tspan fill="#08c8f4">2</tspan></text>
+<text x="256" y="392" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="600" letter-spacing="5" fill="#c4d2e5">PLAYSTATION 2</text>
+<text x="256" y="416" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="500" letter-spacing="4" fill="#7f96b3">EMULATOR PROJECT</text>
+</svg>
