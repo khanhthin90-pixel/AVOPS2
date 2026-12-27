@@ -463,8 +463,10 @@ void MainWindow::update_status() {
     const QString disc = disc_name.isEmpty() ? QStringLiteral("không có đĩa") : disc_name;
     const QString run = !s.error.empty() ? QStringLiteral("Lỗi: ") + QString::fromStdString(s.error)
                         : !s.have_bios ? QStringLiteral("Chưa có BIOS") : s.paused ? QStringLiteral("Tạm dừng") : QStringLiteral("Đang chạy");
-    state_label->setText(QStringLiteral("%1  |  %2 FPS  |  GS %3%  VU %4%  |  Luồng GS: %5  |  %6  |  EE %7  IOP %8")
-        .arg(run).arg(s.fps, 0, 'f', 1).arg(s.gs_pct, 0, 'f', 0).arg(s.vu_pct, 0, 'f', 0).arg(s.gs_threads).arg(disc)
+    const QString gs = s.vulkan ? QStringLiteral("GS: Vulkan, chờ GPU %1%, CPU vẽ bù %2/khung").arg(s.vk_wait_pct, 0, 'f', 0).arg(s.vk_cpu_draws, 0, 'f', 0)
+                                : QStringLiteral("GS: CPU, %1 luồng").arg(s.gs_threads);
+    state_label->setText(QStringLiteral("%1  |  %2 FPS  |  GS %3%  VU %4%  |  %5  |  %6  |  EE %7  IOP %8")
+        .arg(run).arg(s.fps, 0, 'f', 1).arg(s.gs_pct, 0, 'f', 0).arg(s.vu_pct, 0, 'f', 0).arg(gs).arg(disc)
         .arg(s.ee_pc, 8, 16, QChar('0')).arg(s.iop_pc, 8, 16, QChar('0')));
     act_gs->setText(QStringLiteral("Đổi số luồng GS (đang: %1)").arg(s.gs_threads));
     dashboard->setText(QStringLiteral("<h2>AVOPS2</h2><p>Trạng thái: %1<br>Đĩa: %2<br>Chương trình khởi động: %3<br>Số khung: %4<br>Sector CD đã đọc: %5<br>Luồng GS: %6</p>")

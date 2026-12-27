@@ -14,6 +14,8 @@ struct Status {
     bool have_bios{}, paused{}, limiter{true};
     bool fast_boot{true}, ee_jit{true}, vu_jit{true}, vu_flag_hack{true}, skip_fmv{false};
     int gs_threads{};
+    bool vulkan{};                        // the Vulkan GS is in use
+    double vk_wait_pct{}, vk_cpu_draws{};  // of real time spent waiting for the GPU; primitives per frame left to the CPU
     std::string disc_boot, error;   // error: why emulation stopped itself
     ps2::u64 frames{}, cd_sectors{};
     ps2::u32 ee_pc{}, iop_pc{};
@@ -74,6 +76,7 @@ private:
     Input input;
     std::vector<ps2::u32> frame; int fw{}, fh{}; bool frame_new{};
     std::string log; bool log_new{};
+    double vk_wait{}; ps2::u64 vk_cpu{};   // totals at the last status update
     std::string gs_note, tty_seen; bool vk_failed{};   // which GS was chosen, shown above the console output
     std::vector<ps2::s16> audio;
     Capture cap; bool cap_ready{};

@@ -2,6 +2,62 @@
 
 Các mục cũ giữ nguyên như ghi chép lúc làm.
 
+## Hình rung do ghép field sai (Gran Turismo 4, 2026-12-27)
+
+- Triệu chứng: sau bản sửa sọc ngang, hình rung lên xuống.
+- Nguyên nhân: GT4 đánh dấu hai field bằng độ lệch `XYOFFSET` 4/16 và 12/16. AVOPS2 coi mọi độ lệch khác 0 là field lẻ, nên hai field bị đặt cùng một vị trí. Đây cũng là lý do các dòng chẵn không bao giờ được vẽ lại.
+- Sửa: dưới 8/16 là field chẵn, từ 8/16 là field lẻ; chỉ các lệnh có texture, tính theo diện tích, mới quyết định (chữ và lệnh xóa của GT4 luôn ở 8/16).
+- Chưa kiểm tra: chạy GT4 và các game khác trên Windows.
+
+## Sọc ngang và bóng màn hình cũ (Gran Turismo 4, 2026-12-27)
+
+- Triệu chứng (ảnh chụp F9 ở màn chọn xe): một nửa số dòng là hình hiện tại, nửa còn lại là màn "Car Selection" trước đó.
+- Nguyên nhân (`Gs::render`): dòng của field kia được giữ lại hễ các dòng field hiện tại đứng yên. Khi game không đổi field, hoặc màn hình mờ dần từng nấc nhỏ, các dòng cũ không bao giờ được thay.
+- Sửa: chỉ ghép hai field khi dòng kia đúng là hình ngay trước đó; nếu không thì nội suy từ field hiện tại.
+- Đánh đổi: khi game lặp cùng một field, độ nét dọc chỉ còn 224 dòng.
+- Chưa kiểm tra: chạy GT4 và các game khác trên Windows.
+
+## Gran Turismo 4: màn hình đen sau khi bấm Start (2026-12-27)
+
+- Nguyên nhân: lệnh `DI` của EE có hiệu lực ngay, trong khi trên máy thật trễ một lệnh. `ExecPS2` trong BIOS làm `di; mfc0 k0, Status; ...; mtc0; eret`, nên chương trình mới chạy với ngắt bị tắt. `StartThread` của libkernel từ chối luồng phụ `iWakeupThread`, lệnh tự đánh thức bị mất và luồng giải mã video ngủ mãi.
+- Sửa: `mfc0 Status` ngay sau `DI` vẫn đọc thấy `EIE` (`src/ee.cpp`). PCSX2 cũng từng sửa đúng chỗ này (PR #3172).
+- Đã kiểm tra: unit test mới (hỏng nếu bỏ bản sửa); chạy kernel và `StartThread` từ RAM dump của GT4: luồng phụ xử lý hết 9 lệnh đánh thức đang chờ. `ctest` đạt, 2 bài Vulkan bị bỏ qua (Linux, không Qt).
+- Chưa kiểm tra: GT4 trên Windows.
+
+## Vulkan GS: đo đúng và bớt chờ (2026-12-27)
+
+- Thanh trạng thái cho biết GS đang chạy Vulkan hay CPU, % thời gian chờ GPU và số hình CPU vẽ bù mỗi khung.
+- CPU vẽ bù chỉ chờ đúng các trang nó đọc/ghi, không còn chờ toàn bộ GPU.
+- Báo cáo F9 có thêm dòng `STAT VK` (chờ GPU theo nguyên nhân, lý do vẽ bù); `replay` chạy được bằng Vulkan (`AVOPS2_GS=vulkan`).
+- `AVOPS2_VK_SIMD=8|16|32` để ép độ rộng SIMD; `do_vulkan.bat` đo các cấu hình và ghi `do_vulkan.txt`.
+
+## Vulkan GS chạy bất đồng bộ (2026-12-27)
+
+- GPU giữ tối đa 3 lô đang vẽ; CPU chỉ chờ khi cần đúng những trang GPU đang ghi. `AVOPS2_VK_ASYNC=0` để tắt.
+- Cuối khung hình chỉ chờ vùng màn hình thực sự hiển thị (trước đây tính tới 1100 hàng nên gần như luôn chờ).
+- Sửa renderer CPU cho kết quả không ổn định: không chia hàng cho nhiều luồng khi các hàng dùng chung bộ nhớ (Z chồng lên frame, vẽ rộng hơn buffer). Test `unit`, `gs_jit` đạt trở lại.
+- Thêm test `gs_vulkan_async`; `gs_vk_bench` thêm tải nạp texture và tải có CPU làm việc giữa các khung.
+- Chỉ kiểm tra trên llvmpipe, chưa chạy game và chưa đo trên GPU Intel.
+
+## Khảo sát VU trên GPU (2026-12-27)
+
+- Thêm `vu_vk_probe` (`tools/`): đo độ trễ mỗi lần gọi GPU và tốc độ một chương trình kiểu VU. Chưa có Vulkan backend cho VU0/VU1.
+
+## Vulkan cho iGPU Intel UHD (2026-12-27)
+
+- iGPU: buffer VRAM được map thẳng, bỏ hai lần chép qua staging (`AVOPS2_VK_UMA=0` để tắt, `=1` để ép bật).
+- Shader có 16 biến thể theo tính năng (specialization constant), tạo khi dùng lần đầu.
+- Thứ tự block/cột 16-bit tính bằng phép bit thay cho bảng; chỉ tính độ sâu khi cần.
+- Thêm `gs_vk_bench`. Đã kiểm tra trên llvmpipe (CPU), chưa đo trên GPU Intel.
+
+## Tối ưu hiệu năng GS (2026-12-27)
+
+- Sprite vẽ đè lên chính texture nguồn (feedback) dùng được JIT, chỉ giải mã vùng được lấy mẫu.
+- Texture lớn bị vẽ từng mảnh nhỏ được giải mã sau khi cộng dồn đủ pixel.
+- JIT bỏ đọc pixel đích khi không cần; chỉ lấy 1 texel khi cả 8 pixel rơi đúng tâm texel.
+- Ép inline hàm đọc texel; làm nhanh bước xuất khung hình.
+- gs_jit_diff thêm ca copy 1:1 và texture lớn.
+
 ## Thêm USB OHCI tối giản (Gran Turismo 4)
 - Thanh ghi OHCI của IOP (`1F801600h`) trước đây chỉ là ô nhớ, nên bit reset không tự xóa và `USBD.IRX` khởi tạo thất bại. Nay có bộ điều khiển với 2 cổng trống.
 - Chưa có bộ đếm khung, ngắt hay thiết bị USB. Có unit test. Chưa thử với GT4.

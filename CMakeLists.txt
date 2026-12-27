@@ -38,6 +38,14 @@ if(AVOPS2_VULKAN)
     target_include_directories(ps2core PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
     target_compile_definitions(ps2core PRIVATE AVOPS2_HAS_VULKAN)
     target_link_libraries(ps2core PRIVATE Vulkan::Vulkan)
+    # Measures whether the vector units could run on this GPU: cmake --build <dir> --target vu_vk_probe
+    set(probe "${CMAKE_CURRENT_BINARY_DIR}/vu_probe_spv.h")
+    add_custom_command(OUTPUT ${probe}
+      COMMAND ${GLSLANG} --target-env vulkan1.1 -V --vn vu_probe_spv -o ${probe} ${CMAKE_CURRENT_SOURCE_DIR}/tools/vu_probe.comp
+      DEPENDS tools/vu_probe.comp VERBATIM)
+    add_executable(vu_vk_probe EXCLUDE_FROM_ALL tools/vu_vk_probe.cpp ${probe})
+    target_include_directories(vu_vk_probe PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+    target_link_libraries(vu_vk_probe PRIVATE Vulkan::Vulkan)
   else()
     message(WARNING "Vulkan SDK not found: the Vulkan GS backend is not built")
   endif()
@@ -103,3 +111,8 @@ add_executable(gs_vk_diff tests/gs_vk_diff.cpp)
 target_link_libraries(gs_vk_diff ps2core)
 add_test(NAME gs_vulkan COMMAND gs_vk_diff)
 set_tests_properties(gs_vulkan PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME gs_vulkan_async COMMAND gs_vk_diff async)
+set_tests_properties(gs_vulkan_async PROPERTIES SKIP_RETURN_CODE 77)
+
+add_executable(gs_vk_bench tests/gs_vk_bench.cpp)
+target_link_libraries(gs_vk_bench ps2core)

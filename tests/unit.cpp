@@ -174,6 +174,73 @@ static void vu_tests(ps2::System& s) {
         std::ofstream("unit_dump.bin", std::ios::binary).write((const char*)dump.data(), (std::streamsize)dump.size());
     }
 
+    // Interlaced output: the other field's lines may be woven in only if they hold the picture just before.
+    // GT4's menu kept lines of the previous screen when the field did not alternate during a slow fade.
+    {
+        s.reset();
+        s.gs.pmode = 1; s.gs.smode2 = 3; s.gs.dispfb1 = 10ull << 9; s.gs.display1 = (639ull << 32) | (447ull << 44);
+        std::vector<u32> out(1024 * 1024); int w = 0, h = 0;
+        auto show = [&](u32 grey, int field) {   // field < 0: nothing new was drawn
+            std::fill(s.gs.vram.begin(), s.gs.vram.end(), grey * 0x010101u);
+            if (field >= 0) s.gs.votes[0][field]++;
+            s.gs.render(out, w, h);
+        };
+        auto lines = [&](int parity, u32 grey) {
+            bool same = true;
+            for (int y = parity; y < h; y += 2) for (int x = 0; x < w; x++) same = same && out[(size_t)y * w + x] == grey * 0x010101u;
+            return same;
+        };
+        for (u32 grey = 16; grey <= 200; grey += 8) show(grey, 1);   // same field every time, steps too small to count as motion
+        CHECK(w == 640 && h == 448 && lines(0, 200) && lines(1, 200));
+        show(100, 0); show(104, 1);   // alternating fields keep both sets of lines
+        CHECK(lines(0, 100) && lines(1, 104));
+        show(104, -1);                // the same picture on the next vsync stays woven
+        CHECK(lines(0, 100) && lines(1, 104));
+        show(108, 1);                 // field repeated: the other lines are too old now
+        CHECK(lines(0, 108) && lines(1, 108));
+    }
+
+    // The two fields are half a line apart. GT4 marks them with offsets of 4/16 and 12/16 (not 0 and 8),
+    // and draws its text at 8/16 on both: the large textured draws decide
+    {
+        s.reset();
+        s.gs.write(0x4C, 10ull << 16); s.gs.write(0x40, (639ull << 16) | (223ull << 48)); s.gs.write(0x47, 0);
+        s.gs.write(0x06, (10ull << 14) | (10ull << 26) | (9ull << 30) | (1ull << 34) | (1ull << 35));
+        s.gs.pmode = 1; s.gs.smode2 = 3; s.gs.dispfb1 = 10ull << 9; s.gs.display1 = (639ull << 32) | (447ull << 44);
+        std::vector<u32> out(1024 * 1024); int w = 0, h = 0;
+        auto sprite = [&](u32 prim, u32 frac, u32 size) {
+            s.gs.write(0x18, (u64)frac << 32); s.gs.write(0x00, prim); s.gs.write(0x03, 0);
+            s.gs.write(0x05, (u64)frac << 16); s.gs.write(0x05, (size * 16) | ((u64)(size * 16 + frac) << 16));
+        };
+        for (u32 frac : {4u, 12u, 4u, 0u, 8u}) {
+            sprite(0x116, frac, 200);                          // the scene
+            for (int k = 0; k < 20; k++) sprite(0x116, 8, 16);  // text
+            for (int k = 0; k < 4; k++) sprite(0x006, 8, 200);  // untextured fills
+            s.gs.sync(); s.gs.render(out, w, h);
+            CHECK(s.gs.last_field[0] == (frac >= 8));
+        }
+    }
+
+    // No shaking: an object that does not move lands on the same screen lines from either field
+    {
+        double middle[2]{};
+        for (int field = 0; field < 2; field++) for (u32 step = 0; step < 16; step++) {
+            const u32 frac = field ? 12 : 4;
+            s.reset();
+            s.gs.write(0x4C, 10ull << 16); s.gs.write(0x40, (639ull << 16) | (223ull << 48)); s.gs.write(0x47, 0);
+            s.gs.pmode = 1; s.gs.smode2 = 3; s.gs.dispfb1 = 10ull << 9; s.gs.display1 = (639ull << 32) | (447ull << 44);
+            s.gs.write(0x18, (u64)frac << 32); s.gs.write(0x00, 6); s.gs.write(0x01, 0x80FFFFFF);
+            s.gs.write(0x05, (u64)(100u * 16 + step) << 16); s.gs.write(0x05, (64u * 16) | ((u64)(110u * 16 + step) << 16));
+            s.gs.sync();
+            std::vector<u32> out(1024 * 1024); int w = 0, h = 0; s.gs.render(out, w, h);
+            double sum = 0, total = 0;
+            for (int y = 0; y < h; y++) { const u32 v = out[(size_t)y * w] & 255; sum += (double)v * y; total += v; }
+            middle[field] += sum / total / 16;
+        }
+        CHECK(std::abs(middle[0] - middle[1]) < 0.25);
+        std::printf("field middles: %.3f %.3f\n", middle[0], middle[1]);
+    }
+
     // macro mode: VCLIP clips huge values, FMAC ops set MAC / status flags, x / 0 keeps the sign
     s.reset();
     const bool jit_on = s.ee.use_jit; s.ee.use_jit = false;   // one instruction at a time
@@ -345,6 +412,24 @@ static void perf_tests(ps2::System& s) {   // MFPC must follow EE cycles, or a g
     one(mfps, 0); CHECK(s.ee.r[4].w[0] == 0x403E);   // the control register is not overwritten by MTPC
 }
 
+static void di_tests(ps2::System& s) {   // DI is one instruction late (the BIOS ExecPS2 path depends on it)
+    const u32 di = 0x42000039, mfc0k0 = 0x401A6000, ori13 = 0x375A0013, mtc0k0 = 0x409A6000, syncp = 0x0000040F;
+    for (bool jit : {false, true}) {
+        auto go = [&](std::initializer_list<u32> code) {
+            u32 a = 0x3000;
+            for (u32 op : code) { s.ee_write(a, op, 4); a += 4; }
+            s.ee.use_jit = jit;
+            s.ee.cop0[12] = 0x70030001;   // kernel mode, IE, EIE, EDI
+            s.ee.pc = 0x80003000; s.ee.npc = 0x80003004; s.ee.branch = false;
+            s.ee.run((u32)code.size());
+        };
+        go({di, mfc0k0, ori13, mtc0k0});
+        CHECK(s.ee.cop0[12] & 0x10000);                       // the old EIE was read and written back
+        go({di, syncp, mfc0k0, ori13});
+        CHECK(!(s.ee.cop0[12] & 0x10000) && !(s.ee.r[26].w[0] & 0x10000));   // DIntr: later reads see it off
+    }
+    s.ee.use_jit = true;
+}
 int main() {
     auto p = std::make_unique<ps2::System>(); auto& s = *p;
     run(s, {0x2401FFFF, 0x0001103C}, 2);                  // addiu at,-1 ; dsll32 v0,at,0
@@ -457,7 +542,7 @@ int main() {
     sound_tests(s); spu_restart_tests(s); capture_tests(s); report_tests(s);
     log_tests(s);
     { ps2::System p; perf_tests(p); }
-    spr_tests(s);
+    spr_tests(s); di_tests(s);
     s.reset();                                            // RDRAM handshake reports two devices
     s.ee_write(0x1000F430, 0x00210000, 4);
     CHECK(s.ee_read(0x1000F440, 4) == 0x1F); CHECK(s.ee_read(0x1000F440, 4) == 0x1F); CHECK(s.ee_read(0x1000F440, 4) == 0);
@@ -778,6 +863,53 @@ int main() {
         CHECK(rd(0x54) == 0);
         wr(0x50, 0x10000);
         CHECK(rd(0x54) == 0x100 && rd(0x58) == 0x100);               // global power on
+    }
+    {   // Dual-layer DVD: layer 1 detection, table of contents and sector IDs (cdvdman checks both)
+        using ps2::u8; using ps2::u32;
+        const auto path = std::filesystem::temp_directory_path() / "avops2_dual_layer_test.iso";
+        auto build = [&](bool dual) {
+            const u32 volume = 64, total = 128;
+            std::vector<u8> img(total * 2048, 0);
+            auto le = [&](size_t at, u32 v) { std::memcpy(&img[at], &v, 4); };
+            auto pvd = [&](u32 lsn) { std::memcpy(&img[lsn * 2048], "\x01" "CD001", 6); le(lsn * 2048 + 80, volume); };
+            pvd(16);
+            if (dual) pvd(volume);
+            le(16 * 2048 + 158, 20); le(16 * 2048 + 166, 2048);   // root directory
+            u8* e = &img[20 * 2048];
+            e[0] = 46; e[32] = 12; std::memcpy(e + 33, "SYSTEM.CNF;1", 12);
+            le(20 * 2048 + 2, 21); le(20 * 2048 + 10, 32);
+            std::memcpy(&img[21 * 2048], "BOOT2 = cdrom0:\\X;1\r\n", 22);
+            std::ofstream(path, std::ios::binary).write((const char*)img.data(), (std::streamsize)img.size());
+        };
+        auto g = std::make_unique<ps2::System>();
+        ps2::System& s = *g;
+        std::string error;
+        auto sector = [&](u8 cmd, u32 lbn) {   // issue an N command and collect the sector over DMA channel 3
+            std::memset(&s.iram[0x1000], 0, 2064);
+            s.idma[3].madr = 0x1000; s.idma[3].bcr = (1u << 16) | (2064 / 4); s.idma[3].chcr = 0x01000000;
+            for (int k = 0; k < 4; k++) s.cd_write(0x05, (u8)(lbn >> (8 * k)));
+            for (int k = 0; k < 4; k++) s.cd_write(0x05, (u8)(1u >> (8 * k)));
+            s.cd_write(0x04, cmd);
+            s.cd_tick(100000);
+            return &s.iram[0x1000];
+        };
+        auto psn = [](const u8* p) { return (u32)p[1] << 16 | (u32)p[2] << 8 | p[3]; };
+        build(false);
+        CHECK(s.insert_disc(path, error) && s.cd.disc.layer1 == 0);
+        const u8* p = sector(0x09, 0);
+        CHECK(p[0] == 0x04 && p[14] == 0 && p[23] == 0);
+        s.eject_disc();
+        build(true);
+        CHECK(s.insert_disc(path, error) && s.cd.disc.layer1 == 64);
+        p = sector(0x09, 0);
+        CHECK(p[0] == 0x24 && (p[14] & 0x60) && !(p[14] & 0x10));
+        CHECK(((u32)p[21] << 16 | (u32)p[22] << 8 | p[23]) - 0x30000 + 1 == 64);   // cdvdman's formula
+        p = sector(0x08, 63);
+        CHECK(p[0] == 0x20 && psn(p) == 0x30000 + 63);
+        p = sector(0x08, (64 + 16) - 16);   // layer 1 descriptor: cdvdman asks the drive for layer1_start + 16 - 16
+        CHECK(p[0] == 0x21 && psn(p) == 0x30000 && !std::memcmp(p + 13, "CD001", 5));
+        s.eject_disc();
+        std::filesystem::remove(path);
     }
     std::printf(fails ? "%d FAILED\n" : "ALL PASSED\n", fails);
     return fails != 0;

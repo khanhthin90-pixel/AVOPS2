@@ -1,0 +1,31 @@
+// A deliberately minimal VU-like interpreter: no flags, stalls, PS2 float rules, Q/P or XGKICK. A real VU
+// backend would be slower than this, so the numbers are an upper limit.
+#version 450
+layout(local_size_x = 64) in;
+layout(set = 0, binding = 0, std430) readonly buffer Code { uvec4 code[]; };   // op, dest, src a, src b
+layout(set = 0, binding = 1, std430) writeonly buffer Out { vec4 result[]; };
+layout(push_constant) uniform Push { uint lanes, pairs, length_; };
+void main() {
+    uint id = gl_GlobalInvocationID.x;
+    if (id >= lanes) return;
+    vec4 vf[32];
+    int vi[16];
+    for (int i = 0; i < 32; i++) vf[i] = vec4(float(i) * 0.001 + float(id) * 0.000001);
+    for (int i = 0; i < 16; i++) vi[i] = i;
+    vec4 acc = vec4(0);
+    for (uint n = 0u, pc = 0u; n < pairs; n++) {
+        uvec4 c = code[pc];
+        pc = pc + 1u == length_ ? 0u : pc + 1u;
+        switch (c.x) {
+            case 0u: vf[c.y] = vf[c.z] + vf[c.w]; break;
+            case 1u: vf[c.y] = vf[c.z] * vf[c.w]; break;
+            case 2u: acc += vf[c.z] * vf[c.w].x; break;
+            case 3u: vf[c.y] = acc + vf[c.z] * vf[c.w].y; break;
+            case 4u: vf[c.y] = max(vf[c.z], vf[c.w]) * 0.5; break;
+            default: vi[c.y & 15u] += vi[c.z & 15u]; break;
+        }
+    }
+    vec4 sum = acc;
+    for (int i = 0; i < 32; i++) sum += vf[i];
+    result[id] = sum + float(vi[1] & 1);
+}

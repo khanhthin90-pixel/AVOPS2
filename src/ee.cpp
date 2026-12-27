@@ -440,7 +440,11 @@ void Ee::cop0_op(u32 i) {
             if (rs == 4) base = cop0[9] - r[rt].w[0]; else if (rt) r[rt].d[0] = sx(cop0[9] - base);
         }
     }
-    else if (rs == 0) { if (rt) r[rt].d[0] = sx(cop0[rd]); }
+    else if (rs == 0) {
+        u32 v = cop0[rd];
+        if (rd == 12) { if (cur == di_shadow) v |= 0x10000; di_shadow = 1; }
+        if (rt) r[rt].d[0] = sx(v);
+    }
     else if (rs == 4) {
         const u32 v = r[rt].w[0];
         if (rd == 11) cop0[13] &= ~0x8000u;
@@ -471,7 +475,13 @@ void Ee::cop0_op(u32 i) {
             npc = pc + 4; branch = false;
         } break;
         case 0x38: if ((cop0[12] & 0x20006) || !(cop0[12] & 0x18)) cop0[12] |= 0x10000; break;
-        case 0x39: if ((cop0[12] & 0x20006) || !(cop0[12] & 0x18)) cop0[12] &= ~0x10000u; break;
+        case 0x39:   // DI takes effect one instruction late. ExecPS2 in the kernel does "di; mfc0 k0, Status;
+                     // ori; mtc0 k0, Status", so EIE survives and the new program starts with interrupts on.
+            if ((cop0[12] & 0x20006) || !(cop0[12] & 0x18)) {
+                if ((cop0[12] & 0x10000) && !delay) di_shadow = cur + 4;
+                cop0[12] &= ~0x10000u;
+            }
+            break;
         default: bad(i);
         }
     } else bad(i);

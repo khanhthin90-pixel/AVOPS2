@@ -3,6 +3,9 @@
 // 32-bit word, so no two invocations ever touch the same word. Arithmetic follows Gs::pixel / Gs::raster_prim.
 #version 450
 layout(local_size_x = 8, local_size_y = 16) in;
+// Feature bits any primitive of the pass may use (TRI = bit 27). A cleared bit removes its code from this pipeline,
+// which keeps the Intel compiler's register use low enough for wider SIMD. gs_vulkan.cpp builds the variants.
+layout(constant_id = 0) const uint FEAT = 0xFFFFFFFFu;
 
 struct Prim {
     int erow[3]; uint z0[2], zdx[2], zdy[2];
@@ -28,18 +31,18 @@ const uint SPRITE = 1u << 0, F16 = 1u << 1, Z16 = 1u << 2, FS = 1u << 3, ZS = 1u
     TME = 1u << 7, ABE = 1u << 8, PABE = 1u << 9, FBA = 1u << 10, CLAMPC = 1u << 11, ATE = 1u << 12, DATE = 1u << 13,
     DATM = 1u << 14, ZTEST = 1u << 15, ZWRITE = 1u << 16, TCC = 1u << 17, LINEAR = 1u << 18, AEM = 1u << 19,
     UVC = 1u << 20, FOG = 1u << 21, F24 = 1u << 22, FEEDBACK = 1u << 23,
-    AA = 1u << 24, LINE = 1u << 25, XMAJOR = 1u << 26;
+    AA = 1u << 24, LINE = 1u << 25, XMAJOR = 1u << 26, TRI = 1u << 27;
 
-const int BLOCK16[32] = int[](0,2,8,10, 1,3,9,11, 4,6,12,14, 5,7,13,15, 16,18,24,26, 17,19,25,27, 20,22,28,30, 21,23,29,31);
-const int BLOCK16S[32] = int[](0,2,16,18, 1,3,17,19, 8,10,24,26, 9,11,25,27, 4,6,20,22, 5,7,21,23, 12,14,28,30, 13,15,29,31);
-const int COL16[64] = int[](0,2,8,10,16,18,24,26,1,3,9,11,17,19,25,27, 4,6,12,14,20,22,28,30,5,7,13,15,21,23,29,31,
-    32,34,40,42,48,50,56,58,33,35,41,43,49,51,57,59, 36,38,44,46,52,54,60,62,37,39,45,47,53,55,61,63);
 const int COL8[128] = int[](0,4,16,20,32,36,48,52,2,6,18,22,34,38,50,54, 8,12,24,28,40,44,56,60,10,14,26,30,42,46,58,62,
     33,37,49,53,1,5,17,21,35,39,51,55,3,7,19,23, 41,45,57,61,9,13,25,29,43,47,59,63,11,15,27,31,
     96,100,112,116,64,68,80,84,98,102,114,118,66,70,82,86, 104,108,120,124,72,76,88,92,106,110,122,126,74,78,90,94,
     65,69,81,85,97,101,113,117,67,71,83,87,99,103,115,119, 73,77,89,93,105,109,121,125,75,79,91,95,107,111,123,127);
 const int FIRST4[16] = int[](0,8,32,40,64,72,96,104, 65,73,97,105,1,9,33,41);
 
+// Block and column orders are bit interleaves too
+uint block16(uint bx, uint by) { return (by & 1u) | ((bx & 1u) << 1) | ((by & 2u) << 1) | ((bx & 2u) << 2) | ((by & 4u) << 2); }
+uint block16s(uint bx, uint by) { return (by & 1u) | ((bx & 1u) << 1) | (by & 4u) | ((by & 2u) << 2) | ((bx & 2u) << 3); }
+uint col16(uint x, uint y) { return ((x & 1u) << 1) | ((x & 6u) << 2) | ((x & 8u) >> 3) | ((y & 1u) << 2) | ((y & 2u) << 4); }
 // BLOCK32 and COL32 are bit interleaves: computing them is much cheaper than indexing a constant array
 uint block32(uint bx, uint by) { return (bx & 1u) | ((by & 1u) << 1) | ((bx & 2u) << 1) | ((by & 2u) << 2) | ((bx & 4u) << 2); }
 uint col32(uint x, uint y) { return (x & 1u) | ((x & 6u) << 1) | ((y & 1u) << 1) | ((y & 6u) << 3); }
@@ -50,9 +53,9 @@ uint addr32(uint base, uint bw, uint x, uint y, bool z) {
 }
 uint addr16(uint base, uint bw, uint x, uint y, bool z, bool sv) {
     uint page = (base >> 5) + (y >> 6) * bw + (x >> 6);
-    uint i = ((y >> 3) & 7u) * 4u + ((x >> 4) & 3u);
-    uint block = (base & 31u) + uint((sv ? BLOCK16S[i] : BLOCK16[i]) ^ (z ? 24 : 0));
-    return ((page * 32u + block) * 128u + uint(COL16[(y & 3u) * 16u + (x & 15u)]) + ((y >> 2) & 1u) * 64u) & 0x1FFFFFu;
+    uint bx = (x >> 4) & 3u, by = (y >> 3) & 7u;
+    uint block = (base & 31u) + ((sv ? block16s(bx, by) : block16(bx, by)) ^ (z ? 24u : 0u));
+    return ((page * 32u + block) * 128u + col16(x & 15u, y & 3u) + ((y >> 2) & 1u) * 64u) & 0x1FFFFFu;
 }
 uint addr8(uint base, uint bw, uint x, uint y) {
     uint page = (base >> 5) + (y >> 6) * (bw >> 1) + (x >> 7);
@@ -61,7 +64,7 @@ uint addr8(uint base, uint bw, uint x, uint y) {
 }
 uint addr4(uint base, uint bw, uint x, uint y) {
     uint page = (base >> 5) + (y >> 7) * (bw >> 1) + (x >> 7);
-    uint block = (base & 31u) + uint(BLOCK16[((y >> 4) & 7u) * 4u + ((x >> 5) & 3u)]);
+    uint block = (base & 31u) + block16((x >> 5) & 3u, (y >> 4) & 7u);
     uint column = (y >> 2) & 3u, r = (y & 3u) ^ ((column & 1u) << 1);
     uint n = uint(FIRST4[(r >> 1) * 8u + (x & 7u)]) + 2u * ((x >> 3) & 3u) + 16u * (r & 1u);
     return ((page * 32u + block) * 512u + (n ^ (column & 1u)) + column * 128u) & 0x7FFFFFu;
@@ -79,7 +82,7 @@ uint pack(ivec4 c) { uvec4 u = uvec4(clamp(c, ivec4(0), ivec4(255))); return u.x
 uint p;   // the primitive being drawn
 #define P prims[p]
 
-uint texword(uint n) { return (P.flags & FEEDBACK) != 0u ? shadow_[n] : vram[n]; }
+uint texword(uint n) { return (P.flags & FEAT & FEEDBACK) != 0u ? shadow_[n] : vram[n]; }
 uint texel(int iu, int iv) {
     uint u = uint(iu), v = uint(iv), psm = P.tpsm;
     bool z = psm >= 0x30u;
@@ -102,7 +105,7 @@ int wrapu(int c) { return (min(max(c, P.wu[0]), P.wu[1]) & P.wu[2]) | P.wu[3]; }
 int wrapv(int c) { return (min(max(c, P.wv[0]), P.wv[1]) & P.wv[2]) | P.wv[3]; }
 int ifloor(float f) { return int(clamp(floor(f), -1.0e9, 1.0e9)); }
 uint filtered(float u, float v) {
-    if ((P.flags & LINEAR) == 0u) return texel(wrapu(ifloor(u)), wrapv(ifloor(v)));
+    if ((P.flags & FEAT & LINEAR) == 0u) return texel(wrapu(ifloor(u)), wrapv(ifloor(v)));
     precise float us = u - 0.5, vs = v - 0.5;
     int iu = ifloor(us), iv = ifloor(vs);
     precise float du = (us - float(iu)) * 16.0, dv = (vs - float(iv)) * 16.0;
@@ -115,7 +118,7 @@ uint filtered(float u, float v) {
 }
 
 void pixel(uint x, uint y, uint z, uint c, float u, float v, int cover, int fg) {
-    uint fl = P.flags;
+    uint fl = P.flags & FEAT;
     bool f16 = (fl & F16) != 0u, z16 = (fl & Z16) != 0u;
     uint at = f16 ? addr16(P.fb, P.width, x, y, (fl & FZ) != 0u, (fl & FS) != 0u) : addr32(P.fb, P.width, x, y, (fl & FZ) != 0u);
     uint dst = f16 ? wide(load16(at)) : vram[at];
@@ -184,8 +187,9 @@ uvec2 add64(uvec2 a, uvec2 b) { uint carry, lo = uaddCarry(a.x, b.x, carry); ret
 
 void draw(int x, int y) {
     if (x < P.x0 || x > P.x1 || y < P.y0 || y > P.y1) return;
-    if ((P.flags & LINE) != 0u) {   // one entry per major-axis step from ay: minor, two coverages, colour, z, u, v
-        bool xm = (P.flags & XMAJOR) != 0u;
+    uint fl = P.flags & FEAT;
+    if ((fl & LINE) != 0u) {   // one entry per major-axis step from ay: minor, two coverages, colour, z, u, v
+        bool xm = (fl & XMAJOR) != 0u;
         int k = (xm ? x : y) - P.ay;
         if (k < 0 || k >= int(P.sz)) return;
         uint at = P.line + uint(k) * 7u;
@@ -196,12 +200,13 @@ void draw(int x, int y) {
         pixel(uint(x), uint(y), lines[at + 4u], lines[at + 3u], uintBitsToFloat(lines[at + 5u]), uintBitsToFloat(lines[at + 6u]), cover, int(P.fog[0]));
         return;
     }
-    if ((P.flags & SPRITE) != 0u) {
+    if ((fl & SPRITE) != 0u) {
         float u = 0.0; precise float v = 0.0;
-        if ((P.flags & TME) != 0u) { u = uintBitsToFloat(lines[P.line + uint(x - P.x0)]); v = P.av + P.dv * float(y * 16 - P.ay); }
+        if ((fl & TME) != 0u) { u = uintBitsToFloat(lines[P.line + uint(x - P.x0)]); v = P.av + P.dv * float(y * 16 - P.ay); }
         pixel(uint(x), uint(y), P.sz, P.flat_, u, v, 256, int(P.fog[0]));
         return;
     }
+    if ((FEAT & TRI) == 0u) return;
     int w[3];
     for (int k = 0; k < 3; k++) {   // the products may wrap; the sum is exact because the true value fits
         w[k] = P.erow[k] + P.esy[k] * (y - P.y0) + P.esx[k] * (x - P.x0);
@@ -209,21 +214,23 @@ void draw(int x, int y) {
     }
     precise float l0 = float(w[0]) * P.inv, l1 = float(w[1]) * P.inv;
     precise float l2 = 1.0 - l0 - l1;
-    uint z = add64(add64(uvec2(P.z0[0], P.z0[1]), mul64(P.zdx[0], P.zdx[1], uint(x - P.x0))),
-                   mul64(P.zdy[0], P.zdy[1], uint(y - P.y0))).y;
+    uint z = 0u;
+    if ((P.flags & (ZTEST | ZWRITE)) != 0u)
+        z = add64(add64(uvec2(P.z0[0], P.z0[1]), mul64(P.zdx[0], P.zdx[1], uint(x - P.x0))),
+                  mul64(P.zdy[0], P.zdy[1], uint(y - P.y0))).y;
     uint col = P.flat_;
-    if ((P.flags & GOURAUD) != 0u) {
+    if ((fl & GOURAUD) != 0u) {
         precise vec4 f = l0 * vec4(unpack(P.col[0])) + l1 * vec4(unpack(P.col[1])) + l2 * vec4(unpack(P.col[2]));
         col = pack(ivec4(f + 0.5));
     }
     float u = 0.0, v = 0.0;
-    if ((P.flags & TME) != 0u) {
-        precise float q = (P.flags & UVC) != 0u ? 1.0 : l0 * P.q[0] + l1 * P.q[1] + l2 * P.q[2];
+    if ((fl & TME) != 0u) {
+        precise float q = (fl & UVC) != 0u ? 1.0 : l0 * P.q[0] + l1 * P.q[1] + l2 * P.q[2];
         precise float nu = l0 * P.s[0] + l1 * P.s[1] + l2 * P.s[2], nv = l0 * P.t[0] + l1 * P.t[1] + l2 * P.t[2];
         u = nu / q; v = nv / q;
     }
     int fg = 255;
-    if ((P.flags & FOG) != 0u) { precise float ff = l0 * P.fog[0] + l1 * P.fog[1] + l2 * P.fog[2] + 0.5; fg = int(clamp(ff, 0.0, 255.0)); }
+    if ((fl & FOG) != 0u) { precise float ff = l0 * P.fog[0] + l1 * P.fog[1] + l2 * P.fog[2] + 0.5; fg = int(clamp(ff, 0.0, 255.0)); }
     pixel(uint(x), uint(y), z, col, u, v, 256, fg);
 }
 

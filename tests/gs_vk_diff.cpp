@@ -1,6 +1,8 @@
 // Draws random primitives with random drawing state twice, with the C++ rasterizer and with the Vulkan compute
 // shader, and compares the whole VRAM. Depth of sloped triangles is computed in fixed point by the shader and in
 // double by the CPU, so a few depth words may differ by one. Usage: gs_vk_diff [cases] [seed]
+// gs_vk_diff async [steps] [seed]: long runs without a sync, mixing draws with uploads, VRAM copies and picture
+// output, on the Vulkan GS that waits after every batch and on the one that does not. Must match bit for bit.
 #include "../src/ps2.hpp"
 #include "../src/vk/gs_vulkan.hpp"
 using namespace ps2;
@@ -62,7 +64,76 @@ static std::vector<Cmd> make_case() {
     return c;
 }
 
+// Host-to-VRAM transfer or VRAM-to-VRAM copy, aimed at textures, palettes, frame and depth buffers
+static std::vector<Cmd> make_transfer() {
+    std::vector<Cmd> c;
+    auto ad = [&](u32 r, u64 v) { c.push_back({r, v}); };
+    static const u32 bases[] = {0x2800, 0x2820, 0x2840, 0x2860, 0x3000, 0, 32, 64, 2048};
+    static const u64 formats[] = {0x00, 0x01, 0x02, 0x13, 0x14};
+    const u64 psm = formats[pick(5)], w = 16 << pick(4), h = 1 + pick(32);
+    const bool copy = pick(4) == 0;
+    ad(0x50, (u64)bases[pick(9)] | 4ull << 16 | psm << 24 | (u64)bases[pick(9)] << 32 | 4ull << 48 | psm << 56);
+    ad(0x51, (u64)pick(64) | (u64)pick(64) << 16 | (u64)pick(64) << 32 | (u64)pick(64) << 48);
+    ad(0x52, w | h << 32);
+    ad(0x53, copy ? 2 : 0);
+    if (!copy) {
+        const u32 bits = psm == 0 ? 32 : psm == 1 ? 24 : psm == 2 ? 16 : psm == 0x13 ? 8 : 4;
+        for (u32 i = 0; i < (w * h * bits + 63) / 64; i++) ad(0x54, (u64)rnd() << 32 | rnd());
+    }
+    return c;
+}
+
+static int stress(int steps) {
+    auto a = std::make_unique<System>(), b = std::make_unique<System>();
+    std::string msg;
+    auto use = [&](System& s, const char* async) {
+#ifdef _WIN32
+        _putenv_s("AVOPS2_VK_ASYNC", async);
+#else
+        setenv("AVOPS2_VK_ASYNC", async, 1);
+#endif
+        s.gs.reset();
+        return s.gs.set_vulkan(true, msg);
+    };
+    if (!use(*a, "0") || !use(*b, "1")) { std::printf("gs_vk_diff async: skipped, %s\n", msg.c_str()); return 77; }
+    std::printf("device: %s\n", msg.c_str());
+    for (auto& w : a->gs.vram) w = rnd();
+    b->gs.vram = a->gs.vram;
+    std::vector<u32> pa(1024 * 1024), pb(1024 * 1024);   // render() writes into what it is given
+    int bad = 0, compares = 0;
+    for (int n = 1; n <= steps; n++) {
+        if (pick(3) == 0) b->gs.vk->kick(b->gs.vram.data());   // put batches in flight at arbitrary points
+        const u32 what = pick(10);
+        if (what < 8) {
+            const auto c = what < 5 ? make_case() : make_transfer();
+            for (const Cmd& k : c) a->gs.write(k.r, k.v);
+            for (const Cmd& k : c) b->gs.write(k.r, k.v);
+        } else if (what == 8) {   // show one of the frame buffers
+            const u64 dispfb = (u64)pick(3) | 4ull << 9, display = 3ull << 23 | 1023ull << 32 | 223ull << 44;
+            int w = 0, h = 0, w2 = 0, h2 = 0;
+            for (System* s : {a.get(), b.get()}) { s->gs.pmode = 1; s->gs.dispfb1 = dispfb; s->gs.display1 = display; }
+            a->gs.render(pa, w, h); b->gs.render(pb, w2, h2);
+            if (pa != pb || w != w2 || h != h2) { if (bad++ < 3) std::printf("step %d: pictures differ\n", n); }
+        }
+        if (n % 64 == 0 || n == steps) {
+            a->gs.sync(); b->gs.sync(); compares++;
+            if (a->gs.vram != b->gs.vram) {
+                if (bad++ < 3) std::printf("step %d: VRAM differs\n", n);
+                b->gs.vram = a->gs.vram;
+            }
+        }
+    }
+    const auto* v = b->gs.vk.get();
+    std::printf("gs_vk_diff async: %d steps, %d compares, %d wrong; vulkan prims %llu, batches %llu%s\n", steps, compares, bad,
+                (unsigned long long)v->prims, (unsigned long long)v->batches, v->failed ? " FAILED" : "");
+    return bad || v->failed || !v->prims;
+}
+
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "async") {
+        if (argc > 3) seed = std::strtoull(argv[3], nullptr, 0);
+        return stress(argc > 2 ? std::atoi(argv[2]) : 3000);
+    }
     const int cases = argc > 1 ? std::atoi(argv[1]) : 600;
     if (argc > 2) seed = std::strtoull(argv[2], nullptr, 0);
     auto a = std::make_unique<System>(), b = std::make_unique<System>();

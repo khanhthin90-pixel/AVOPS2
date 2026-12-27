@@ -53,6 +53,7 @@ struct Ee {
     bool branch{}, delay{};
     u32 cop0[32]{};
     u32 pccr{}, pcr_base[2]{};   // performance counters (MFPS/MFPC, COP0 register 25)
+    u32 di_shadow{1};            // address right after the last DI, where Status.EIE still reads as set (1: none)
     float f[32]{}, facc{}; u32 fcr31{};
     struct Tlb { u32 mask, hi, lo0, lo1; } tlb[48]{};
     std::vector<u32> vmap;
@@ -139,7 +140,9 @@ struct Gs {
     void dump_vu(u32 start);
     void dump_end();
     std::vector<u8> take_dump() { std::vector<u8> d; d.swap(dump); shadow.clear(); return d; }
-    u32 votes[512][2]{}; u8 last_field[512]{};   // which interlace field each frame buffer was drawn for
+    u64 votes[512][2]{}; u8 last_field[512]{};   // which interlace field each frame buffer was drawn for
+    // The last interlaced picture shown, and whether the other field's lines in the output are the picture before it
+    int shown_field = -1, shown_fbp = -1, shown_w = 0, shown_h = 0; bool weave = false;
     void reset();
     void gif(const Q& q);
     void write(u32 r, u64 v);
@@ -165,9 +168,15 @@ private:
     void put(u32 psm, u32 base, u32 width, u32 x, u32 y, u32 val);
     void draw(int type);
     bool enqueue(const GsDraw& d, int type, bool uv);
+    bool rows_share_memory(const GsDraw& d, int type) const;
+    void vk_before_cpu_draw(const GsDraw& d, int type);
+    template <class F> void vk_waited(const char* why, const F& fn) const;
+    bool vk_skip(const char* why);
     bool vk_draw(const GsDraw& d, int type, bool uv);
     bool vk_line(const GsDraw& d, int type, bool uv);
-    void decode_texture(const GsDraw& d, int w, int h, u32* to) const;
+    // Decodes texels x0..x1, y0..y1 of the texture into a linear image that is `stride` texels wide
+    void decode_texture(const GsDraw& d, int stride, int x0, int y0, int x1, int y1, u32* to) const;
+    int snap_rect[4]{};   // texels the last snapshot() covers: first u, last u, first v, last v
     bool setup(GsDraw& d) const;
     u32 sample(const GsDraw& d, float u, float v) const;
     void copy_local();
@@ -186,9 +195,10 @@ struct Disc {
     std::shared_ptr<std::ifstream> file;
     u32 sector_size{2048}, data_offset{}, sectors{};
     u8 type{};            // 0 none, 0x12 PS2 CD, 0x14 PS2 DVD
+    u32 layer1{};         // start LSN of layer 1 on a dual-layer DVD, 0 = single layer
     std::string boot;     // BOOT2 path from SYSTEM.CNF
     bool load(const std::filesystem::path& p, std::string& error);
-    void eject() { file.reset(); sectors = 0; type = 0; boot.clear(); }
+    void eject() { file.reset(); sectors = 0; type = 0; layer1 = 0; boot.clear(); }
     bool read(u32 lbn, u8* out);
     bool find(const std::string& name, std::vector<u8>& out, size_t limit);
 };

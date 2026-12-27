@@ -127,6 +127,7 @@ void Session::publish() {
     st.disc_boot = sys->cd.disc.boot;
     st.frames = sys->frames; st.cd_sectors = sys->cd.sectors_read;
     st.ee_pc = sys->ee.pc; st.iop_pc = sys->iop.pc;
+    st.vulkan = sys->gs.vk && !sys->gs.vk->failed;
     if (sys->gs.vk && sys->gs.vk->failed && !vk_failed) { vk_failed = true; gs_note += "[EMU] GS Vulkan bi loi thiet bi, da chuyen ve CPU\n"; log_new = true; }
     if (sys->tty != tty_seen || log_new) { tty_seen = sys->tty; log = gs_note + sys->tty; log_new = true; }
 }
@@ -196,6 +197,11 @@ void Session::loop() {
             st.fps = count / span; st.frame_ms = busy_ms / count;
             st.gs_pct = 100.0 * sys->prof_gs / all; st.vu_pct = 100.0 * sys->prof_vu / all;
             st.samples++;
+            if (sys->gs.vk) {
+                st.vk_wait_pct = 100.0 * (sys->gs.vk->wait_seconds - vk_wait) / span;
+                st.vk_cpu_draws = count ? (double)(sys->gs.vk->cpu_prims - vk_cpu) / count : 0;
+                vk_wait = sys->gs.vk->wait_seconds; vk_cpu = sys->gs.vk->cpu_prims;
+            }
             sys->prof_gs = sys->prof_vu = sys->prof_frame = 0;
             mark = now; count = 0; busy_ms = 0;
         }

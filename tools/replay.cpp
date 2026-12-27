@@ -1,7 +1,10 @@
 // Replays an F9 frame dump (avops2_dump.bin).
 //   replay dump.bin out.ppm [quads]   draw the recorded GIF stream (optionally only the first N quadwords)
 //   replay dump.bin --vu              run every recorded VU1 program again and compare what it sends to the GS
+// With AVOPS2_GS=vulkan the drawing runs on the Vulkan GS and its time and counters are printed.
 #include "../src/ps2.hpp"
+#include "../src/vk/gs_vulkan.hpp"
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 using namespace ps2;
@@ -22,6 +25,12 @@ int main(int argc, char** argv) {
     auto s = std::make_unique<System>();
     Gs& gs = s->gs;
     Reader r{data};
+    const char* want = std::getenv("AVOPS2_GS");
+    if (!vu_mode && want && std::string(want) == "vulkan") {
+        std::string msg;
+        const bool ok = gs.set_vulkan(true, msg);
+        std::printf("GS %s: %s\n", ok ? "Vulkan" : "CPU", msg.c_str());
+    }
     char magic[8]; r.get(magic);
     if (std::memcmp(magic, "AVDUMP1\n", 8)) { std::fprintf(stderr, "khong phai file dump\n"); return 1; }
     u32 xfer, fog;
@@ -59,6 +68,7 @@ int main(int argc, char** argv) {
         }
         recorded.clear();
     };
+    const auto started = std::chrono::steady_clock::now();
     while (r.has(1)) {
         u8 tag; r.get(tag);
         if (tag == 'G' || tag == 'K') {
@@ -90,5 +100,10 @@ int main(int argc, char** argv) {
     std::ofstream o(argv[2], std::ios::binary);
     o << "P6\n" << w << " " << h << "\n255\n";
     for (int k = 0; k < w * h; k++) { const u32 c = out[k]; const char px[3] = {(char)(c >> 16), (char)(c >> 8), (char)c}; o.write(px, 3); }
-    std::printf("%ld qword GIF, anh %dx%d\n", quads, w, h);
+    gs.sync();
+    std::printf("%ld qword GIF, anh %dx%d, ve trong %.1f ms\n", quads, w, h,
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+    if (gs.vk)
+        std::printf("Vulkan: %llu hinh GPU, %llu hinh CPU, %llu lo, %llu pass, CPU cho GPU %.1f ms\n", (unsigned long long)gs.vk->prims,
+                    (unsigned long long)gs.vk->cpu_prims, (unsigned long long)gs.vk->batches, (unsigned long long)gs.vk->passes, gs.vk->wait_seconds * 1000);
 }

@@ -22,6 +22,29 @@ Trong lần kiểm thử trên Windows 11 với CPU Intel Core i3-N305 và đồ
 
 **Cách hiểu số liệu và chất lượng hình ảnh:** Đây là khoảng FPS được ghi nhận trong quá trình tự thử nghiệm, không phải kết quả benchmark độc lập hay cam kết FPS cố định. Tốc độ thay đổi theo khu vực, hiệu ứng, thiết lập và tình trạng tải của hệ thống. Dù cả ba game đã vào được gameplay, chất lượng hình ảnh vẫn chưa ổn định: còn hiện tượng rách/vỡ nét font chữ, lỗi hiển thị ký tự và nhiều lỗi đồ họa khác. Khung hình thấp cũng có thể khiến chuyển động khựng và âm thanh giật. Vì vậy, kết quả vào được gameplay không đồng nghĩa các game đã chạy hoàn chỉnh hoặc không còn lỗi.
 
+### FIFA 13 (SLES-55665): sửa ngắt VIF1
+
+**Trạng thái:** đã sửa trong mã nguồn, **chưa xác nhận với game**. Lần thử trước khi sửa chỉ thấy màn hình khởi động của Sony/EA, chưa vào được gameplay.
+
+- **Triệu chứng:** game báo nội bộ `Texture DMA chain did not terminate`, rồi giả lập ghi lỗi EE `BadVAddr=24030013` và treo.
+- **Nguyên nhân:** AVOPS2 bỏ qua bit ngắt (bit 31) của VIFcode. FIFA 13 chờ đủ ngắt VIF1 và ngắt DMA kênh 2 mới chạy tiếp chuỗi nạp texture.
+- **Đã sửa:** phát ngắt VIF (`INTC 4/5`), tạm dừng VIF và DMA của nó, chạy tiếp khi game ghi `FBRST.STC`; thêm `VIF_STAT` (INT/VIS) và `VIF_ERR`.
+- **Đã kiểm tra:** build trên Linux (g++ 13, không Qt, không Vulkan); `ctest` 7 bài đạt, `gs_vulkan` bị bỏ qua.
+- **Chưa kiểm tra:** bản Windows, FIFA 13, và chạy lại GTA III, Vice City, San Andreas (dùng chung đường VIF/DMA này).
+- **Giới hạn:** DMA dừng ngay khi VIF dừng (chưa mô phỏng FIFO 16 qword); `STP` và `FBK` chưa hỗ trợ.
+
+Phân tích chi tiết trước khi sửa: [trang báo cáo FIFA 13](https://khanhthin90-pixel.github.io/AVOPS2/games/fifa-13.html).
+
+### Gran Turismo 4: thêm bộ điều khiển USB (OHCI) của IOP
+
+**Trạng thái:** đã sửa trong mã nguồn, **chưa xác nhận với game**. Lần thử trước khi sửa dừng ở màn hình đen sau dòng bản quyền.
+
+- **Nguyên nhân (theo phân tích dump):** thanh ghi OHCI (`1F801600h`) chỉ được giả lập như ô nhớ, nên bit reset không tự xóa, `USBD.IRX` khởi tạo thất bại và để lại một thread chiếm CPU của IOP.
+- **Đã sửa:** mô phỏng các thanh ghi OHCI tối thiểu với 2 cổng trống; bit reset tự về 0.
+- **Đã kiểm tra:** unit test cho thanh ghi; `ctest` 7 bài đạt, `gs_vulkan` bị bỏ qua (Linux, không Qt, không Vulkan).
+- **Chưa kiểm tra:** bản Windows và GT4.
+- **Giới hạn:** không có thiết bị USB, ngắt USB hay bộ đếm khung.
+
 ### Phần đã làm được
 
 EE và VU1 đều có JIT, GS phần mềm có thêm JIT AVX2, IPU giải mã được video MPEG-1/2, SPU2 đã phát tiếng, giao diện đã chuyển sang Qt 6. GS Vulkan cũng đã có nhưng mới ở mức thử nghiệm.

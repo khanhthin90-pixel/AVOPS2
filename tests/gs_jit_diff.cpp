@@ -30,11 +30,15 @@ static std::vector<Cmd> make_case() {
     ad(0x3B, (u64)pick(256) | (u64)pick(2) << 15 | (u64)pick(256) << 32);
     ad(0x49, pick(6) == 0); ad(0x4A, pick(6) == 0); ad(0x46, pick(3) != 0); ad(0x1A, 1);
 
-    const u32 prim = pick(2) ? 6 : 3 + pick(3);
-    const bool tme = pick(4) != 0, uv = pick(3) == 0;
+    // Now and then a 1:1 copy: sprites whose texel coordinates fall exactly on texel centres, which the
+    // generated code filters with a shortcut
+    const bool exact = pick(8) == 0;
+    const u32 prim = exact || pick(2) ? 6 : 3 + pick(3);
+    const bool tme = exact || pick(4) != 0, uv = exact || pick(3) == 0;
     if (tme) {
         static const u64 formats[] = {0x00, 0x01, 0x02, 0x0A, 0x13, 0x14, 0x1B, 0x24, 0x2C, 0x31};
-        const u64 tpsm = formats[pick(10)], tw = pick(9), th = pick(9);
+        const bool large = pick(6) == 0;   // big texture, small pieces: decoded only once enough add up
+        const u64 tpsm = formats[pick(10)], tw = large ? 10 : pick(9), th = large ? 8 : pick(9);
         const u64 tbp = pick(25) ? 0x2800 + 32 * pick(4) : pick(3) * 32;   // sometimes the frame itself (feedback)
         const u64 cpsm = pick(2) ? 0 : 2;
         ad(0x06, tbp | (u64)(2 + pick(3)) << 14 | tpsm << 20 | tw << 26 | th << 30 | (u64)pick(2) << 34 | (u64)pick(4) << 35
@@ -47,7 +51,14 @@ static std::vector<Cmd> make_case() {
     const int verts = prim == 6 ? 2 * (1 + pick(3)) : prim == 3 ? 3 * (1 + pick(3)) : 3 + pick(5);
     const bool same_z = pick(4) == 0, big_z = pick(5) == 0;
     const u32 z0 = rnd() & 0xFFFFFF;
-    for (int i = 0; i < verts; i++) {
+    if (exact) for (int i = 0; i < verts / 2; i++) {
+        const u64 x = pick(200), y = pick(150), u = pick(256), v = pick(256), w = 1 + pick(60), h = 1 + pick(30);
+        ad(0x14, 1 << 5);   // bilinear
+        ad(0x01, rnd() | (u64)fbits(1.0f) << 32);
+        ad(0x03, (u * 16 + 8) | (v * 16 + 8) << 16); ad(0x05, x * 16 | (y * 16) << 16 | (u64)z0 << 32);
+        ad(0x03, ((u + w) * 16 + 8) | ((v + h) * 16 + 8) << 16); ad(0x05, (x + w) * 16 | ((y + h) * 16) << 16 | (u64)z0 << 32);
+    }
+    else for (int i = 0; i < verts; i++) {
         const float q = pick(4) == 0 ? 1.0f : (1 + pick(1000)) / 200.0f;
         if (uv) ad(0x03, (u64)pick(512 * 16) | (u64)pick(512 * 16) << 16);
         else ad(0x02, (u64)fbits(((int)pick(3000) - 1000) / 1000.0f * q) << 32 | fbits(((int)pick(3000) - 1000) / 1000.0f * q));

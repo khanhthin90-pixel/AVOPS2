@@ -37,12 +37,16 @@ public:
     // the same frame and depth buffers. line: per-column u of a sprite, or 7 words per step of a line piece. vram is used only if the batch must be flushed.
     virtual void add(u32* vram, VkPrim p, const u32* pal, u32 npal, const u32* line, u32 nline,
                      const GsPages& frame, const GsPages& depth, const GsPages& in, u64 layout) = 0;
-    // Draws everything queued; vram is up to date on return
+    // Draws everything queued and waits for the GPU; vram is up to date on return
     virtual void flush(u32* vram) = 0;
+    // The CPU is about to read these pages of vram (or write them, if cpu_writes): waits only as far as it must
+    virtual void acquire(u32* vram, const GsPages& pages, bool cpu_writes) = 0;
+    // Starts drawing what is queued without waiting for it
+    virtual void kick(u32* vram) = 0;
     bool pending() const { return busy; }
-    GsPages written, read;   // by the queued batch
+    GsPages written, read;   // by the queued batch and those the GPU is still drawing
     u64 prims{}, batches{}, passes{}, cpu_prims{};
-    double gpu_seconds{};
+    double wait_seconds{};   // time the CPU was blocked waiting for the GPU
     bool failed{};           // the device was lost: stop using it
 protected:
     bool busy = false;

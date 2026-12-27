@@ -16,6 +16,7 @@ union GsKey {
         u64 ztest : 1, zgreater : 1, zwrite : 1;
         u64 ate : 1, atst : 3, afail : 2;
         u64 abe : 1, a : 2, b : 2, c : 2, d : 2, pabe : 1, fba : 1, clamp : 1, f24 : 1;
+        u64 nodst : 1;   // nothing depends on the old colour: it is neither read nor merged
     };
 };
 

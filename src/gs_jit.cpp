@@ -97,6 +97,8 @@ struct Emit {
     void ptr(int reg, int disp) { b({0x48 | ((reg >> 3) << 2) | 1, 0x8B, 0x80 | (reg & 7) << 3}); d32((u32)disp); }   // mov reg,[r8+disp]
     void movmsk(int y) { rr(M1, NP, 0x50, RAX, 0, y); }
     u8* jz() { b({0x85, 0xC0, 0x0F, 0x84}); d32(0); return p - 4; }   // test eax,eax ; jz
+    u8* jnz() { b({0x0F, 0x85}); d32(0); return p - 4; }
+    u8* jmp() { b({0xE9}); d32(0); return p - 4; }
     void here(u8* at) { const s32 rel = (s32)(p - (at + 4)); std::memcpy(at, &rel, 4); }
     // store tmp[val][lane] to vram[tmp[idx][lane]] for every lane set in tmp[mask]
     void scatter(int mask, int idx, int val) {
@@ -177,8 +179,10 @@ void build(Emit& e, GsKey k) {
     e.m(M1, P66, 0xFE, 0, 0, F(frow));
     e.m(M1, P66, 0xDB, 0, 0, F(kfffff));
     e.put(0, IDX);
-    e.gather(1, R9, 0, 2);
-    e.put(1, DST);
+    if (!k.nodst) {   // a gather is costly: skip it for plain opaque drawing
+        e.gather(1, R9, 0, 2);
+        e.put(1, DST);
+    }
     if (k.date) {
         e.psrad(1, 1, 31);
         e.get(0, MASK);
@@ -268,6 +272,17 @@ void build(Emit& e, GsKey k) {
                 e.put(2, axis ? Y0 : X0);
                 e.put(4, axis ? Y1 : X1);
             }
+            // All 8 pixels on texel centres (1:1 copies are): the filter returns the first texel, so fetch only that
+            e.get(0, FU);
+            e.m(M1, P66, 0xEB, 0, 0, Emit::T(FV));           // fu | fv
+            e.rr(M2, P66, 0x17, 0, 0, 0);                    // vptest ymm0, ymm0
+            u8* const blend = e.jnz();
+            e.get(0, X0);
+            e.m(M1, P66, 0xFE, 0, 0, Emit::T(Y0));
+            e.gather(1, RAX, 0, 2);
+            e.put(1, TEXEL);
+            u8* const filtered = e.jmp();
+            e.here(blend);
             for (int n = 0; n < 4; n++) {
                 e.get(0, n & 1 ? X1 : X0);
                 e.m(M1, P66, 0xFE, 0, 0, Emit::T(n & 2 ? Y1 : Y0));
@@ -295,6 +310,7 @@ void build(Emit& e, GsKey k) {
             e.m(M1, P66, 0xDB, 3, 3, F(kff00ff00));
             e.por(2, 2, 3);
             e.put(2, TEXEL);
+            e.here(filtered);
         }
         // texture function; alpha last because it replaces the vertex alpha the colours use
         for (int ch = 0; ch < 3; ch++) {
@@ -402,9 +418,11 @@ void build(Emit& e, GsKey k) {
     e.load(1, F(fbmsk));
     if (k.f24) e.m(M1, P66, 0xEB, 1, 1, F(kff000000));
     else if (k.ate && k.atst != 1 && k.afail == 3) e.m(M1, P66, 0xEB, 1, 1, Emit::T(KEEP));
-    e.pandn(0, 1, 0);                           // c & ~m
-    e.m(M1, P66, 0xDB, 2, 1, Emit::T(DST));     // dst & m
-    e.por(0, 0, 2);
+    if (!k.nodst) {
+        e.pandn(0, 1, 0);                           // c & ~m
+        e.m(M1, P66, 0xDB, 2, 1, Emit::T(DST));     // dst & m
+        e.por(0, 0, 2);
+    }
     e.put(0, RESULT);
     e.scatter(MASK, IDX, RESULT);
 

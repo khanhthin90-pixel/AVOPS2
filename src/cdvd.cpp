@@ -29,6 +29,14 @@ bool Disc::load(const std::filesystem::path& path, std::string& error) {
     sector_size = raw ? 2352 : 2048;
     data_offset = raw ? (head[15] == 2 ? 24 : 16) : 0;
     sectors = (u32)(size / sector_size);
+    // Dual-layer image: layer 1 starts where layer 0's volume ends, with its volume descriptor there.
+    // cdvdman subtracts 16 from layer 1 sector numbers itself, so layer1_start + 16 reaches that descriptor.
+    u8 pvd[2048];
+    if (read(16, pvd) && !std::memcmp(pvd, "\x01" "CD001", 6)) {
+        u32 volume;
+        std::memcpy(&volume, pvd + 80, 4);
+        if (volume > 16 && volume < sectors && read(volume, pvd) && !std::memcmp(pvd, "\x01" "CD001", 6)) layer1 = volume;
+    }
     std::vector<u8> cnf;
     if (!find("SYSTEM.CNF", cnf, 4096)) { eject(); error = "Khong phai dia PlayStation (khong co SYSTEM.CNF)"; return false; }
     const std::string text(cnf.begin(), cnf.end());
@@ -176,16 +184,23 @@ void System::cd_tick(s32 iop_cycles) {
     if (cd.delay > 0) return;
     if (!cd.left) { cd_finish(); return; }
     u8 sec[2048]{};
-    if (cd.ncmd == 0x09) {   // minimal single-layer DVD table of contents
+    if (cd.ncmd == 0x09) {   // minimal DVD table of contents
         cd.block.assign(2064, 0);
         const u8 head[6] = {0x04, 0x02, 0xF2, 0x00, 0x86, 0x72};
         std::copy_n(head, 6, cd.block.begin());
+        if (cd.disc.layer1) {   // parallel-track dual layer: bytes 20-23 = last physical sector of layer 0
+            const u8 dual[24] = {0x24, 0x02, 0xF2, 0x00, 0x41, 0x95, 0, 0, 0, 0, 0, 0, 0x01, 0x02, 0x21, 0x10, 0x00, 0x03, 0x00, 0x00};
+            std::copy_n(dual, 20, cd.block.begin());
+            const u32 end = cd.disc.layer1 + 0x30000 - 1;
+            for (int k = 0; k < 4; k++) cd.block[20 + k] = (u8)(end >> (24 - 8 * k));
+        }
     } else {
         if (!cd.disc.read(cd.lbn, sec)) { cd.error = 0x14; cd.left = 0; cd_finish(); return; }
         cd.block.assign(cd.blk, 0);
         if (cd.blk == 2064) {   // DVD sector: id, sector number + 0x30000 (big endian), data
-            const u32 id = cd.lbn + 0x30000;
-            cd.block[0] = 0x20; cd.block[1] = (u8)(id >> 16); cd.block[2] = (u8)(id >> 8); cd.block[3] = (u8)id;
+            const bool second = cd.disc.layer1 && cd.lbn >= cd.disc.layer1;
+            const u32 id = cd.lbn - (second ? cd.disc.layer1 : 0) + 0x30000;
+            cd.block[0] = second ? 0x21 : 0x20; cd.block[1] = (u8)(id >> 16); cd.block[2] = (u8)(id >> 8); cd.block[3] = (u8)id;
             std::memcpy(&cd.block[12], sec, 2048);
         } else std::memcpy(&cd.block[cd.blk == 2340 ? 12 : 0], sec, 2048);
         cd.sectors_read++;

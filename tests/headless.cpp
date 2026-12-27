@@ -70,7 +70,7 @@ int main(int argc, char** argv) {
     s->gs.sync();
     if (auto* v = s->gs.vk.get())
         std::printf("vulkan prims=%llu batches=%llu passes=%llu cpu_prims=%llu gpu=%.1fs%s\n", (unsigned long long)v->prims,
-                    (unsigned long long)v->batches, (unsigned long long)v->passes, (unsigned long long)v->cpu_prims, v->gpu_seconds, v->failed ? " FAILED" : "");
+                    (unsigned long long)v->batches, (unsigned long long)v->passes, (unsigned long long)v->cpu_prims, v->wait_seconds, v->failed ? " FAILED" : "");
     std::uint64_t h = 1469598103934665603ull;
     for (auto w : s->gs.vram) h = (h ^ w) * 1099511628211ull;
     std::printf("vram hash=%016llX\n", (unsigned long long)h);
