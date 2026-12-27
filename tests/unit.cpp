@@ -698,6 +698,87 @@ int main() {
         g->vu_run(1, 0);
         CHECK(g->vu1.vi[3] == 0x80 && g->vu1.mac == 0x80);                             // sign flag of x
     }
+    {   // VIFcode i bit: interrupt after the command, VIF1 and its DMA stop until FBRST.STC (FIFA 13 waits on this)
+        auto g = std::make_unique<ps2::System>();
+        ps2::System& s = *g;
+        auto put = [&](u32 a, std::initializer_list<u32> w) { for (u32 x : w) { s.ee_write(a, x, 4); a += 4; } };
+        auto stat = [&] { return s.ee_read(0x10003C00, 4); };
+        auto mark = [&] { return s.ee_read(0x10003C30, 4); };
+        auto str = [&] { return s.ee_read(0x10009000, 4) & 0x100; };
+        auto irq = [&] { return s.ee_read(0x1000F000, 4) & (1u << 5); };
+        auto ack = [&] { s.ee_write(0x1000F000, 1u << 5, 4); };
+        auto kick = [&](u32 tadr, u32 chcr) { s.ee_write(0x10009030, tadr, 4); s.ee_write(0x10009020, 0, 4); s.ee_write(0x10009000, chcr, 4); };
+        auto resume = [&] { s.ee_write(0x10003C10, 8, 4); };
+
+        // two stops in one chain: CNT (2 qwords), then END (1 qword)
+        s.reset();
+        put(0x2000, {0x10000002, 0, 0, 0,
+                     0x80000000, 0x07001111, 0, 0,          // NOP with i, then MARK
+                     0x80000000, 0x07002222, 0, 0,
+                     0x70000001, 0, 0, 0,
+                     0x07003333, 0, 0, 0});
+        kick(0x2000, 0x185);
+        CHECK(str() && irq() && (stat() & 0xC00) == 0xC00 && mark() == 0);
+        CHECK(s.ee_read(0x10003C80, 4) == 0x80000000u);     // VIF1_CODE names the code that stopped it
+        ack(); resume();
+        CHECK(str() && irq() && mark() == 0x1111);          // second i bit: a second interrupt of its own
+        ack(); resume();
+        CHECK(!str() && !irq() && !(stat() & 0xC00) && mark() == 0x3333);
+        CHECK((s.ee_read(0x1000E010, 4) & 2) && (s.ee_read(0x10009000, 4) >> 28) == 7);
+
+        // MARK with the i bit interrupts without stopping
+        s.reset();
+        put(0x2000, {0x70000001, 0, 0, 0, 0x87000044, 0x07000055, 0, 0});
+        kick(0x2000, 0x185);
+        CHECK(!str() && irq() && mark() == 0x55 && !(stat() & 0x400));
+
+        // VIF1_ERR.MII masks both
+        s.reset();
+        s.ee_write(0x10003C20, 1, 4);
+        put(0x2000, {0x70000001, 0, 0, 0, 0x80000000, 0x07000066, 0, 0});
+        kick(0x2000, 0x185);
+        CHECK(!str() && !irq() && mark() == 0x66 && s.ee_read(0x10003C20, 4) == 1);
+
+        // DIRECT: the interrupt waits for the command's data
+        s.reset();
+        s.vif_word(1, 0xD0000001);
+        CHECK(!irq());
+        ps2::Q z{}; s.vif_quad(1, z);
+        CHECK(irq() && (stat() & 0x400));
+
+        // TTE: a stop inside the tag words holds that tag's data until the resume
+        s.reset();
+        put(0x2000, {0x70000001, 0, 0x80000000, 0, 0x07000077, 0, 0, 0});
+        kick(0x2000, 0x1C5);
+        CHECK(str() && irq() && mark() == 0);
+        resume();
+        CHECK(!str() && mark() == 0x77);
+    }
+    {   // IOP USB host controller (OHCI) with nothing plugged in: GT4's USBD.IRX resets it and polls
+        auto g = std::make_unique<ps2::System>();
+        ps2::System& s = *g;
+        s.reset();
+        auto rd = [&](u32 off) { return s.iop_read(0xBF801600 + off, 4); };
+        auto wr = [&](u32 off, u32 v) { s.iop_write(0xBF801600 + off, v, 4); };
+        CHECK(rd(0x00) == 0x10);
+        wr(0x34, 0x1234); wr(0x04, 0x80);
+        wr(0x08, 1);
+        CHECK((rd(0x08) & 1) == 0);                                  // the reset bit clears by itself
+        CHECK((rd(0x04) & 0xC0) == 0xC0 && rd(0x34) == 0x2EDF);      // suspended, registers back to default
+        wr(0x10, 0x80000042); wr(0x14, 0x40);
+        CHECK(rd(0x10) == 0x80000002 && rd(0x14) == 0x80000002);     // one mask, set here and cleared there
+        wr(0x0C, 0xFFFFFFFF);
+        CHECK(rd(0x0C) == 0);                                        // write 1 to clear
+        wr(0x18, 0x12345);
+        CHECK(rd(0x18) == 0x12300);
+        CHECK((rd(0x48) & 0xFF) == 2 && rd(0x54) == 0 && rd(0x58) == 0);
+        wr(0x54, 0x100); wr(0x54, 0x10);
+        CHECK(rd(0x54) == 0x100);                                    // powered, still empty
+        wr(0x54, 0x200);
+        CHECK(rd(0x54) == 0);
+        wr(0x50, 0x10000);
+        CHECK(rd(0x54) == 0x100 && rd(0x58) == 0x100);               // global power on
+    }
     std::printf(fails ? "%d FAILED\n" : "ALL PASSED\n", fails);
     return fails != 0;
 }

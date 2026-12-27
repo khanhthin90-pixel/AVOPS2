@@ -207,6 +207,9 @@ struct Vif {
     u32 code{}, need{}, direct{}; int qn{}; Q q{}; std::vector<u32> data;
     u32 cl{1}, wl{1}, mode{}, mask{}, row[4]{}, col[4]{};
     u32 base{}, ofst{}, top{}, tops{}, itop{}, itops{}, mark{}; bool dbf{};
+    // The i bit of a VIFcode. stat holds VIFn_STAT VIS (10) and INT (11), err is VIFn_ERR (bit 0 MII masks it).
+    u32 stat{}, err{}; bool irq{}, stalled{};
+    std::vector<u32> held;   // words that had reached the unit when it stopped, run again after FBRST.STC
 };
 // VU1 registers. VU0 uses the COP2 registers in Ee.
 struct VuRegs {
@@ -268,9 +271,17 @@ struct System {
     double cap_kick_us{}, cap_draw_us{}; u32 cap_prog{}, cap_big{}; bool cap_in_kick{};
     void vif_word(int unit, u32 w);
     void vif_quad(int unit, const Q& q);
+    void vif_interrupt(int unit);   // a command with the i bit has finished
     void vu_run(int unit, s32 start);   // byte address in micro memory, or -1 to continue
     void xgkick(u32 qaddr);
     std::map<u32, u32> eeio, iopio;         // plain registers
+    // IOP USB host controller (OHCI, 1F801600h) with two empty root hub ports.
+    struct Ohci {
+        u32 control{}, cmd{}, status{}, enable{}, hcca{}, ed[5]{}, fminterval{0x2EDF}, periodic{}, lsthresh{0x628};
+        u32 port[2]{};
+    } ohci;
+    u32 ohci_read(u32 off) const;
+    void ohci_write(u32 off, u32 v, u32 mask);
     u32 intc_stat{}, intc_mask{}, d_stat{}, d_ctrl{}, d_pcr{}, d_enable{0x1201};
     struct Chan { u32 chcr, madr, qwc, tadr, asr0, asr1, sadr; bool tag_end; } dch[10]{};
     struct Timer { u32 count, mode, comp, hold, frac; } et[4]{};
@@ -356,6 +367,8 @@ private:
     u32 ee_io_read(u32 a); void ee_io_write(u32 a, u32 v);
     u8* ee_ptr(u32 pa);
     void dma_start(int ch);
+    void dma_run(int ch);   // moves data until the channel ends, or until its VIF stops it
+    void vif_fbrst(int unit, u32 v);
     void dma_done(int ch);
     u8* dma_ptr(u32 madr) { return (madr & 0x80000000u) ? &spr[madr & 0x3FF0] : &ram[madr & 0x01FFFFF0]; }
     void source_chain(Chan& d, const Q& tag);

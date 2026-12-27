@@ -47,7 +47,7 @@ void System::reset() {
     ntrace = 0; rdram_sdevid = mch_ricm = mch_drd = 0; cd_istat = cd_scmd = 0; stall = Stall{}; skip_cmd = 0; ipu.reset(); path3_notes = 0; mskpath3 = m3r = false; path3_held.clear();
     { Disc keep = cd.disc; cd = Cdvd{}; cd.disc = keep; }
     cd.status = cd.sticky = cd.disc.type ? 0x0A : 0; boot_patched = false; frames = sif0_words = sif1_words = 0;
-    spu = Spu2{}; rpc_clients.clear(); rpc_calls.clear();
+    spu = Spu2{}; ohci = Ohci{}; rpc_clients.clear(); rpc_calls.clear();
     vif[0] = Vif{}; vif[1] = Vif{}; vu1 = VuRegs{}; vu0_p = 0; vu0_runs = vu1_runs = xgkicks = 0; sio2 = Sio2{}; pad_polls = 0; prof_gs = prof_vu = prof_frame = 0;
 #if defined(_MSC_VER) && defined(_DEBUG)
     tty += "[EMU] CANH BAO: day la ban Debug, chay cham hon Release rat nhieu. Trong Visual Studio hay chon x64-Release.\n";
@@ -171,9 +171,10 @@ u32 System::ee_io_read(u32 a) {
         const Timer& t = et[(o >> 11) & 3];
         switch (o & 0x30) { case 0: return t.count; case 0x10: return t.mode; case 0x20: return t.comp; default: return t.hold; }
     }
-    if (o >= 0x3800 && o < 0x4000) {   // VIF registers; VU and VIF are never busy
+    if (o >= 0x3800 && o < 0x4000) {   // VIF registers; a unit is only ever seen idle or stopped by an i bit
         const Vif& v = vif[(o >> 10) & 1];
         switch (o & 0x3F0) {
+        case 0x000: return v.stat; case 0x020: return v.err;
         case 0x030: return v.mark; case 0x040: return v.cl | (v.wl << 8); case 0x050: return v.mode; case 0x070: return v.mask;
         case 0x080: return v.code; case 0x090: return v.itops; case 0x0A0: return v.base; case 0x0B0: return v.ofst;
         case 0x0C0: return v.tops; case 0x0D0: return v.itop; case 0x0E0: return v.top;
@@ -266,8 +267,10 @@ void System::ee_io_write(u32 a, u32 v) {
     case 0xF010: intc_mask ^= v & 0x7FFF; break;
     case 0x3000: if (v & 1) { path3_held.clear(); gs.nloop = 0; m3r = false; } break;   // GIF_CTRL reset
     case 0x3010: m3r = v & 1; path3_flush(); break;   // GIF_MODE
-    case 0x3810: if (v & 1) vif[0] = Vif{}; break;
-    case 0x3C10: if (v & 1) { vif[1] = Vif{}; mskpath3 = false; path3_flush(); } break;
+    case 0x3810: vif_fbrst(0, v); break;
+    case 0x3C10: vif_fbrst(1, v); break;
+    case 0x3820: vif[0].err = v & 7; break;
+    case 0x3C20: vif[1].err = v & 7; break;
     case 0xF200: mscom = v; break;
     case 0xF220: msflg |= v; trace("EE set MSFLG", v, msflg); break;
     case 0xF230: smflg &= ~v; trace("EE clr SMFLG", v, smflg); break;
@@ -352,6 +355,7 @@ void System::dma_start(int c) {
     Chan& d = dch[c];
     const u32 mode = (d.chcr >> 2) & 3;
     d.tag_end = d.qwc && mode == 1 && (((d.chcr >> 28) & 7) == 0 || ((d.chcr >> 28) & 7) == 7);
+    if (c <= 1 && d.qwc && mode == 1 && (d.chcr & 0x80) && (d.chcr & 0x80000000u)) d.tag_end = true;
     if (c == 5) { dma_poll(); return; }
     if ((c == 3 || c == 4) && !skip_fmv) {
         // a chain resumed in the middle of a tag remembers in CHCR whether that tag was the last
@@ -359,7 +363,14 @@ void System::dma_start(int c) {
         ipu_sync();
         return;
     }
+    dma_run(c);
+}
+
+void System::dma_run(int c) {
+    Chan& d = dch[c];
+    const u32 mode = (d.chcr >> 2) & 3;
     auto addr = [&](u32 m) { return dma_ptr(m); };
+    auto stopped = [&] { return c <= 1 && vif[c].stalled; };
     auto send = [&](const Q& q) {
         if (c == 2) path3(q);
         else if (c <= 1) {
@@ -384,8 +395,9 @@ void System::dma_start(int c) {
         dma_done(c); return;
     }
     for (int guard = 0; guard < 100000; guard++) {
-        for (; d.qwc; d.qwc--, d.madr += 16) { Q q; std::memcpy(&q, addr(d.madr), 16); send(q); }
-        if (mode != 1 || d.tag_end) break;
+        for (; d.qwc && !stopped(); d.qwc--, d.madr += 16) { Q q; std::memcpy(&q, addr(d.madr), 16); send(q); }
+        if (!d.qwc && (mode != 1 || d.tag_end)) break;
+        if (stopped()) return;   // STR stays set; FBRST.STC carries on from MADR / QWC / TADR
         Q tag; std::memcpy(&tag, addr(d.tadr), 16);
         source_chain(d, tag);
         if (d.chcr & 0x40) { Q t = tag; if (c != 9) t.d[0] = 0; send(t); }
@@ -393,6 +405,22 @@ void System::dma_start(int c) {
     dma_done(c);
     if (c == 1) path3_flush();   // the VIF1 list ended with the mask off: the rest is free to go
     if (c == 6) dma_poll();
+}
+
+// RST empties the unit; STC ends an i bit stop. Either way a channel that was waiting on it moves again.
+void System::vif_fbrst(int n, u32 v) {
+    Vif& u = vif[n];
+    const bool was = u.stalled;
+    if (v & 1) {
+        u = Vif{};
+        if (n) { mskpath3 = false; path3_flush(); }
+    } else if (v & 8) {
+        u.stalled = false; u.stat &= ~0xC00u;
+        std::vector<u32> held;
+        held.swap(u.held);
+        for (u32 w : held) vif_word(n, w);   // may stop again: the rest goes back into held
+    } else return;
+    if (was && !u.stalled && (dch[n].chcr & 0x100)) dma_run(n);
 }
 
 // Drain the SIF FIFOs into whichever side has a receive channel running
@@ -560,6 +588,58 @@ void System::sio2_run() {
 }
 
 // ---------------- IOP bus ----------------
+// No device is ever connected, so the controller never raises an event or an interrupt. The frame counter does
+// not run. Register behaviour follows the OpenHCI 1.0a specification.
+u32 System::ohci_read(u32 off) const {
+    switch (off) {
+    case 0x00: return 0x10;                       // HcRevision
+    case 0x04: return ohci.control;
+    case 0x08: return ohci.cmd;
+    case 0x0C: return ohci.status;
+    case 0x10: case 0x14: return ohci.enable;
+    case 0x18: return ohci.hcca;
+    case 0x20: case 0x24: case 0x28: case 0x2C: return ohci.ed[(off - 0x20) / 4];
+    case 0x34: return ohci.fminterval;
+    case 0x40: return ohci.periodic;
+    case 0x44: return ohci.lsthresh;
+    case 0x48: return 2;                          // HcRhDescriptorA: two downstream ports
+    case 0x54: case 0x58: return ohci.port[(off - 0x54) / 4];
+    default: return 0;                            // PeriodCurrentED, DoneHead, FmRemaining, FmNumber, the rest
+    }
+}
+
+void System::ohci_write(u32 off, u32 v, u32 mask) {
+    auto merge = [&](u32& r) { r = (r & ~mask) | (v & mask); };
+    v &= mask;
+    switch (off) {
+    case 0x04: merge(ohci.control); break;
+    case 0x08:
+        if (v & 1) {                              // HostControllerReset: done at once, the bit reads back 0
+            const u32 p0 = ohci.port[0], p1 = ohci.port[1];
+            ohci = Ohci{};
+            ohci.port[0] = p0; ohci.port[1] = p1;
+            ohci.control = 0xC0;                  // UsbSuspend
+        } else ohci.cmd |= v & 0x0E;
+        break;
+    case 0x0C: ohci.status &= ~v; break;
+    case 0x10: ohci.enable |= v; break;
+    case 0x14: ohci.enable &= ~v; break;
+    case 0x18: merge(ohci.hcca); ohci.hcca &= ~0xFFu; break;
+    case 0x20: case 0x24: case 0x28: case 0x2C: merge(ohci.ed[(off - 0x20) / 4]); break;
+    case 0x34: merge(ohci.fminterval); break;
+    case 0x40: merge(ohci.periodic); break;
+    case 0x44: merge(ohci.lsthresh); break;
+    case 0x50:                                    // HcRhStatus: global port power
+        if (v & 0x10000) ohci.port[0] = ohci.port[1] = 0x100;
+        if (v & 1) ohci.port[0] = ohci.port[1] = 0;
+        break;
+    case 0x54: case 0x58:                         // nothing to enable or reset on an empty port, only power
+        if (v & 0x100) ohci.port[(off - 0x54) / 4] = 0x100;
+        if (v & 0x200) ohci.port[(off - 0x54) / 4] = 0;
+        break;
+    }
+}
+
 u32 System::iop_read(u32 va, int size) {
     const u32 a = phys_iop(va);
     u32 v = 0;
@@ -582,6 +662,7 @@ u32 System::iop_read(u32 va, int size) {
     const u32 o = a - 0x1F801000;
     if (o < 0xF000) {
         const u32 sh = (a & 3) * 8;
+        if (o - 0x600 < 0x100) return ohci_read((o - 0x600) & ~3u) >> sh;
         if (o == 0x70) return istat;
         if (o == 0x74) return imask;
         if (o == 0x78) { const u32 r = ictrl; ictrl = 0; return r; }
@@ -639,7 +720,8 @@ void System::iop_write(u32 va, u32 v, int size) {
     const u32 o = a - 0x1F801000;
     if (o < 0xF000) {
         const u32 sh = (a & 3) * 8, m = (size == 4 ? ~0u : size == 2 ? 0xFFFFu : 0xFFu) << sh, x = v << sh;
-        if (o == 0x70) istat &= v;
+        if (o - 0x600 < 0x100) ohci_write((o - 0x600) & ~3u, x, m);
+        else if (o == 0x70) istat &= v;
         else if (o == 0x74) imask = v;
         else if (o == 0x78) ictrl = v & 1;
         else if ((o >= 0x80 && o < 0xF0) || (o >= 0x500 && o < 0x560)) {

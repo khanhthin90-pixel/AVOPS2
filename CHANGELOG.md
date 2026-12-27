@@ -2,6 +2,15 @@
 
 Các mục cũ giữ nguyên như ghi chép lúc làm.
 
+## Thêm USB OHCI tối giản (Gran Turismo 4)
+- Thanh ghi OHCI của IOP (`1F801600h`) trước đây chỉ là ô nhớ, nên bit reset không tự xóa và `USBD.IRX` khởi tạo thất bại. Nay có bộ điều khiển với 2 cổng trống.
+- Chưa có bộ đếm khung, ngắt hay thiết bị USB. Có unit test. Chưa thử với GT4.
+
+## Sửa ngắt VIF (FIFA 13)
+- Bit ngắt (bit 31) của VIFcode trước đây bị bỏ qua. Nay lệnh mang bit này đặt `VIFn_STAT` INT/VIS, phát INTC 4/5 và dừng VIF sau khi lệnh chạy xong (`MARK` chỉ ngắt, không dừng). `VIFn_ERR.MII` che cả hai.
+- DMA VIF0/VIF1 tạm dừng giữa chừng (STR giữ nguyên) và chạy tiếp khi ghi `FBRST.STC`.
+- Có unit test. Chưa thử với FIFA 13 hay game nào khác.
+
 ## Chuẩn bị v0.1
 - Âm thanh được kéo giãn khi giả lập chạy chậm (`src/app/stretch.hpp`, test `stretch`). Chưa thử với game.
 - Viết lại README, thêm giấy phép MIT và `.gitignore`.

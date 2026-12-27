@@ -805,24 +805,39 @@ void execute(System& s, int n) {
 
 void System::vif_quad(int n, const Q& q) {
     Vif& v = vif[n];
-    if (v.need > 4) { v.data.insert(v.data.end(), q.w, q.w + 4); v.need -= 4; }        // middle of a payload
-    else if (v.direct >= 4 && !v.qn) { v.direct -= 4; gs.gif(q); }                     // aligned DIRECT data
-    else for (int k = 0; k < 4; k++) vif_word(n, q.w[k]);
+    if (!v.stalled && v.need > 4) { v.data.insert(v.data.end(), q.w, q.w + 4); v.need -= 4; }        // middle of a payload
+    else if (!v.stalled && v.direct >= 4 && !v.qn) {                                                 // aligned DIRECT data
+        v.direct -= 4; gs.gif(q);
+        if (v.irq && !v.direct) vif_interrupt(n);
+    } else for (int k = 0; k < 4; k++) vif_word(n, q.w[k]);
+}
+
+// The interrupt comes once the command and its data are through, and the unit stops before the next
+// command. MARK is the exception: it interrupts without stopping (ps2tek "VIF Commands", PCSX2).
+void System::vif_interrupt(int n) {
+    Vif& v = vif[n];
+    v.irq = false;
+    if (((v.code >> 24) & 0x7F) != 0x07) { v.stalled = true; v.stat |= 0x400; }
+    v.stat |= 0x800;
+    ee_irq(4 + n);
 }
 
 void System::vif_word(int n, u32 w) {
     Vif& v = vif[n];
+    if (v.stalled) { v.held.push_back(w); return; }
     if (v.direct) {
         v.q.w[v.qn++] = w; v.direct--;
         if (v.qn == 4) { gs.gif(v.q); v.qn = 0; }
+        if (v.irq && !v.direct) vif_interrupt(n);
         return;
     }
     if (v.need) {
         v.data.push_back(w);
-        if (!--v.need) execute(*this, n);
+        if (!--v.need) { execute(*this, n); if (v.irq) vif_interrupt(n); }
         return;
     }
     v.code = w;
+    v.irq = (w & 0x80000000u) && !(v.err & 1);
     const u32 cmd = (w >> 24) & 0x7F, imm = w & 0xFFFF;
     u32 num = (w >> 16) & 0xFF;
     switch (cmd) {
@@ -853,5 +868,6 @@ void System::vif_word(int n, u32 w) {
             if (!v.need) execute(*this, n);
         } else note("VIF: ma lenh khong ro");
     }
+    if (v.irq && !v.need && !v.direct) vif_interrupt(n);   // the command had no data after it
 }
 } // namespace ps2
