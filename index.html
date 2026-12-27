@@ -201,7 +201,7 @@
     <p class="section-intro">All compatibility notes refer to the current <strong>AVOPS2 v0.1 EXPERIMENT</strong> test build. This is an in-development test version, not a stable release. Each tested game has its own report with observed results, known problems and the next investigation steps.</p>
     <div class="grid progress-summary" aria-label="Current compatibility summary">
       <article class="card"><div class="metric">5</div><h3>Games reached gameplay</h3><p class="small">Classified as In-game; major issues remain.</p></article>
-      <article class="card"><div class="metric">1</div><h3>Game reached boot stage</h3><p class="small">Gran Turismo 4; currently stalled during disc-service activity.</p></article>
+      <article class="card"><div class="metric">1</div><h3>Game reached a menu</h3><p class="small">Gran Turismo 4; car-selection menu reached, but entering a race still hangs.</p></article>
       <article class="card"><div class="metric">0</div><h3>Fully playable</h3><p class="small">No tested title currently meets the Playable definition.</p></article>
     </div>
     <div class="notice"><p><strong>Important:</strong> Results are build-specific observations. They are not claims of full compatibility, and performance figures must not be treated as guaranteed benchmarks.</p></div>
@@ -214,8 +214,8 @@
       <button class="compat-filter" type="button" data-status="All" aria-pressed="true">All <span class="compat-count" data-count="All">6</span></button>
       <button class="compat-filter" type="button" data-status="Playable" aria-pressed="false">Playable <span class="compat-count" data-count="Playable">0</span></button>
       <button class="compat-filter" type="button" data-status="In-game" aria-pressed="false">In-game <span class="compat-count" data-count="In-game">5</span></button>
-      <button class="compat-filter" type="button" data-status="Menu" aria-pressed="false">Menu <span class="compat-count" data-count="Menu">0</span></button>
-      <button class="compat-filter" type="button" data-status="Boot" aria-pressed="false">Boot <span class="compat-count" data-count="Boot">1</span></button>
+      <button class="compat-filter" type="button" data-status="Menu" aria-pressed="false">Menu <span class="compat-count" data-count="Menu">1</span></button>
+      <button class="compat-filter" type="button" data-status="Boot" aria-pressed="false">Boot <span class="compat-count" data-count="Boot">0</span></button>
       <button class="compat-filter" type="button" data-status="Nothing" aria-pressed="false">Nothing <span class="compat-count" data-count="Nothing">0</span></button>
     </div>
     <label for="compat-search" class="small">Search tested games</label><br>
@@ -230,7 +230,7 @@
           <tr data-status="In-game"><td>3</td><td><a class="game-open" href="games/gta-san-andreas.html">Grand Theft Auto: San Andreas ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; very low performance and compatibility issues remain.</td></tr>
           <tr data-status="In-game"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13 ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; unstable ~7–8 FPS and significant cutscene graphical corruption/noise.</td></tr>
           <tr data-status="In-game"><td>5</td><td><a class="game-open" href="games/gta-liberty-city-stories.html">Grand Theft Auto: Liberty City Stories ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; approximately 1–2 FPS makes movement impractical. No graphics errors noticed so far.</td></tr>
-          <tr data-status="Boot"><td>6</td><td><a class="game-open" href="games/gran-turismo-4.html">Gran Turismo 4 ↗</a></td><td><span class="compat-status boot">Boot</span></td><td>USBD.IRX now loads after the OHCI change; new stall at CD sector 1875 with repeated disc-driver RPC polling. DVD9 support is a possible but unconfirmed lead.</td></tr>
+          <tr data-status="Menu"><td>6</td><td><a class="game-open" href="games/gran-turismo-4.html">Gran Turismo 4 ↗</a></td><td><span class="compat-status menu">Menu</span></td><td>Reaches the car-selection menu; pressing START to enter the race/world causes a hang. Latest dump points to further EE/IOP and SIF/DMA investigation.</td></tr>
         </tbody>
       </table>
       <div id="compat-empty" class="compat-empty" hidden>No tested games in this category yet. Untested titles are not listed as failures.</div>
