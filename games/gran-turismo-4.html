@@ -40,7 +40,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--muted);f
 <div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div>
 <h1>Gran Turismo 4</h1>
 <span class="status">BOOT</span>
-<p class="lead">The game gets past the previously blocking USB-driver initialization, but still does not reach its main menu. The latest test stops during repeated disc-service RPC activity around CD position <code>1875</code>.</p>
+<p class="lead">The latest test gets past the earlier USBD.IRX initialization failure, but GT4 still does not reach its main menu. Execution stops during repeated disc-service RPC activity while the reported CD position remains at <code>1875</code>.</p>
 <div class="grid">
 <div class="metric"><div class="k">Compatibility</div><div class="v">BOOT — unchanged</div></div>
 <div class="metric"><div class="k">Latest observed frame</div><div class="v"><code>khung=851</code></div></div>
@@ -52,7 +52,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--muted);f
 <section>
 <h2>Current result at a glance</h2>
 <div class="panel">
-<p><span class="tag confirmed">PASSED IN THIS TEST</span> The previous OHCI initialization blocker: <code>USBD.IRX</code> now loads successfully and later IOP modules continue loading.</p>
+<p><span class="tag confirmed">PASSED AT THIS STAGE</span> <code>USBD.IRX</code> now loads successfully and later IOP modules continue loading. This confirms progress beyond the earlier driver-initialization failure, not complete OHCI compatibility.</p>
 <p><span class="tag unknown">STILL BLOCKED</span> GT4 does not reach the main menu or gameplay. The current observed stopping point is a repeated disc-driver RPC loop while the CD position remains at <code>1875</code>.</p>
 <p><span class="tag unknown">NOT CONFIRMED</span> Dual-layer DVD9 / disc-layout handling is a possible lead, not an established cause.</p>
 </div>
@@ -83,7 +83,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--muted);f
 <tr><td>Display</td><td>No visible change</td><td>The game has not advanced to a new screen.</td></tr>
 </tbody>
 </table>
-<p>The pattern is consistent with repeated polling of a game-specific disc service, possibly <code>PDICDVD</code>. The exact RPC endpoint, expected return values and actual IOP responses still need to be established from the EE/IOP dumps.</p>
+<p>The pattern is consistent with repeated polling of a game-specific disc service. The exact RPC endpoint, expected return values and actual IOP responses still need to be established from the EE/IOP dumps.</p>
 </div>
 </section>
 
