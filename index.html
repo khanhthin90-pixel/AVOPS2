@@ -10,6 +10,9 @@
   <meta name="author" content="AVOPS2 development project">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://khanhthin90-pixel.github.io/AVOPS2/">
+  <link rel="icon" type="image/svg+xml" href="assets/avops2-logo.svg">
+  <link rel="apple-touch-icon" href="assets/avops2-logo.svg">
+  <meta property="og:image" content="https://khanhthin90-pixel.github.io/AVOPS2/assets/avops2-logo.svg">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AVOPS2 — Experimental PlayStation 2 Emulator">
   <meta property="og:description" content="A work-in-progress PS2 emulator built with C++17 and Qt 6. See development progress, test notes and source code.">
@@ -37,7 +40,7 @@
     .wrap{width:min(1100px,calc(100% - 36px));margin:auto}
     header{padding:22px 0;border-bottom:1px solid var(--line);background:#0b1220cc}
     .nav{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
-    .brand{font-weight:850;letter-spacing:.08em;color:var(--text);font-size:1.1rem}
+    .brand{display:inline-flex;align-items:center;gap:11px;font-weight:850;letter-spacing:.08em;color:var(--text);font-size:1.1rem}.brand img{display:block;width:42px;height:42px;border-radius:10px;box-shadow:0 0 22px #087dff35}
     nav{display:flex;gap:18px;flex-wrap:wrap;font-size:.92rem}
     .hero{padding:82px 0 66px}
     .eyebrow{color:var(--accent);font-weight:750;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem}
@@ -167,7 +170,7 @@
 <body>
 <header>
   <div class="wrap nav">
-    <a class="brand" href="#top" aria-label="AVOPS2 home">AVOPS2</a>
+    <a class="brand" href="#top" aria-label="AVOPS2 home"><img src="assets/avops2-logo.svg" alt="">AVOPS2</a>
     <nav aria-label="Main navigation">
       <a href="#about">About</a><a href="#progress">Progress</a><a href="#compatibility">Compatibility</a><a href="#architecture">Architecture</a><a href="#build">Build</a><a href="#license">License</a>
     </nav>
