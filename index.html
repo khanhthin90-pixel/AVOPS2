@@ -140,9 +140,9 @@
     <div class="compat-toolbar" role="group" aria-label="Filter games by compatibility status">
       <button class="compat-filter" type="button" data-status="All" aria-pressed="true">All <span class="compat-count" data-count="All">5</span></button>
       <button class="compat-filter" type="button" data-status="Playable" aria-pressed="false">Playable <span class="compat-count" data-count="Playable">0</span></button>
-      <button class="compat-filter" type="button" data-status="In-game" aria-pressed="false">In-game <span class="compat-count" data-count="In-game">3</span></button>
+      <button class="compat-filter" type="button" data-status="In-game" aria-pressed="false">In-game <span class="compat-count" data-count="In-game">4</span></button>
       <button class="compat-filter" type="button" data-status="Menu" aria-pressed="false">Menu <span class="compat-count" data-count="Menu">0</span></button>
-      <button class="compat-filter" type="button" data-status="Boot" aria-pressed="false">Boot <span class="compat-count" data-count="Boot">2</span></button>
+      <button class="compat-filter" type="button" data-status="Boot" aria-pressed="false">Boot <span class="compat-count" data-count="Boot">1</span></button>
       <button class="compat-filter" type="button" data-status="Nothing" aria-pressed="false">Nothing <span class="compat-count" data-count="Nothing">0</span></button>
     </div>
     <label for="compat-search" class="small">Search tested games</label><br>
@@ -154,7 +154,7 @@
           <tr data-status="In-game"><td>1</td><td><a class="game-open" href="games/gta-iii.html">Grand Theft Auto III ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; severe performance and compatibility issues remain.</td></tr>
           <tr data-status="In-game"><td>2</td><td><a class="game-open" href="games/gta-vice-city.html">Grand Theft Auto: Vice City ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing; loading and visual issues remain.</td></tr>
           <tr data-status="In-game"><td>3</td><td><a class="game-open" href="games/gta-san-andreas.html">Grand Theft Auto: San Andreas ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; very low performance and compatibility issues remain.</td></tr>
-          <tr data-status="Boot"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13 ↗</a></td><td><span class="compat-status boot">Boot</span></td><td>Sony/EA startup observed; game does not reach gameplay. EE fault investigation ongoing.</td></tr>
+          <tr data-status="In-game"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13 ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; unstable ~7–8 FPS and significant cutscene graphical corruption/noise.</td></tr>
           <tr data-status="Boot"><td>5</td><td><a class="game-open" href="games/gran-turismo-4.html">Gran Turismo 4 ↗</a></td><td><span class="compat-status boot">Boot</span></td><td>Copyright notice then black screen; USBD.IRX fails because IOP USB OHCI is not emulated; proposed fix not yet tested.</td></tr>
         </tbody>
       </table>
@@ -213,7 +213,7 @@ chay.bat</code>
   <section><div class="wrap lang">
     <h2>Giới thiệu bằng tiếng Việt</h2>
     <p><strong>AVOPS2</strong> là dự án giả lập PlayStation 2 thử nghiệm, viết bằng C++17 và sử dụng Qt 6 cho giao diện. Dự án hiện ở trạng thái <strong>v0.1 EXPERIMENT – đang phát triển, chưa phát hành</strong>.</p>
-    <p>Nhóm phát triển đã thử nghiệm và vào được gameplay của GTA III, GTA Vice City và GTA San Andreas trên Windows 11 với Intel Core i3-N305 và Intel UHD Graphics tích hợp. FPS được ghi nhận khoảng 12–14 ở mức trung bình trong các lần thử nghiệm, nhưng còn nhiều lỗi đồ họa, lỗi chữ, âm thanh giật và hiệu năng thấp. Đây không phải cam kết tương thích hoặc benchmark độc lập.</p>
+    <p>Nhóm phát triển đã thử nghiệm và vào được gameplay của GTA III, GTA Vice City và GTA San Andreas trên Windows 11 với Intel Core i3-N305 và Intel UHD Graphics tích hợp. Hiệu năng thay đổi tùy trò chơi và cảnh thử nghiệm. FIFA 13 đã vào được gameplay nhưng chỉ đạt khoảng 7–8 FPS không ổn định trong lần thử mới nhất, đồng thời cutscene bị nhiễu và lỗi đồ họa đáng kể. Đây là kết quả thử nghiệm cụ thể, không phải benchmark độc lập.</p>
     <p>Hiện chưa có file cài đặt hoặc bản tải sẵn. Muốn thử nghiệm, người dùng cần tự build mã nguồn, cài các công cụ cần thiết và tự cung cấp BIOS PS2 hợp pháp của mình. Không gửi BIOS hoặc ISO trò chơi lên repository.</p>
     <p>Giấy phép MIT trong repository chưa được xác nhận là phù hợp cho toàn bộ nội dung; quá trình rà soát nguồn gốc mã vẫn đang tiếp tục.</p>
     <div class="actions"><a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Mở repository AVOPS2 ↗</a><a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/issues">Báo lỗi trên GitHub</a></div>
