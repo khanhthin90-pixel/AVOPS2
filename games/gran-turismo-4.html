@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gran Turismo 4 — Copyright Screen Hang Investigation — AVOPS2 Compatibility Report</title>
-<meta name="description" content="Gran Turismo 4 reaches its copyright screen, then hangs because AVOPS2 does not yet emulate the IOP USB OHCI controller required by USBD.IRX. A minimal OHCI implementation is proposed but not yet tested.">
+<title>Gran Turismo 4 — Post-OHCI RPC / Disc Read Hang Investigation — AVOPS2 Compatibility Report</title>
+<meta name="description" content="Gran Turismo 4 passes the previously blocking USBD.IRX initialization after the OHCI change. It now stalls later during repeated disc-driver RPC calls around CD sector 1875; dual-layer DVD support is a possible lead, not a confirmed cause.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://khanhthin90-pixel.github.io/AVOPS2/games/gran-turismo-4.html">
 <style>
@@ -18,19 +18,23 @@ footer{border-top:1px solid var(--line);margin-top:42px;padding:24px 0;color:var
 .callout{border-left:3px solid var(--warn);padding:12px 15px;background:#2c261b;border-radius:0 10px 10px 0}
 </style></head><body>
 <header><div class="wrap"><a href="../" aria-label="Home">⌂ HOME</a> / Gran Turismo 4 game compatibility report</div></header>
-<main class="wrap"><div class="hero"><div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div><h1>Gran Turismo 4 — Root Cause Identified: Missing IOP USB OHCI</h1><span class="status">BOOT</span>
-<div class="summary"><strong>Current result:</strong> Gran Turismo 4 displays the copyright/legal notice (©2005 Sony Computer Entertainment Inc.), then transitions to a black screen. The game has not reached its main menu or gameplay. <strong>Root cause identified in code/dump analysis:</strong> the IOP USB OHCI controller is not emulated, causing <code>USBD.IRX</code> initialization to fail and a leftover IOP thread to spin. The proposed OHCI fix has not yet been implemented or tested; the compatibility status therefore remains BOOT.</div></div>
-<section><h2>Observed boot progress</h2><div class="panel"><ul>
-<li>Disc executable identified as <code>cdrom0:\SCUS_973.28;1</code>.</li>
-<li>IOP <code>loadelf</code> reports that <code>SCUS_973.28;1</code> loaded successfully, with start address <code>0x01000008</code>.</li>
-<li>IOP reboot/update and multiple module loads are observed, including <code>SIO2MAN</code>, <code>MTAPMAN</code>, <code>MCMAN</code>, <code>MCSERV</code>, <code>PADMAN</code>, <code>LIBSD</code> and USB-related modules.</li>
-<li>The game renders its copyright/legal notice. After that screen, output becomes black and no main menu/gameplay is observed.</li>
+<main class="wrap"><div class="hero"><div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div><h1>Gran Turismo 4 — Post-OHCI Fix: New Disc/RPC Stall</h1><span class="status">BOOT</span>
+<div class="summary"><strong>Current result:</strong> GT4 remains at BOOT and has not reached its main menu or gameplay. The previous USB blocker has been passed: after the OHCI change, <code>USBD.IRX</code> loads successfully (<code>ret 2</code>) and subsequent IOP modules continue loading. The game now stalls later, around <code>khung=851</code> and <code>cd=1875</code>, while repeatedly calling its disc-driver RPC functions. A dual-layer DVD9 / disc-layout limitation is a possible investigation lead, but it is <strong>UNKNOWN</strong> whether it causes this stall.</div></div>
+<section><h2>Latest boot progress after the OHCI change</h2><div class="panel"><ul>
+<li>Disc executable: <code>cdrom0:\SCUS_973.28;1</code>.</li>
+<li><code>USBD.IRX</code> now completes loading and reports <code>ret 2</code>; subsequent IOP modules continue loading. This confirms progress past the previously identified USB initialization blocker in this test.</li>
+<li>The game still does not reach its main menu or gameplay; compatibility classification remains <strong>BOOT</strong>.</li>
 </ul></div></section>
-<section><h2>EE execution stops progressing</h2><div class="panel"><p>Two captured hang reports show the EE at the same program counter and the CD position unchanged:</p><ul>
-<li><code>khung=836</code>: <code>EE=00081FC0</code>, <code>cd=1651</code>.</li>
-<li><code>khung=1320</code>: <code>EE=00081FC0</code>, <code>cd=1651</code>.</li>
-</ul><p>This repeated state is consistent with the EE becoming stuck or waiting for an event/condition that is not being satisfied. The instruction sequence around <code>0x00081FC0</code> has not yet been fully disassembled in this investigation, so the exact wait condition is not confirmed.</p></div></section>
-<section><h2>Root cause identified: missing IOP USB OHCI emulation</h2><div class="panel">
+<section><h2>Previous blocker passed: IOP USB OHCI</h2><div class="panel"><p>The earlier investigation found that the missing IOP USB OHCI register model prevented <code>USBD.IRX</code> from initializing. In the latest test, <code>USBD.IRX</code> loads successfully (<code>ret 2</code>) and later modules continue loading. The OHCI-related boot blocker is therefore passed at this observed stage. This does not establish complete USB/OHCI compatibility, nor does it prove that the OHCI implementation is responsible for every later boot step.</p><p>The earlier dump analysis (reset bit at <code>0x1F801608</code>, the unlinked import tables and the stale IOP thread) remains historical evidence explaining the previous failure; it is no longer the current reported stopping point.</p></div></section>
+<section><h2>Current stall evidence</h2><div class="panel"><ul>
+<li>Latest hang report: <code>khung=851</code>, CD position <code>cd=1875</code>; disc position stops advancing and the displayed output remains unchanged.</li>
+<li>EE program counter remains <code>EE=00081FC0</code>, described in the supplied analysis as an idle/wait loop.</li>
+<li>RPC identifier <code>0x50434456</code>, functions <code>2</code> and <code>4</code>, are each called nearly 400 times within four frames.</li>
+<li>The repeated RPC traffic is consistent with the game polling its own disc-driver service, possibly <code>PDICDVD</code>; the exact RPC endpoint and expected return values still need to be confirmed from the dumps.</li>
+</ul><p>These observations identify the new stopping point after the USB stage. They do not yet prove why the disc-driver RPC calls fail to make progress.</p></div></section>
+<section><h2>New investigation: disc-driver RPC loop</h2><div class="panel"><p>The latest trace shows repeated RPC calls to identifier <code>0x50434456</code>, functions <code>2</code> and <code>4</code>, at almost 400 calls per function over four frames. This likely represents repeated polling of a game-specific disc service (possibly <code>PDICDVD</code>), but the service identity and the meaning of the return values have not yet been verified.</p><p>The next diagnostic target is to determine what response the EE expects from these RPC calls, what the IOP server actually returns, and whether the CDVD layer is still able to satisfy the requested sector/read operation at <code>cd=1875</code>.</p></div></section>
+<section><h2>Dual-layer DVD9 support — possible lead, not confirmed</h2><div class="panel"><p>Gran Turismo 4 is distributed on a dual-layer DVD9 disc. The current AVOPS2 <code>cdvd.cpp</code> investigation notes indicate that the disc-layout / TOC handling currently models a single-layer disc. This is a real implementation limitation worth checking against the latest trace, but there is not yet evidence proving that it causes the current RPC loop at sector <code>1875</code>.</p><p><strong>Assessment: UNKNOWN.</strong> Do not implement a speculative dual-layer workaround until the dump data and ISO layout establish that the game is requesting data from an unsupported layer or that the CDVD response is incorrect.</p><p>External technical reference: <a href="https://nenkai.github.io/gt-modding-hub/builds/gt4/">GT4 modding hub — build and disc information</a>.</p></div></section>
+<section><h2>Previous root cause: missing IOP USB OHCI emulation</h2><div class="panel">
 <p>Follow-up code and dump analysis identified a concrete cause for the observed boot stall: AVOPS2 does not currently emulate the IOP's USB Open Host Controller Interface (OHCI) registers. The USB driver loaded by Gran Turismo 4, <code>USBD.IRX</code>, attempts to initialize the controller, but the relevant register range is currently handled by the generic <code>iopio</code> mapping in <code>bus.cpp</code> rather than by an OHCI device model.</p>
 <ol>
 <li><code>USBD.IRX</code> requests a host-controller reset by writing <code>1</code> to <code>HcCommandStatus</code> at <code>0x1F801608</code>, then polls for the reset bit to clear.</li>
@@ -45,9 +49,19 @@ footer{border-top:1px solid var(--line);margin-top:42px;padding:24px 0;color:var
 <li>The USB handler accesses IOP RAM address zero rather than emulated USB hardware registers.</li>
 <li>The trace stops progressing at frame <code>345</code> while the USBD thread is running; subsequent SIF activity is reported as <code>sif0=0</code> and <code>sif1=0</code>.</li>
 </ul>
-<p>This diagnosis is strongly supported by the register mapping and dump evidence. It is an analysis result, not yet a runtime-verified fix: no OHCI implementation has been applied and no post-fix GT4 boot test has been performed.</p>
+<p>This was the earlier diagnosed blocker. The latest user-provided test now reports that <code>USBD.IRX</code> loads successfully (<code>ret 2</code>) and later modules load, so the game has progressed beyond that failure point. Treat the OHCI issue as passed for this stage, while retaining the historical evidence above. Do not describe it as the current blocker.</p>
 </div></section>
-<section><h2>Proposed minimal OHCI implementation — not yet applied</h2><div class="panel">
+<section><h2>Planned next investigation and requested evidence</h2><div class="panel">
+<p>Do not assume dual-layer support is the cause. First inspect the runtime state and RPC contract so the next fix is evidence-driven.</p>
+<ol>
+<li>Collect <code>avops2_ee.bin</code> and <code>avops2_iop.bin</code> from the <code>build-mingw-6.12.1</code> directory and package both files into one ZIP archive.</li>
+<li>Record the exact GT4 ISO file size in bytes (and preferably its displayed size in GB). A full dual-layer image is expected to be larger than the approximate single-layer DVD capacity of 4.7 GB; a smaller image may be truncated or a single-layer dump, but file size alone is not definitive proof.</li>
+<li>Inspect the EE/IOP dumps to identify the RPC server behind <code>0x50434456</code>, determine the expected return values for functions <code>2</code> and <code>4</code>, and compare them with the actual responses.</li>
+<li>Trace the CDVD request and TOC/layer calculations around <code>cd=1875</code>, including whether the requested sector is valid for the mounted image and whether read completion/status is returned correctly.</li>
+<li>Only if the evidence confirms a dual-layer/TOC defect, implement DVD9 layer and disc-layout handling, add focused tests, then retest GT4 from boot.</li>
+</ol>
+<p class="callout"><strong>Current status:</strong> USB OHCI initialization blocker passed in the latest reported test. New blocker: repeated disc-driver RPC polling while CD position remains at 1875. Dual-layer DVD9 support is a plausible lead but remains unconfirmed. GT4 remains <strong>BOOT</strong>.</p></div></section>
+<section><h2>Historical proposed minimal OHCI implementation</h2><div class="panel">
 <p>The proposed first step is a minimal IOP OHCI register model with no USB devices connected, sufficient to let the driver initialize and detect empty root-hub ports:</p>
 <ul>
 <li><code>HcCommandStatus</code>: make the host-controller reset bit self-clear.</li>
@@ -71,12 +85,12 @@ footer{border-top:1px solid var(--line);margin-top:42px;padding:24px 0;color:var
 </ul><p>These are useful snapshots for tracing DMA completion, interrupt delivery and EE/IOP synchronization. A waiting DMA channel is an observed symptom, not proof that the channel itself is the root cause. Register-write history and event/interrupt traces are still needed.</p></div></section>
 <section><h2>External compatibility references</h2><div class="panel"><p>External PCSX2 compatibility notes have documented a Gran Turismo 4 hang after the copyright screen, with a historical dual-layer disc handling issue reported as one cause in that emulator. Separate technical discussion also mentions an EE wait location around <code>0x81FC0</code> in connection with GT4. These are investigation leads only: they do not establish that AVOPS2 has the same bug or that dual-layer handling is the cause of this test failure.</p><p>References: <a href="https://wiki.pcsx2.net/Gran_Turismo_4">PCSX2 Wiki — Gran Turismo 4</a>; <a href="https://github.com/PCSX2/pcsx2">PCSX2 source project</a>.</p></div></section>
 <section><h2>Next steps</h2><div class="panel"><ol>
-<li>Implement the minimal OHCI register behavior described above in the IOP bus/device mapping.</li>
-<li>Add focused tests for host-controller reset self-clear, revision reads, interrupt status clearing, interrupt masks and the two empty root-hub ports.</li>
-<li>Retest <code>USBD.IRX</code> initialization and verify that no orphaned IOP thread continues spinning after driver cleanup.</li>
-<li>Retest Gran Turismo 4 from boot and capture fresh EE, IOP, SIF, interrupt and DMA traces.</li>
-<li>Investigate any subsequent blocker separately; do not claim successful game compatibility until the main menu or gameplay is actually reached.</li>
-</ol><p class="callout"><strong>Current investigation status:</strong> A likely root cause has been identified: missing IOP USB OHCI emulation. No code fix has been applied or runtime-tested yet. Gran Turismo 4 therefore remains classified as BOOT.</p></div></section>
+<li>Use the requested EE and IOP dumps to decode the repeated RPC calls and their return values.</li>
+<li>Verify the ISO size and inspect the disc TOC/layer mapping; do not assume the image is incomplete based only on a size threshold.</li>
+<li>Trace the CDVD read path around sector <code>1875</code> and identify the first request that fails to complete.</li>
+<li>Implement DVD9 / dual-layer handling only if the trace confirms it is required for this failure; add unit tests for layer boundaries and sector mapping.</li>
+<li>Retest GT4 after the evidence-based fix and update the compatibility status only if the game progresses beyond the current boot stage.</li>
+</ol><p class="callout"><strong>Current investigation status:</strong> The OHCI stage is now passed in the latest reported test (<code>USBD.IRX</code> returns <code>ret 2</code>). The current stall is repeated disc-driver RPC polling at <code>cd=1875</code>. DVD9 support is only a hypothesis pending EE/IOP dump analysis and ISO-size verification. Gran Turismo 4 remains classified as BOOT.</p></div></section>
 <a class="back" href="../" aria-label="Return to AVOPS2 home">⌂ HOME — Back to AVOPS2</a>
 </main><footer><div class="wrap">Independent experimental PlayStation 2 emulator project. Test results are build-specific and do not imply full compatibility.</div></footer>
 </body></html>
