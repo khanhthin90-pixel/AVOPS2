@@ -4,6 +4,7 @@
 <meta name="description" content="FIFA 13 now reaches gameplay in the latest reported test. Performance is unstable at approximately 7–8 FPS, and cutscenes show substantial visual corruption/noise. The game is classified as IN-GAME, not PLAYABLE.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://khanhthin90-pixel.github.io/AVOPS2/games/fifa-13.html">
+<link rel="icon" type="image/svg+xml" href="../assets/avops2-logo.svg">
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#121e30;--text:#edf3fb;--muted:#a9b8ca;--line:#293b52;--accent:#70e1bd;--blue:#8abaff;--warn:#ffd58a}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#18324a 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -35,7 +36,7 @@ li{margin:9px 0}
 @media(max-width:600px){.wrap{width:calc(100% - 28px)}.hero{padding:48px 0 24px}.summary,.panel{padding:17px}}
 
 </style></head><body>
-<header><div class="wrap"><a href="../" aria-label="Home">⌂ HOME</a> / FIFA 13 game compatibility report</div></header>
+<header><div class="wrap"><a href="../" aria-label="AVOPS2 home"><img src="../assets/avops2-logo.svg" alt="" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:6px"> AVOPS2 HOME</a> / FIFA 13 game compatibility report</div></header>
 <main class="wrap"><div class="hero"><div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div><h1>FIFA 13 — VIF1 Interrupt Failure Investigation</h1><span class="status ingame">IN-GAME</span><div class="summary"><strong>Current result:</strong> Sony/EA startup screens are observed, but FIFA 13 does not reach gameplay. RAM and execution-trace analysis identifies a missing VIF1 interrupt as the current upstream failure.</div></div>
 <section><h2>Current test result — gameplay reached, major issues remain</h2><div class="panel"><p>The latest user-reported test reaches gameplay. Performance is approximately <strong>7–8 FPS</strong> and is unstable. The exact test scene, duration, hardware configuration and frame-time distribution have not yet been recorded.</p><p>Cutscenes exhibit substantial graphical corruption/noise. The current report does not yet identify whether this is caused by video decoding, GS rendering, synchronization, texture upload or another subsystem; further captures are needed before assigning a cause.</p></div></section>
 <section><h2>Earlier boot-stage investigation — VIF1 interrupt</h2><div class="panel"><ul><li><code>0x006F9A6C</code> — DMA channel 2 interrupts received: <strong>1</strong>.</li><li><code>0x006F9A70</code> — VIF1 interrupts received: <strong>0</strong>.</li><li><code>0x006F9A74</code> — events collected: <strong>1</strong>; the game requires <strong>2</strong>.</li><li>DMA channel 2 remains at a <code>CNT</code> tag (<code>CHCR=0x90000084</code>) while the game waits for the chain to reach <code>END</code>.</li></ul></div></section>
