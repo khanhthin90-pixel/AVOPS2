@@ -117,6 +117,43 @@
     .lang{border-top:1px solid var(--line);margin-top:28px;padding-top:22px}
     footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 0 44px;color:var(--muted);font-size:.9rem}
     @media(max-width:760px){.grid{grid-template-columns:1fr}.split{grid-template-columns:1fr}.hero{padding:58px 0 44px}nav{gap:10px}}
+  
+    /* AVOPS2 visual refresh — inspired by the clear product storytelling of established emulator sites */
+    :root{--bg:#080b13;--panel:#101725;--panel2:#151f30;--text:#f4f7ff;--muted:#9baac0;--line:#26344a;--accent:#78e6d0;--blue:#8daeff;--warn:#ffd18b}
+    body{background:radial-gradient(900px 520px at 88% -8%,#203d69 0%,transparent 62%),radial-gradient(700px 420px at -12% 26%,#123b43 0%,transparent 60%),var(--bg);letter-spacing:.005em}
+    header{position:sticky;top:0;z-index:20;background:rgba(8,11,19,.88);backdrop-filter:blur(16px);border-bottom:1px solid #29364b}
+    .wrap{width:min(1180px,calc(100% - 44px))}
+    .brand{display:inline-flex;align-items:center;gap:10px;font-size:1.18rem;letter-spacing:.13em}
+    .brand:before{content:"";width:11px;height:11px;border-radius:3px;background:linear-gradient(135deg,var(--accent),var(--blue));box-shadow:0 0 22px #78e6d088;transform:rotate(45deg)}
+    nav{gap:22px;font-size:.9rem}nav a{color:#c6d2e3}nav a:hover{color:var(--accent);text-decoration:none}
+    .hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr);align-items:center;gap:44px;padding:92px 0 76px}
+    .hero:after{content:"AVOPS2\A PLAYSTATION 2\A EMULATION PROJECT\A\A C++17  /  QT 6\A WINDOWS 10 + 11";white-space:pre;display:flex;align-items:center;justify-content:center;text-align:left;line-height:2.05;letter-spacing:.15em;font:700 .84rem/2.05 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c5d7f2;border:1px solid #344761;border-radius:24px;min-height:300px;padding:32px;background:linear-gradient(145deg,#14243aee,#0d1422ee),repeating-linear-gradient(0deg,transparent 0 28px,#ffffff08 29px);box-shadow:0 30px 90px #0008,inset 0 1px #ffffff12;position:relative}
+    h1{font-size:clamp(3.1rem,7vw,6.1rem);letter-spacing:-.075em;margin:18px 0}
+    .eyebrow{letter-spacing:.19em}.lead{max-width:680px;color:#c3d0e3;line-height:1.75}
+    .status{border-color:#7a633b;background:#292317;color:#ffda9a}
+    .btn{border-radius:10px;padding:13px 19px;transition:transform .18s,border-color .18s,background .18s}
+    .btn:hover{transform:translateY(-2px);text-decoration:none;border-color:var(--accent)}
+    .btn.primary{background:linear-gradient(110deg,#79e8d0,#a0c8ff);border:0;color:#07151a}
+    section{padding:54px 0}h2{font-size:clamp(1.9rem,4vw,2.65rem);letter-spacing:-.045em;margin-bottom:20px}
+    .grid{gap:18px}.card{background:linear-gradient(145deg,#141e2e,#0e1522);border:1px solid #2b3a50;border-radius:18px;padding:24px;box-shadow:0 14px 42px #0002}
+    .card:hover{border-color:#536b8d}
+    .metric{font-size:2rem;letter-spacing:-.045em}
+    .progress-summary .card{min-height:145px}
+    .notice{background:#282316;border-color:#d4a44d}
+    .compat-toolbar{gap:9px}.compat-filter{border-radius:9px;padding:10px 14px;background:#111b2a}
+    .compat-filter[aria-pressed="true"]{background:var(--accent);color:#071a18}
+    .compat-search{max-width:440px;background:#0e1725;border-radius:9px}
+    .table-wrap{border-radius:16px;border-color:#2b3b52;box-shadow:0 18px 55px #0003}
+    table{background:#101827}th{background:#172438;color:#8cebd7;text-transform:uppercase;letter-spacing:.1em;font-size:.76rem}
+    th,td{padding:16px 18px}tbody tr:hover{background:#18263a}
+    .game-open{text-decoration:none}.game-open:hover{text-decoration:underline}
+    .compat-status{border-radius:7px;letter-spacing:.02em}
+    .game-detail-dialog{background:#0e1725;border-color:#40536d}
+    footer{background:#070a11;border-color:#273449}
+    .lang{border-color:#29384e}
+    @media(max-width:760px){.hero{grid-template-columns:1fr;gap:28px;padding:62px 0 48px}.hero:after{min-height:180px;padding:22px;font-size:.72rem}.wrap{width:min(100% - 30px,1180px)}nav{gap:12px}}
+    @media(max-width:480px){header{position:relative}.brand{font-size:1rem}nav{font-size:.82rem}.hero:after{min-height:155px}}
+
   </style>
 </head>
 <body>
