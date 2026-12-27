@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gran Turismo 4 — Compatibility Report | AVOPS2</title>
-<meta name="description" content="AVOPS2 Gran Turismo 4 test report: USB OHCI initialization now passes, but the game still stalls during disc-driver RPC activity around CD sector 1875. DVD9 remains an unconfirmed lead.">
+<meta name="description" content="AVOPS2 Gran Turismo 4 test report: reaches the car-selection menu, but hangs after START when entering a race. Latest EE, IOP, SIF and DMA dump is under investigation.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://khanhthin90-pixel.github.io/AVOPS2/games/gran-turismo-4.html">
 <link rel="icon" type="image/svg+xml" href="../assets/avops2-logo.svg">
@@ -58,111 +58,61 @@ li{margin:9px 0}
 <div class="hero">
 <div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div>
 <h1>Gran Turismo 4</h1>
-<span class="status">BOOT</span>
-<p class="lead">The latest test gets past the earlier USBD.IRX initialization failure, but GT4 still does not reach its main menu. Execution stops during repeated disc-service RPC activity while the reported CD position remains at <code>1875</code>.</p>
+<span class="status" style="border-color:#74643a;background:#342e1c;color:#e5cf8b">MENU</span>
+<p class="lead">GT4 now reaches its car-selection menu. After selecting a car and pressing START to enter the race/world, the emulator hangs. The menu is the furthest confirmed stage; gameplay has not yet been reached.</p>
 <div class="grid">
-<div class="metric"><div class="k">Compatibility</div><div class="v">BOOT — unchanged</div></div>
-<div class="metric"><div class="k">Latest observed frame</div><div class="v"><code>khung=851</code></div></div>
-<div class="metric"><div class="k">CD position at stall</div><div class="v"><code>1875</code></div></div>
-<div class="metric"><div class="k">USB driver</div><div class="v">USBD.IRX returns <code>ret 2</code></div></div>
+<div class="metric"><div class="k">Compatibility</div><div class="v">MENU</div></div>
+<div class="metric"><div class="k">Latest captured frame</div><div class="v"><code>2263</code></div></div>
+<div class="metric"><div class="k">CD position</div><div class="v"><code>18685</code></div></div>
+<div class="metric"><div class="k">Host graphics</div><div class="v">Intel UHD · Vulkan async</div></div>
 </div>
 </div>
-
 <section>
-<h2>Current result at a glance</h2>
+<h2>Current result</h2>
 <div class="panel">
-<p><span class="tag confirmed">PASSED AT THIS STAGE</span> <code>USBD.IRX</code> now loads successfully and later IOP modules continue loading. This confirms progress beyond the earlier driver-initialization failure, not complete OHCI compatibility.</p>
-<p><span class="tag unknown">STILL BLOCKED</span> GT4 does not reach the main menu or gameplay. The current observed stopping point is a repeated disc-driver RPC loop while the CD position remains at <code>1875</code>.</p>
-<p><span class="tag unknown">NOT CONFIRMED</span> Dual-layer DVD9 / disc-layout handling is a possible lead, not an established cause.</p>
+<p><span class="tag confirmed">CONFIRMED</span> The game boots, completes its startup sequence and reaches the car-selection menu.</p>
+<p><span class="tag unknown">BLOCKED</span> Pressing START after car selection causes a hang while transitioning into the race/world. No successful track or driving gameplay has been confirmed.</p>
+<p><span class="tag unknown">NOT CONFIRMED</span> The exact cause is unknown. The current dump provides leads around EE/IOP execution and DMA/SIF synchronization; it does not establish a single faulty subsystem.</p>
 </div>
 </section>
-
 <section>
-<h2>Boot progress</h2>
+<h2>Latest hang snapshot</h2>
 <div class="panel">
-<ol>
-<li>The game executable is <code>cdrom0:\SCUS_973.28;1</code>.</li>
-<li>After the OHCI change, <code>USBD.IRX</code> completes loading and reports <code>ret 2</code>.</li>
-<li>Subsequent IOP modules continue loading, showing that this run progresses beyond the earlier USB initialization failure.</li>
-<li>The game then stops making visible progress. It has not reached the main menu or gameplay, so the rating remains <strong>BOOT</strong>.</li>
-</ol>
+<table><thead><tr><th>Observation</th><th>Captured value</th><th>Interpretation</th></tr></thead><tbody>
+<tr><td>Frame / CD</td><td><code>2263</code> / <code>18685</code></td><td>Snapshot taken after the game hangs on the transition from car selection.</td></tr>
+<tr><td>EE PC</td><td><code>00081FC0</code> ×231789</td><td>Dominant sampled EE address; disassembly is needed to identify the wait condition.</td></tr>
+<tr><td>IOP PC</td><td><code>0000BE9C</code> ×284362</td><td>Dominant sampled IOP address; disassembly and call-path tracing are needed.</td></tr>
+<tr><td>EE DMA channel 5</td><td><code>CHCR=10000184</code>, <code>MADR=0086FA80</code>, <code>QWC=0</code></td><td>Worth checking transfer completion and STR/interrupt handling.</td></tr>
+<tr><td>IOP DMA channel 10</td><td><code>CHCR=41000300</code>, <code>BCR=00000020</code></td><td>Worth comparing against EE-side SIF DMA state.</td></tr>
+<tr><td>SIF</td><td><code>mscom=00000000</code>, <code>smcom=0001E640</code>, <code>ctrl=00002160</code></td><td>Handshake and outstanding transfer state need tracing.</td></tr>
+<tr><td>CDVD</td><td><code>cd=18685</code>, <code>cdbusy=0</code></td><td>CDVD was not marked busy in this snapshot; this does not rule out an earlier read or callback issue.</td></tr>
+<tr><td>IPU</td><td><code>cmd=0</code>, <code>ctrl=00000000</code></td><td>No active IPU command is shown in this snapshot.</td></tr>
+<tr><td>GS / VU activity</td><td><code>prims=173919</code>, <code>uploads=224</code>, <code>gif=9556</code>; <code>vu0=460309</code>, <code>vu1=167810</code>, <code>xgkick=221819</code></td><td>Substantial graphics/vector activity was recorded; this alone does not prove the renderer is correct or identify the hang cause.</td></tr>
+</tbody></table>
+<p>The EE and IOP PC counts are sampling statistics, not proof that either processor is permanently executing one instruction. The DMA/SIF values are diagnostic clues and must be traced against the implementation before changing behavior.</p>
 </div>
 </section>
-
 <section>
-<h2>Latest stall evidence</h2>
+<h2>What is known about the previous boot fix</h2>
 <div class="panel">
-<table>
-<thead><tr><th>Observation</th><th>Captured value</th><th>What it tells us</th></tr></thead>
-<tbody>
-<tr><td>Frame / CD position</td><td><code>851</code> / <code>1875</code></td><td>The reported CD position stops advancing.</td></tr>
-<tr><td>EE program counter</td><td><code>00081FC0</code></td><td>Reported as an idle/wait loop; this alone does not identify the cause.</td></tr>
-<tr><td>RPC identifier</td><td><code>0x50434456</code></td><td>Repeated calls are observed; exact server identity is not yet verified.</td></tr>
-<tr><td>RPC functions</td><td><code>2</code> and <code>4</code></td><td>Each is called nearly 400 times within four frames.</td></tr>
-<tr><td>Display</td><td>No visible change</td><td>The game has not advanced to a new screen.</td></tr>
-</tbody>
-</table>
-<p>The pattern is consistent with repeated polling of a game-specific disc service. The exact RPC endpoint, expected return values and actual IOP responses still need to be established from the EE/IOP dumps.</p>
+<p>The earlier version did not reach the game menu. The latest real-machine test gets as far as car selection, which is a clear improvement in the observed boot path. The earlier CPU interrupt-delay change may have contributed, but this test alone does not isolate which change enabled the progress.</p>
+<p>The emulator log shows the game executable <code>SCUS_973.28</code>, IOP module loading, and controller activity. The later hang occurs after the car-selection menu, not at the earlier startup stage.</p>
 </div>
 </section>
-
-<section>
-<h2>Possible lead: dual-layer DVD9</h2>
-<div class="panel">
-<p>Gran Turismo 4 is distributed on a dual-layer DVD9 disc. The current AVOPS2 CDVD investigation notes indicate that TOC / disc-layout handling may only model a single-layer disc. This is worth checking against the captured read request.</p>
-<div class="callout"><strong>Assessment: UNKNOWN.</strong> There is no confirmed evidence yet that the game requests data from an unsupported layer, or that DVD9 handling causes the RPC loop at sector <code>1875</code>. Do not apply a speculative workaround before the dump and image layout confirm the problem.</div>
-<p class="small">Reference for disc/build information: <a href="https://nenkai.github.io/gt-modding-hub/builds/gt4/">GT4 modding hub</a>. A historical PCSX2 compatibility issue is useful context, but it does not prove AVOPS2 has the same defect: <a href="https://wiki.pcsx2.net/Gran_Turismo_4">PCSX2 — Gran Turismo 4</a>.</p>
-</div>
-</section>
-
-<section>
-<h2>Previous issue: IOP USB OHCI initialization</h2>
-<div class="panel">
-<p><span class="tag historical">EARLIER BLOCKER — PASSED AT THIS STAGE</span></p>
-<p>The earlier investigation found that the IOP USB register range was handled as generic I/O memory rather than by an OHCI device model. <code>USBD.IRX</code> wrote the host-controller reset bit at <code>0x1F801608</code> and waited for hardware to clear it. Generic register storage caused the bit to read back instead, preventing initialization.</p>
-<p>The earlier dump analysis also reported an unassigned driver register pointer, unlinked USBD import tables and a surviving IOP thread. Those observations explained the previous failure. The latest run now passes the driver-load stage, so this is historical context rather than the current stopping point.</p>
-<p><strong>Scope note:</strong> A successful <code>USBD.IRX</code> load does not prove that the emulator implements all USB/OHCI functionality. It only confirms progress past the initialization blocker in this test.</p>
-</div>
-</section>
-
-<section>
-<h2>Other diagnostic snapshots</h2>
-<div class="panel">
-<h3>GS / VU activity</h3>
-<ul>
-<li><code>prims=0</code>, <code>uploads=0</code>.</li>
-<li><code>gif=4</code> over the reported four-frame interval.</li>
-<li><code>vu0=0</code>, <code>vu1=0</code>, <code>xgkick=0</code> in the since-start counters.</li>
-</ul>
-<p class="small">These counters show no recorded new GS primitive/upload or VU/XGKICK activity in the sampled interval. They do not prove that GS or VU caused the hang.</p>
-<h3>DMA / interrupt snapshot</h3>
-<table>
-<thead><tr><th>Register</th><th>Captured value</th></tr></thead>
-<tbody>
-<tr><td>EE DMA channel 5</td><td><code>CHCR=0x00000184</code>, <code>MADR=0x00886780</code>, <code>QWC=0</code></td></tr>
-<tr><td>IOP DMA channel 10</td><td><code>CHCR=0x41000300</code>, <code>BCR=0x00000020</code></td></tr>
-<tr><td>IOP DMA channel 9</td><td><code>CHCR=0x00000701</code>, <code>BCR=0x00000020</code>, <code>TADR=0x0001C4DC</code></td></tr>
-<tr><td>EE INTC</td><td><code>STAT=0x0008</code>, <code>MASK=0x1827</code></td></tr>
-</tbody>
-</table>
-<p class="small">These are investigation snapshots, not proof that a particular DMA channel or interrupt is the root cause.</p>
-</div>
-</section>
-
 <section>
 <h2>Next investigation</h2>
 <div class="panel">
 <ol>
-<li>Collect <code>avops2_ee.bin</code> and <code>avops2_iop.bin</code> from <code>build-mingw-6.12.1</code> and put both files in one ZIP archive.</li>
-<li>Provide the exact ISO size in bytes (and the displayed GB size). Size is a clue only; it cannot by itself confirm whether the image is a complete dual-layer dump.</li>
-<li>Decode the RPC server behind <code>0x50434456</code>, identify what functions <code>2</code> and <code>4</code> should return, and compare expected versus actual responses.</li>
-<li>Trace CDVD read requests and TOC/layer calculations around <code>cd=1875</code>; identify the first request that fails to complete.</li>
-<li>Implement DVD9 / dual-layer support only if the evidence confirms a layer or TOC handling defect. Add focused tests and retest from boot.</li>
+<li>Disassemble EE address <code>0x81FC0</code> and IOP address <code>0xBE9C</code>; identify their functions, callers and wait conditions.</li>
+<li>Trace EE DMA channel 5 and IOP DMA channel 10 together. Verify transfer direction, QWC/BCR progression, STR clearing, completion interrupts and SIF handshake.</li>
+<li>Inspect pending SIF RPCs, callbacks, semaphores and thread wake-ups after START is pressed.</li>
+<li>Check whether CDVD requests or IOP file reads are pending even though <code>cdbusy=0</code> in the captured snapshot.</li>
+<li>Keep IPU and Vulkan as separate investigation tracks unless new evidence links them to the hang.</li>
+<li>Add focused regression tests for the confirmed failing DMA/SIF sequence. Do not force DMA completion, fabricate interrupts or skip waits merely to make the game advance.</li>
 </ol>
-<div class="callout"><strong>Current conclusion:</strong> OHCI initialization now passes in the latest reported test. The new stopping point is repeated disc-driver RPC polling at <code>cd=1875</code>. DVD9 remains a hypothesis. Gran Turismo 4 remains classified as <strong>BOOT</strong>.</div>
+<div class="callout"><strong>Current conclusion:</strong> Gran Turismo 4 is classified as <strong>MENU</strong>. It reaches car selection but hangs after START while entering the race/world. The root cause remains unconfirmed, and gameplay has not been demonstrated.</div>
 </div>
 </section>
-
 <a class="back" href="../">⌂ Back to AVOPS2 compatibility list</a>
 </main>
 <footer><div class="wrap">Independent experimental PlayStation 2 emulator project. Results are specific to the tested build, disc image and host system; they do not imply full compatibility.</div></footer>
