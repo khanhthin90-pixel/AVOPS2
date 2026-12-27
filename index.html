@@ -40,7 +40,7 @@
     .wrap{width:min(1100px,calc(100% - 36px));margin:auto}
     header{padding:22px 0;border-bottom:1px solid var(--line);background:#0b1220cc}
     .nav{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
-    .brand{font-weight:850;letter-spacing:.08em;color:var(--text);font-size:1.1rem}.hero-logo{display:block;width:clamp(190px,28vw,270px);height:auto;margin:18px 0 22px;border-radius:26px;filter:drop-shadow(0 12px 32px #087dff25)}
+    .brand{display:inline-flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.08em;color:var(--text);font-size:1.1rem}.brand img{display:block;width:46px;height:46px;border-radius:9px;box-shadow:0 0 20px #087dff35}.hero-logo{display:block;width:clamp(300px,48vw,440px);height:auto;margin:22px auto 26px;border-radius:28px;filter:drop-shadow(0 14px 38px #087dff30)}.hero h1{text-align:center}
     nav{display:flex;gap:18px;flex-wrap:wrap;font-size:.92rem}
     .hero{padding:82px 0 66px}
     .eyebrow{color:var(--accent);font-weight:750;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem}
@@ -170,7 +170,7 @@
 <body>
 <header>
   <div class="wrap nav">
-    <a class="brand" href="#top" aria-label="AVOPS2 home">AVOPS2</a>
+    <a class="brand" href="#top" aria-label="AVOPS2 home"><img src="assets/avops2-logo.svg" alt="">AVOPS2</a>
     <nav aria-label="Main navigation">
       <a href="#about">About</a><a href="#progress">Progress</a><a href="#compatibility">Compatibility</a><a href="#architecture">Architecture</a><a href="#build">Build</a><a href="#license">License</a>
     </nav>
@@ -180,7 +180,8 @@
   <div class="wrap hero">
     <span class="status"><span class="dot"></span> v0.1 EXPERIMENT · IN DEVELOPMENT · NOT RELEASED</span>
     <div class="eyebrow" style="margin-top:24px">A native C++ PlayStation 2 emulation project</div>
-    <h1><img class="hero-logo" src="assets/avops2-logo.svg" alt="AVOPS2 — PlayStation 2 Emulator"></h1>
+    <img class="hero-logo" src="assets/avops2-logo.svg" alt="AVOPS2 — PlayStation 2 Emulator">
+    <h1>Meet AVOPS2.</h1>
     <p class="lead">An experimental PlayStation 2 emulator written in C++17 with a Qt 6 desktop interface. The project is focused on understanding the PlayStation 2 hardware and building the major pieces of an emulator: the main CPU, vector units, graphics processor, sound system, input/output processor and disc interface. Development is iterative. Each subsystem is implemented, tested, measured and refined, then the emulator is tested again with real game software. The goal of this site is to document what has actually been observed, including incomplete results and problems that still prevent a game from being considered playable.</p>
     <div class="actions">
       <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Explore source code ↗</a>
