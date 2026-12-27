@@ -59,7 +59,7 @@ li{margin:9px 0}
 <div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div>
 <h1>Gran Turismo 4</h1>
 <span class="status" style="border-color:#74643a;background:#342e1c;color:#e5cf8b">MENU</span>
-<p class="lead">GT4 now reaches its car-selection menu. After selecting a car and pressing START to enter the race/world, the emulator hangs. The menu is the furthest confirmed stage; gameplay has not yet been reached.</p>
+<p class="lead">GT4 now reaches its car-selection menu, but the menu graphics are visibly corrupted: horizontal stripes appear across the image and edges/text show jagged aliasing. After selecting a car and pressing START to enter the race/world, the emulator hangs. Gameplay has not yet been reached.</p>
 <div class="grid">
 <div class="metric"><div class="k">Compatibility</div><div class="v">MENU</div></div>
 <div class="metric"><div class="k">Latest captured frame</div><div class="v"><code>2263</code></div></div>
@@ -71,10 +71,18 @@ li{margin:9px 0}
 <h2>Current result</h2>
 <div class="panel">
 <p><span class="tag confirmed">CONFIRMED</span> The game boots, completes its startup sequence and reaches the car-selection menu.</p>
+<p><span class="tag unknown">GRAPHICS DEFECTS OBSERVED</span> The car-selection menu is not rendered cleanly: visible horizontal stripe/banding artifacts cross the menu image, and object/text edges appear jagged due to aliasing. The menu is displayed, but has noticeable visual corruption.</p>
 <p><span class="tag unknown">BLOCKED</span> Pressing START after car selection causes a hang while transitioning into the race/world. No successful track or driving gameplay has been confirmed.</p>
 <p><span class="tag unknown">NOT CONFIRMED</span> The exact cause is unknown. The current dump provides leads around EE/IOP execution and DMA/SIF synchronization; it does not establish a single faulty subsystem.</p>
 </div>
 </section>
+<section>
+<h2>Menu graphics problems</h2>
+<div class="panel">
+<p><strong>Horizontal striping / banding:</strong> visible stripe-like bands run across the menu image, making portions of the displayed scene look uneven or broken.</p>
+<p><strong>Jagged edges / aliasing:</strong> diagonal and curved edges, including fine details and text, appear stair-stepped rather than smooth.</p>
+<p>These defects were observed during the user test on Intel UHD Graphics with Vulkan zero-copy async. Their exact cause has not been isolated. GS rasterization, framebuffer handling and texture sampling are investigation areas, not confirmed causes. Keep these graphics defects separate from the START-transition hang until each is independently diagnosed.</p>
+</div>
 <section>
 <h2>Latest hang snapshot</h2>
 <div class="panel">
@@ -107,10 +115,11 @@ li{margin:9px 0}
 <li>Trace EE DMA channel 5 and IOP DMA channel 10 together. Verify transfer direction, QWC/BCR progression, STR clearing, completion interrupts and SIF handshake.</li>
 <li>Inspect pending SIF RPCs, callbacks, semaphores and thread wake-ups after START is pressed.</li>
 <li>Check whether CDVD requests or IOP file reads are pending even though <code>cdbusy=0</code> in the captured snapshot.</li>
-<li>Keep IPU and Vulkan as separate investigation tracks unless new evidence links them to the hang.</li>
+<li>Investigate the menu stripe/banding artifacts and jagged aliasing as a separate GS graphics-quality issue. Capture a reference screenshot and compare framebuffer output, blending, sampling and rasterization behavior before changing renderer code.</li>
+<li>Keep IPU and Vulkan investigations separate from the START-transition hang unless new evidence links them.</li>
 <li>Add focused regression tests for the confirmed failing DMA/SIF sequence. Do not force DMA completion, fabricate interrupts or skip waits merely to make the game advance.</li>
 </ol>
-<div class="callout"><strong>Current conclusion:</strong> Gran Turismo 4 is classified as <strong>MENU</strong>. It reaches car selection but hangs after START while entering the race/world. The root cause remains unconfirmed, and gameplay has not been demonstrated.</div>
+<div class="callout"><strong>Current conclusion:</strong> Gran Turismo 4 is classified as <strong>MENU</strong>. It reaches car selection but hangs after START while entering the race/world. The root cause of the transition hang remains unconfirmed, gameplay has not been demonstrated, and the car-selection menu still has visible horizontal stripes and jagged aliasing.</div>
 </div>
 </section>
 <a class="back" href="../">⌂ Back to AVOPS2 compatibility list</a>
