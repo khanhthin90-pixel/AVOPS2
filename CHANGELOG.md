@@ -16,12 +16,6 @@ Các mục cũ giữ nguyên như ghi chép lúc làm.
 - `do_vulkan.bat` kiểm tra thêm hình vẽ của GPU so với CPU.
 - Chưa kiểm tra: game thật, và tính đúng của hình ở SIMD32 trên GPU Intel.
 
-## GT4: tránh giữ dòng field cũ khi fade chậm (2026-12-28)
-
-- Phân tích `Gs::render`: ngưỡng chênh lệch 24 mức màu có thể coi fade chậm là hình đứng yên, dù field hiện tại đã đổi; khi đó dòng của field đối diện bị giữ lại và tạo sọc.
-- Sửa thử: phát hiện thay đổi dựa trên so sánh pixel chính xác với dòng đã hiển thị và field thật trước đó. Dòng đứng yên vẫn không bị nhấp nháy vì field thật không đổi.
-- Thêm unit test fade chậm luân phiên hai field. Cần build, chạy CTest và kiểm tra GT4 thực tế trước khi xác nhận hết sọc.
-
 ## Hình đứng yên vẫn rung (menu BIOS, 2026-12-27)
 
 - Triệu chứng: menu BIOS bị rung.
