@@ -1603,7 +1603,9 @@ void Gs::render(std::vector<u32>& out, int& w, int& h) {
             const u32 b = out[(2 * y + f) * w + x], last = seen[y * w + x];
             seen[y * w + x] = b;
             changed |= last != b;
-            moving[y * w + x] = differs(old[x], b) && (!known || differs(last, b));
+            // Compare against the previous real field exactly: small per-field fade steps must not keep stale opposite-field lines.
+            // Comparing the previous displayed line as well avoids treating a stationary interpolated edge as motion.
+            moving[y * w + x] = old[x] != b && (!known || last != b);
         }
     }
     if (!fresh && !changed) return;   // the same picture on the next vsync: leave it exactly as shown
