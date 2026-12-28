@@ -180,29 +180,43 @@
   </div></section>
 
   <section id="build"><div class="wrap">
-    <h2>Build from source</h2>
-    <p>There is currently no ready-to-download binary release. Users who want to try AVOPS2 need to build it from source.</p>
-    <div class="split">
+    <h2>Build and launch AVOPS2 on Windows</h2>
+    <p>There is currently no ready-to-download binary release. After downloading or cloning the repository, you can build and launch AVOPS2 by running one of the two included batch files. You do not need to type CMake commands manually.</p>
+    <article class="card" style="margin-bottom:16px">
+      <h3>1. Prepare the required tools</h3>
+      <ul>
+        <li>64-bit Windows and an x86-64 CPU</li>
+        <li>Visual Studio 2022 with <strong>Desktop development with C++</strong></li>
+        <li>CMake and Ninja</li>
+        <li>Qt 6, 64-bit, with Widgets and Multimedia for the selected compiler</li>
+        <li>Your own legally obtained PS2 BIOS image</li>
+      </ul>
+      <p class="small">The scripts search for tools that are already installed. They do not download or install Visual Studio, Qt, CMake, Ninja, or the Vulkan SDK for you.</p>
+    </article>
+    <article class="card" style="margin-bottom:16px">
+      <h3>2. Download the AVOPS2 source folder</h3>
+      <code class="code">git clone https://github.com/khanhthin90-pixel/AVOPS2.git
+cd AVOPS2</code>
+      <p class="small" style="margin-top:10px">Alternatively, download the repository as a ZIP and extract it. Run the batch file from the AVOPS2 project folder.</p>
+    </article>
+    <h3>3. Choose how to run AVOPS2</h3>
+    <div class="grid" style="margin-top:12px">
       <article class="card">
-        <h3>Requirements</h3>
-        <ul>
-          <li>64-bit Windows and an x86-64 CPU</li>
-          <li>Visual Studio 2022 with Desktop development with C++</li>
-          <li>CMake and Ninja</li>
-          <li>Qt 6 for MSVC 64-bit, including Widgets and Multimedia</li>
-          <li>Vulkan SDK and compatible graphics hardware only for the experimental Vulkan renderer</li>
-          <li>A PS2 BIOS image obtained from your own console</li>
-        </ul>
+        <h3>chay.bat — CPU / Software GS</h3>
+        <code class="code">chay.bat</code>
+        <p>Double-click <strong>chay.bat</strong>. This builds AVOPS2 with the software Graphics Synthesizer renderer, so graphics rendering is handled by the CPU rather than the Vulkan GPU renderer.</p>
       </article>
       <article class="card">
-        <h3>Quick start (Windows CMD)</h3>
-        <code class="code">git clone https://github.com/khanhthin90-pixel/AVOPS2.git AVOPS2
-cd AVOPS2
-chay.bat</code>
-        <p class="small" style="margin-top:12px">The batch file attempts to locate the build tools, compile the project and launch the emulator. See the repository README for manual CMake commands and troubleshooting.</p>
+        <h3>chay_vulkan.bat — Vulkan GPU</h3>
+        <code class="code">chay_vulkan.bat</code>
+        <p>Double-click <strong>chay_vulkan.bat</strong> to select the experimental Vulkan renderer for the Graphics Synthesizer (GS). This uses a compatible GPU through Vulkan for graphics; the CPU still runs the other emulated PS2 components.</p>
+        <p class="small">Requires the Vulkan SDK at build time and a Vulkan-capable GPU with a working driver. Vulkan support is optional and may not be built if the SDK or shader compiler is missing.</p>
       </article>
     </div>
-    <p class="small" style="margin-top:16px">AVOPS2 does not include a PS2 BIOS or commercial game files. A BIOS is required to run the emulator.</p>
+    <div class="notice" style="margin-top:16px">
+      <p><strong>That's it:</strong> wait for the batch file to finish configuring and compiling the project. When the build succeeds, it automatically opens the AVOPS2 application window. The first build may take a while. If the build fails, check <strong>chay_log.txt</strong> in the project folder.</p>
+    </div>
+    <p class="small" style="margin-top:16px">AVOPS2 does not include a PS2 BIOS or commercial game files. Select your own legally obtained BIOS in the emulator before running a game. For manual build commands and additional troubleshooting, see the <a href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/README.md">repository README</a>.</p>
   </div></section>
 
   <section id="license"><div class="wrap">
