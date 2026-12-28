@@ -103,16 +103,19 @@ public:
         qc.queueFamilyIndex = family; qc.queueCount = 1; qc.pQueuePriorities = &prio;
         VkDeviceCreateInfo dc{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
         dc.queueCreateInfoCount = 1; dc.pQueueCreateInfos = &qc;
-        // AVOPS2_VK_SIMD=8/16/32 forces the shader's SIMD width (Intel picks one itself), to find the fastest on a machine
+        // Shader SIMD width: 32 on Intel, where it measured 24-36% faster than the driver's own choice on heavy
+        // drawing (UHD of an i3-N305). AVOPS2_VK_SIMD=8/16/32 forces one, =0 leaves it to the driver.
         VkPhysicalDeviceSubgroupSizeControlFeaturesEXT sized{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES_EXT};
         const char* const extension = VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME;
-        if (const char* want_simd = std::getenv("AVOPS2_VK_SIMD")) {
-            const u32 width = (u32)std::atoi(want_simd);
+        const char* want_simd = std::getenv("AVOPS2_VK_SIMD");
+        VkPhysicalDeviceProperties chosen; vkGetPhysicalDeviceProperties(phys, &chosen);
+        const u32 width = want_simd ? (u32)std::atoi(want_simd) : chosen.vendorID == 0x8086 ? 32 : 0;
+        if (width) {
             u32 count_ext = 0; vkEnumerateDeviceExtensionProperties(phys, nullptr, &count_ext, nullptr);
             std::vector<VkExtensionProperties> ext(count_ext); vkEnumerateDeviceExtensionProperties(phys, nullptr, &count_ext, ext.data());
             bool has = false;
             for (const auto& e : ext) has |= !std::strcmp(e.extensionName, extension);
-            if (has && width) {
+            if (has) {
                 VkPhysicalDeviceSubgroupSizeControlPropertiesEXT range{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_PROPERTIES_EXT};
                 VkPhysicalDeviceProperties2 props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &range};
                 vkGetPhysicalDeviceProperties2(phys, &props);
@@ -125,8 +128,7 @@ public:
             if (simd) {
                 sized.computeFullSubgroups = VK_FALSE;
                 dc.pNext = &sized; dc.enabledExtensionCount = 1; dc.ppEnabledExtensionNames = &extension;
-                msg += " (SIMD" + std::to_string(simd) + ")";
-            } else msg += std::string(" (khong ep duoc SIMD ") + want_simd + ")";
+            } else if (want_simd) msg += std::string(" (cannot force SIMD ") + want_simd + ")";
         }
         if (vkCreateDevice(phys, &dc, nullptr, &dev)) return bad("vkCreateDevice failed");
         vkGetDeviceQueue(dev, family, 0, &queue);
@@ -167,8 +169,10 @@ public:
         sm.codeSize = sizeof gs_raster_spv; sm.pCode = gs_raster_spv;
         if (vkCreateShaderModule(dev, &sm, nullptr, &mod)) return bad("shader module failed");
         // Only the all-features variant is built now; the others on first use, so start-up stays short
-        const VkResult made = make_pipeline(VARIANTS - 1);
+        VkResult made = make_pipeline(VARIANTS - 1);
+        if (made && simd && !want_simd) { simd = 0; pipes[VARIANTS - 1] = VK_NULL_HANDLE; made = make_pipeline(VARIANTS - 1); }
         if (made) return bad("compute pipeline failed");
+        if (simd) msg += " (SIMD" + std::to_string(simd) + ")";
 
         const VkDescriptorPoolSize ps{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 7 * SLOTS};
         VkDescriptorPoolCreateInfo dp{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};

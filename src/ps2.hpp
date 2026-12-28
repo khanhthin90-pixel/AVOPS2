@@ -143,6 +143,7 @@ struct Gs {
     u64 votes[512][2]{}; u8 last_field[512]{};   // which interlace field each frame buffer was drawn for
     // The last interlaced picture shown, and whether the other field's lines in the output are the picture before it
     int shown_field = -1, shown_fbp = -1, shown_w = 0, shown_h = 0; bool weave = false;
+    std::vector<u32> field_lines[2];   // each field's own lines as last read, to tell motion from interpolation
     void reset();
     void gif(const Q& q);
     void write(u32 r, u64 v);

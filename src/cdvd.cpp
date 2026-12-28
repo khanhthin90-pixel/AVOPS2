@@ -16,12 +16,12 @@ bool Disc::load(const std::filesystem::path& path, std::string& error) {
             const size_t a = line.find('"'), b = line.rfind('"');
             if (a != std::string::npos && b > a) { p = p.parent_path() / fs::u8path(line.substr(a + 1, b - a - 1)); found = true; }
         }
-        if (!found) { error = "File .cue khong co dong FILE"; return false; }
+        if (!found) { error = "The .cue file has no FILE line"; return false; }
     }
     std::error_code ec;
     const u64 size = fs::file_size(p, ec);
     file = std::make_shared<std::ifstream>(p, std::ios::binary);
-    if (ec || !*file) { eject(); error = "Khong mo duoc file"; return false; }
+    if (ec || !*file) { eject(); error = "Cannot open the file"; return false; }
     u8 head[16]{};
     file->read((char*)head, 16);
     static const u8 sync[12] = {0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0};
@@ -38,10 +38,10 @@ bool Disc::load(const std::filesystem::path& path, std::string& error) {
         if (volume > 16 && volume < sectors && read(volume, pvd) && !std::memcmp(pvd, "\x01" "CD001", 6)) layer1 = volume;
     }
     std::vector<u8> cnf;
-    if (!find("SYSTEM.CNF", cnf, 4096)) { eject(); error = "Khong phai dia PlayStation (khong co SYSTEM.CNF)"; return false; }
+    if (!find("SYSTEM.CNF", cnf, 4096)) { eject(); error = "Not a PlayStation disc (no SYSTEM.CNF)"; return false; }
     const std::string text(cnf.begin(), cnf.end());
     const size_t key = text.find("BOOT2");
-    if (key == std::string::npos) { eject(); error = "Day la dia PS1, chua ho tro"; return false; }
+    if (key == std::string::npos) { eject(); error = "This is a PS1 disc, which is not supported"; return false; }
     size_t a = text.find('=', key);
     if (a == std::string::npos) { eject(); error = "SYSTEM.CNF hong"; return false; }
     a = text.find_first_not_of(" \t", a + 1);

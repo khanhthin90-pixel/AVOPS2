@@ -12,7 +12,7 @@ Session::Session() : sys(std::make_unique<ps2::System>()) {
     if (want && std::string(want) == "vulkan") {
         std::string msg;
         const bool ok = sys->gs.set_vulkan(true, msg);
-        gs_note = (ok ? "[EMU] GS: Vulkan, " : "[EMU] GS phan mem, khong bat duoc Vulkan: ") + msg + "\n";
+        gs_note = (ok ? "[EMU] GS: Vulkan, " : "[EMU] Software GS, Vulkan could not start: ") + msg + "\n";
     }
     thread = std::thread(&Session::loop, this);
 }
@@ -35,7 +35,7 @@ void Session::clear_output() {   // emulation thread, after a reset
     std::fill(sys->frame.begin(), sys->frame.end(), 0);
     sys->spu.out.clear();
     std::lock_guard<std::mutex> l(m);
-    audio.clear();
+    audio.clear(); times.clear();
     st.paused = false; st.error.clear();
     frame.assign((size_t)sys->frame_w * sys->frame_h, 0); fw = sys->frame_w; fh = sys->frame_h; frame_new = true;
 }
@@ -114,6 +114,11 @@ void Session::take_audio(std::vector<ps2::s16>& out) {
     out.insert(out.end(), audio.begin(), audio.end());
     audio.clear();
 }
+void Session::take_frame_times(std::vector<float>& out) {
+    std::lock_guard<std::mutex> l(m);
+    out.insert(out.end(), times.begin(), times.end());
+    times.clear();
+}
 bool Session::take_capture(Capture& out) {
     std::lock_guard<std::mutex> l(m);
     if (!cap_ready) return false;
@@ -128,7 +133,7 @@ void Session::publish() {
     st.frames = sys->frames; st.cd_sectors = sys->cd.sectors_read;
     st.ee_pc = sys->ee.pc; st.iop_pc = sys->iop.pc;
     st.vulkan = sys->gs.vk && !sys->gs.vk->failed;
-    if (sys->gs.vk && sys->gs.vk->failed && !vk_failed) { vk_failed = true; gs_note += "[EMU] GS Vulkan bi loi thiet bi, da chuyen ve CPU\n"; log_new = true; }
+    if (sys->gs.vk && sys->gs.vk->failed && !vk_failed) { vk_failed = true; gs_note += "[EMU] GS Vulkan lost the device, switched to the CPU\n"; log_new = true; }
     if (sys->tty != tty_seen || log_new) { tty_seen = sys->tty; log = gs_note + sys->tty; log_new = true; }
 }
 
@@ -170,12 +175,14 @@ void Session::loop() {
             st.paused = true; st.error = e.what();
             continue;
         }
-        busy_ms += std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
+        const double took = std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
+        busy_ms += took;
         count++;
         {
             std::lock_guard<std::mutex> l(m);
             frame.assign(sys->frame.begin(), sys->frame.begin() + (size_t)sys->frame_w * sys->frame_h);
             fw = sys->frame_w; fh = sys->frame_h; frame_new = true;
+            if (times.size() < 600) times.push_back((float)took);
             // at most half a second waits for a front end that has stopped reading
             if (audio.size() < 48000) audio.insert(audio.end(), sys->spu.out.begin(), sys->spu.out.end());
             if (sys->gs.report_ready) {
@@ -183,7 +190,7 @@ void Session::loop() {
                 cap.dump = sys->gs.take_dump();
                 cap.image = frame; cap.w = fw; cap.h = fh;
                 cap_ready = true;
-                sys->tty += "[EMU] da ghi avops2_gs.txt, avops2_dump.bin va anh chup canh file exe\n";
+                sys->tty += "[EMU] wrote avops2_gs.txt, avops2_dump.bin and a screenshot next to the exe\n";
             }
         }
         sys->spu.out.clear();

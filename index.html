@@ -37,7 +37,7 @@
     .wrap{width:min(1100px,calc(100% - 36px));margin:auto}
     header{padding:22px 0;border-bottom:1px solid var(--line);background:#0b1220cc}
     .nav{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
-    .brand{display:inline-flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.08em;color:var(--text);font-size:1.1rem}.hero h1{text-align:center}
+    .brand{font-weight:850;letter-spacing:.08em;color:var(--text);font-size:1.1rem}
     nav{display:flex;gap:18px;flex-wrap:wrap;font-size:.92rem}
     .hero{padding:82px 0 66px}
     .eyebrow{color:var(--accent);font-weight:750;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem}
@@ -86,28 +86,6 @@
     .finding{border-left:3px solid var(--blue);background:#15263a;padding:12px 15px;border-radius:0 10px 10px 0;margin:12px 0}
     .finding strong{color:#d9eaff}
     .pending-test{border:1px dashed #8b7545;background:#2b261b;border-radius:12px;padding:16px;margin-top:18px}
-    .progress-summary{margin-top:20px}
-    .progress-summary .card{padding:17px 19px}
-    .progress-summary .metric{font-size:1.9rem}
-    .section-intro{max-width:820px}
-    .table-hint{font-size:.88rem;color:var(--muted);margin:10px 0}
-    @media(max-width:650px){
-      .table-wrap{overflow:visible;border:0}
-      #compat-table{min-width:0;background:transparent}
-      #compat-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-      #compat-table tbody{display:grid;gap:12px}
-      #compat-table tr{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}
-      #compat-table td{display:block;padding:8px 12px;border:0;min-width:0}
-      #compat-table td:before{display:block;color:var(--muted);font-size:.7rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
-      #compat-table td:nth-child(1):before{content:"Rank"}
-      #compat-table td:nth-child(2){grid-column:1/-1;grid-row:1;padding-top:13px;font-size:1.02rem}
-      #compat-table td:nth-child(2):before{content:"Game"}
-      #compat-table td:nth-child(3):before{content:"Status"}
-      #compat-table td:nth-child(4){grid-column:1/-1;padding-bottom:14px}
-      #compat-table td:nth-child(4):before{content:"Latest result"}
-      .compat-toolbar{gap:7px}
-      .compat-filter{padding:8px 10px;font-size:.84rem}
-    }
 
     .notice{border-left:3px solid var(--warn);padding:14px 17px;background:#2c261b;border-radius:0 12px 12px 0;color:#f4dfb7}
     .notice p{color:#f4dfb7;margin:0}
@@ -117,51 +95,6 @@
     .lang{border-top:1px solid var(--line);margin-top:28px;padding-top:22px}
     footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 0 44px;color:var(--muted);font-size:.9rem}
     @media(max-width:760px){.grid{grid-template-columns:1fr}.split{grid-template-columns:1fr}.hero{padding:58px 0 44px}nav{gap:10px}}
-  
-    /* AVOPS2 visual refresh — inspired by the clear product storytelling of established emulator sites */
-    :root{--bg:#080b13;--panel:#101725;--panel2:#151f30;--text:#f4f7ff;--muted:#9baac0;--line:#26344a;--accent:#78e6d0;--blue:#8daeff;--warn:#ffd18b}
-    body{background:radial-gradient(900px 520px at 88% -8%,#203d69 0%,transparent 62%),radial-gradient(700px 420px at -12% 26%,#123b43 0%,transparent 60%),var(--bg);letter-spacing:.005em}
-    header{position:sticky;top:0;z-index:20;background:rgba(8,11,19,.88);backdrop-filter:blur(16px);border-bottom:1px solid #29364b}
-    .wrap{width:min(1180px,calc(100% - 44px))}
-    .brand{display:inline-flex;align-items:center;gap:10px;font-size:1.18rem;letter-spacing:.13em}
-    .brand:before{content:"";width:11px;height:11px;border-radius:3px;background:linear-gradient(135deg,var(--accent),var(--blue));box-shadow:0 0 22px #78e6d088;transform:rotate(45deg)}
-    nav{gap:22px;font-size:.9rem}nav a{color:#c6d2e3}nav a:hover{color:var(--accent);text-decoration:none}
-    .hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr);align-items:center;gap:44px;padding:92px 0 76px}
-    .hero:after{content:"AVOPS2\A PLAYSTATION 2\A EMULATION PROJECT\A\A C++17  /  QT 6\A WINDOWS 10 + 11";white-space:pre;display:flex;align-items:center;justify-content:center;text-align:left;line-height:2.05;letter-spacing:.15em;font:700 .84rem/2.05 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c5d7f2;border:1px solid #344761;border-radius:24px;min-height:300px;padding:32px;background:linear-gradient(145deg,#14243aee,#0d1422ee),repeating-linear-gradient(0deg,transparent 0 28px,#ffffff08 29px);box-shadow:0 30px 90px #0008,inset 0 1px #ffffff12;position:relative}
-    h1{font-size:clamp(3.1rem,7vw,6.1rem);letter-spacing:-.075em;margin:18px 0}
-    .eyebrow{letter-spacing:.19em}.lead{max-width:680px;color:#c3d0e3;line-height:1.75}
-    .status{border-color:#7a633b;background:#292317;color:#ffda9a}
-    .btn{border-radius:10px;padding:13px 19px;transition:transform .18s,border-color .18s,background .18s}
-    .btn:hover{transform:translateY(-2px);text-decoration:none;border-color:var(--accent)}
-    .btn.primary{background:linear-gradient(110deg,#79e8d0,#a0c8ff);border:0;color:#07151a}
-    section{padding:54px 0}h2{font-size:clamp(1.9rem,4vw,2.65rem);letter-spacing:-.045em;margin-bottom:20px}
-    .grid{gap:18px}.card{background:linear-gradient(145deg,#141e2e,#0e1522);border:1px solid #2b3a50;border-radius:18px;padding:24px;box-shadow:0 14px 42px #0002}
-    .card:hover{border-color:#536b8d}
-    .metric{font-size:2rem;letter-spacing:-.045em}
-    .progress-summary .card{min-height:145px}
-    .notice{background:#282316;border-color:#d4a44d}
-    .compat-toolbar{gap:9px}.compat-filter{border-radius:9px;padding:10px 14px;background:#111b2a}
-    .compat-filter[aria-pressed="true"]{background:var(--accent);color:#071a18}
-    .compat-search{max-width:440px;background:#0e1725;border-radius:9px}
-    .table-wrap{border-radius:16px;border-color:#2b3b52;box-shadow:0 18px 55px #0003}
-    table{background:#101827}th{background:#172438;color:#8cebd7;text-transform:uppercase;letter-spacing:.1em;font-size:.76rem}
-    th,td{padding:16px 18px}tbody tr:hover{background:#18263a}
-    .game-open{text-decoration:none}.game-open:hover{text-decoration:underline}
-    .compat-status{border-radius:7px;letter-spacing:.02em}
-    .game-detail-dialog{background:#0e1725;border-color:#40536d}
-    footer{background:#070a11;border-color:#273449}
-    .lang{border-color:#29384e}
-    @media(max-width:760px){.hero{grid-template-columns:1fr;gap:28px;padding:62px 0 48px}.hero:after{min-height:180px;padding:22px;font-size:.72rem}.wrap{width:min(100% - 30px,1180px)}nav{gap:12px}}
-    @media(max-width:480px){header{position:relative}.brand{font-size:1rem}nav{font-size:.82rem}.hero:after{min-height:155px}}
-
-  
-    .card h3{color:#eaf3ff}
-    .card p{line-height:1.72}
-    #testing-method .card ul{margin-bottom:8px}
-    #faq .card{height:100%}
-    #faq .card h3{color:var(--accent)}
-    @media(min-width:761px){#testing-method .grid{grid-template-columns:repeat(3,minmax(0,1fr))}#faq .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
   </style>
 </head>
 <body>
@@ -178,12 +111,11 @@
     <span class="status"><span class="dot"></span> v0.1 EXPERIMENT · IN DEVELOPMENT · NOT RELEASED</span>
     <div class="eyebrow" style="margin-top:24px">A native C++ PlayStation 2 emulation project</div>
     <h1>Meet AVOPS2.</h1>
-    <p class="lead">An experimental PlayStation 2 emulator written in C++17 with a Qt 6 desktop interface. The project is focused on understanding the PlayStation 2 hardware and building the major pieces of an emulator: the main CPU, vector units, graphics processor, sound system, input/output processor and disc interface. Development is iterative. Each subsystem is implemented, tested, measured and refined, then the emulator is tested again with real game software. The goal of this site is to document what has actually been observed, including incomplete results and problems that still prevent a game from being considered playable.</p>
+    <p class="lead">An experimental PlayStation 2 emulator written in C++17 with a Qt 6 desktop interface. The project is focused on understanding the PS2 hardware, improving performance and fixing compatibility one subsystem at a time.</p>
     <div class="actions">
       <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Explore source code ↗</a>
       <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/README.md">Read build instructions</a>
-      <a class="btn" href="https://www.youtube.com/watch?v=Js7T0DSImRk">Find the GTA III demo ↗</a>
-      <a class="btn" href="https://www.youtube.com/watch?v=ike7u99B_10">GTA San Andreas gameplay demo ↗</a>
+      <a class="btn" href="https://www.youtube.com/results?search_query=AVOPS2+GTA+III+Running+on+a+Custom+PS2+Emulator">Find the GTA III demo ↗</a>
     </div>
   </div>
 
@@ -198,29 +130,23 @@
 
   <section id="progress"><div class="wrap">
     <h2>Development progress — v0.1 EXPERIMENT</h2>
-    <p class="section-intro">All compatibility notes refer to the current <strong>AVOPS2 v0.1 EXPERIMENT</strong> test build. This is an in-development test version, not a stable release. Each tested game has its own report with observed results, known problems and the next investigation steps.</p>
-    <div class="grid progress-summary" aria-label="Current compatibility summary">
-      <article class="card"><div class="metric">5</div><h3>Games reached gameplay</h3><p class="small">Classified as In-game; major issues remain.</p></article>
-      <article class="card"><div class="metric">1</div><h3>Game reached a menu</h3><p class="small">Gran Turismo 4; car-selection menu reached, but entering a race still hangs.</p></article>
-      <article class="card"><div class="metric">0</div><h3>Fully playable</h3><p class="small">No tested title currently meets the Playable definition.</p></article>
-    </div>
+    <p>All compatibility notes on this page refer to the developer's current <strong>AVOPS2 v0.1 EXPERIMENT</strong> test build. This is an in-development test version, not a stable release. Select any game in the compatibility table below to read its individual test record.</p>
     <div class="notice"><p><strong>Important:</strong> Results are build-specific observations. They are not claims of full compatibility, and performance figures must not be treated as guaranteed benchmarks.</p></div>
   </div></section>
 
   <section id="compatibility"><div class="wrap">
     <h2>Game compatibility ranking</h2>
-    <p class="section-intro">Choose a game to open its detailed test report. Each report separates confirmed behavior from unresolved hypotheses. The ranking covers tested titles only; untested games are not counted as failures.</p>
+    <p>Click a game title to open its full test record, including what currently works, observed problems and investigation status. Records below are for <strong>AVOPS2 v0.1 EXPERIMENT</strong>.</p>
     <div class="compat-toolbar" role="group" aria-label="Filter games by compatibility status">
-      <button class="compat-filter" type="button" data-status="All" aria-pressed="true">All <span class="compat-count" data-count="All">6</span></button>
+      <button class="compat-filter" type="button" data-status="All" aria-pressed="true">All <span class="compat-count" data-count="All">5</span></button>
       <button class="compat-filter" type="button" data-status="Playable" aria-pressed="false">Playable <span class="compat-count" data-count="Playable">0</span></button>
-      <button class="compat-filter" type="button" data-status="In-game" aria-pressed="false">In-game <span class="compat-count" data-count="In-game">5</span></button>
-      <button class="compat-filter" type="button" data-status="Menu" aria-pressed="false">Menu <span class="compat-count" data-count="Menu">1</span></button>
-      <button class="compat-filter" type="button" data-status="Boot" aria-pressed="false">Boot <span class="compat-count" data-count="Boot">0</span></button>
+      <button class="compat-filter" type="button" data-status="In-game" aria-pressed="false">In-game <span class="compat-count" data-count="In-game">3</span></button>
+      <button class="compat-filter" type="button" data-status="Menu" aria-pressed="false">Menu <span class="compat-count" data-count="Menu">0</span></button>
+      <button class="compat-filter" type="button" data-status="Boot" aria-pressed="false">Boot <span class="compat-count" data-count="Boot">2</span></button>
       <button class="compat-filter" type="button" data-status="Nothing" aria-pressed="false">Nothing <span class="compat-count" data-count="Nothing">0</span></button>
     </div>
     <label for="compat-search" class="small">Search tested games</label><br>
     <input id="compat-search" class="compat-search" type="search" placeholder="Type a game title…" autocomplete="off">
-    <p class="table-hint">On phones, each game is displayed as a compact card. Select the game title to read the full report.</p>
     <div class="table-wrap" style="margin-top:14px">
       <table id="compat-table">
         <thead><tr><th>Rank</th><th>Game — click for details</th><th>Status</th><th>Short result</th></tr></thead>
@@ -228,41 +154,14 @@
           <tr data-status="In-game"><td>1</td><td><a class="game-open" href="games/gta-iii.html">Grand Theft Auto III ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; severe performance and compatibility issues remain.</td></tr>
           <tr data-status="In-game"><td>2</td><td><a class="game-open" href="games/gta-vice-city.html">Grand Theft Auto: Vice City ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing; loading and visual issues remain.</td></tr>
           <tr data-status="In-game"><td>3</td><td><a class="game-open" href="games/gta-san-andreas.html">Grand Theft Auto: San Andreas ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; very low performance and compatibility issues remain.</td></tr>
-          <tr data-status="In-game"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13 ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; unstable ~7–8 FPS and significant cutscene graphical corruption/noise.</td></tr>
-          <tr data-status="In-game"><td>5</td><td><a class="game-open" href="games/gta-liberty-city-stories.html">Grand Theft Auto: Liberty City Stories ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; approximately 1–2 FPS makes movement impractical. No graphics errors noticed so far.</td></tr>
-          <tr data-status="Menu"><td>6</td><td><a class="game-open" href="games/gran-turismo-4.html">Gran Turismo 4 ↗</a></td><td><span class="compat-status menu">Menu</span></td><td>Reaches the car-selection menu, but visible horizontal stripes and jagged/aliased edges affect the graphics. Pressing START to enter the race/world causes a hang.</td></tr>
+          <tr data-status="Boot"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13 ↗</a></td><td><span class="compat-status boot">Boot</span></td><td>Sony/EA startup observed; game does not reach gameplay. EE fault investigation ongoing.</td></tr>
+          <tr data-status="Boot"><td>5</td><td><a class="game-open" href="games/gran-turismo-4.html">Gran Turismo 4 ↗</a></td><td><span class="compat-status boot">Boot</span></td><td>Copyright notice then black screen; USBD.IRX fails because IOP USB OHCI is not emulated; proposed fix not yet tested.</td></tr>
         </tbody>
       </table>
       <div id="compat-empty" class="compat-empty" hidden>No tested games in this category yet. Untested titles are not listed as failures.</div>
     </div>
 
-    <p class="small" style="margin-top:12px">Status definitions: <strong>Playable</strong> = can play through with no major blocking issues; <strong>In-game</strong> = gameplay is reached but major issues remain; <strong>Menu</strong> = reaches a game menu only; <strong>Boot</strong> = reaches startup/logo only; <strong>Nothing</strong> = tested but no meaningful output.</p>
-  </div></section>
-
-
-  <section id="testing-method"><div class="wrap">
-    <h2>How to understand the compatibility results</h2>
-    <p class="section-intro">A game appearing in this table does not mean that it works perfectly. The status describes the furthest meaningful stage reached in the recorded test, while the report explains the problems observed after that point. Reaching a title screen, loading screen or gameplay is useful progress, but it is not the same as completing a game or proving full compatibility.</p>
-    <div class="grid">
-      <article class="card"><h3>1. Boot and startup</h3><p>The emulator must initialize the BIOS and begin executing the game. A logo or startup screen can confirm that some early instructions and hardware services are working, but many game systems may not have been exercised yet.</p></article>
-      <article class="card"><h3>2. Loading and transitions</h3><p>Loading screens test more than graphics. The game may be reading files, decompressing data, using DMA, communicating with I/O services, decoding video or waiting for hardware events. A stall here is recorded as a blocker, not treated as successful gameplay.</p></article>
-      <article class="card"><h3>3. Reaching gameplay</h3><p>“In-game” means that the game has entered an interactive gameplay scene during testing. It does not guarantee stable frame pacing, correct graphics, working sound, reliable controls, or the ability to progress through the game.</p></article>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <h3>What each status means</h3>
-      <ul>
-        <li><strong>Playable:</strong> the tested game can be played with no known major blocking problem in the tested scope. This is a demanding category; simply reaching gameplay is not enough.</li>
-        <li><strong>In-game:</strong> gameplay has been reached, but important problems remain. These may include very low speed, visual corruption, audio problems, unstable behavior or progression blockers.</li>
-        <li><strong>Menu:</strong> the game reaches a menu, but gameplay has not yet been confirmed.</li>
-        <li><strong>Boot:</strong> startup has begun, but the game has not reached its menu or gameplay.</li>
-        <li><strong>Nothing:</strong> the test has not produced meaningful visible progress.</li>
-      </ul>
-      <p class="small">Only games that have actually been tested are listed. An untested game is not a failure and is not included in the totals.</p>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <h3>How to read an individual game report</h3>
-      <p>Each game title in the ranking opens a separate report. The report records the current result, the stage reached, the observed symptoms, relevant log or test evidence where available, and the next unresolved investigation. Confirmed observations are kept separate from possible explanations. A suspected cause is not presented as a proven fix until a test supports it.</p>
-    </div>
+    <p class="small" style="margin-top:12px">Status definitions: <strong>Playable</strong> = can play through with no major blocking issues; <strong>In-game</strong> = gameplay is reached but major issues remain; <strong>Menu</strong> = reaches a game menu only; <strong>Boot</strong> = reaches startup/logo only; <strong>Nothing</strong> = tested but no meaningful output. FIFA 15 is awaiting testing and is deliberately excluded from the tested-game ranking.</p>
   </div></section>
 
   <section id="architecture"><div class="wrap">
@@ -275,13 +174,7 @@
       <article class="card"><h3>SPU2 audio</h3><p>Audio output is implemented, but stutter and timing issues remain.</p></article>
       <article class="card"><h3>CDVD and IOP</h3><p>Disc-image handling and the I/O processor are part of the ongoing compatibility work.</p></article>
     </div>
-    <p style="margin-top:16px">Synthetic Linux single-core tests reported approximate speedups of 4.5–5.6× for EE JIT, around 6× for VU1 JIT, and 2–4× for GS JIT in several drawing workloads. These are subsystem microbenchmarks, not in-game FPS results. They measure selected code paths in controlled tests and must not be used to predict the speed of a complete commercial game.</p>
-    <div class="card" style="margin-top:16px">
-      <h3>Why these components matter</h3>
-      <p>A PlayStation 2 emulator has to reproduce the behavior of several processors and specialized devices that operate together. A game can pass the BIOS and show graphics while still failing later because it relies on a CPU instruction, a DMA transfer, a timer, a sound command, a disc response or a synchronization event that is not yet reproduced accurately.</p>
-      <p>For that reason, compatibility work is not only about drawing the picture on screen. The emulator must also keep CPU execution, graphics work, audio, memory transfers, disc access and timing sufficiently coordinated. Fixing one subsystem can reveal a new issue in another subsystem, so every result is tied to the current experimental build.</p>
-    </div>
-
+    <p style="margin-top:16px">Synthetic Linux single-core tests reported approximate speedups of 4.5–5.6× for EE JIT, around 6× for VU1 JIT, and 2–4× for GS JIT in several drawing workloads. These are subsystem microbenchmarks, not in-game FPS results.</p>
   </div></section>
 
   <section id="build"><div class="wrap">
@@ -301,26 +194,13 @@
       </article>
       <article class="card">
         <h3>Quick start (Windows CMD)</h3>
-        <code class="code">git clone https://github.com/khanhthin90-pixel/AVOPS2.git
+        <code class="code">git clone https://github.com/khanhthin90-pixel/AVOPS2.git AVOPS2
 cd AVOPS2
 chay.bat</code>
         <p class="small" style="margin-top:12px">The batch file attempts to locate the build tools, compile the project and launch the emulator. See the repository README for manual CMake commands and troubleshooting.</p>
       </article>
     </div>
     <p class="small" style="margin-top:16px">AVOPS2 does not include a PS2 BIOS or commercial game files. A BIOS is required to run the emulator.</p>
-  </div></section>
-
-
-  <section id="faq"><div class="wrap">
-    <h2>Frequently asked questions</h2>
-    <div class="grid">
-      <article class="card"><h3>Can I download and play AVOPS2 now?</h3><p>AVOPS2 is currently marked v0.1 EXPERIMENT and is not a stable public release. There is no ready-to-download installer or official binary release described on this page. The repository contains source code for people who want to inspect or build the project.</p></article>
-      <article class="card"><h3>Does AVOPS2 include a PlayStation 2 BIOS?</h3><p>No. The project does not distribute a BIOS image or commercial game files. A compatible BIOS is required, and users must provide their own BIOS obtained from their own console. Do not upload BIOS images or game discs to the project repository.</p></article>
-      <article class="card"><h3>Why does “In-game” not mean “Playable”?</h3><p>A game may reach an interactive scene and still run too slowly, display incorrect graphics, lose audio, freeze during a later transition or fail to save progress. The In-game label records the achievement of reaching gameplay, while the report documents the remaining limitations.</p></article>
-      <article class="card"><h3>Are the reported FPS numbers guaranteed?</h3><p>No. Frame rate depends on the game, scene, emulator build, host computer, graphics path and test conditions. Numbers shown in reports are observations from particular tests, not a promise of performance on another computer.</p></article>
-      <article class="card"><h3>Why can a game stop after its logo or loading screen?</h3><p>Early startup may use only a small part of the console hardware. Later stages can depend on additional CPU instructions, I/O services, disc operations, DMA, vector processing, graphics synchronization or audio/video decoding. A successful logo therefore does not prove that all required systems are implemented.</p></article>
-      <article class="card"><h3>How can I follow development or report a problem?</h3><p>Read the individual compatibility reports for the current observations, inspect the source repository for implementation details, or use GitHub Issues to report a reproducible problem. Include the game version, emulator build, the stage reached and relevant logs when possible. Never attach BIOS or commercial game images.</p></article>
-    </div>
   </div></section>
 
   <section id="license"><div class="wrap">
@@ -333,26 +213,9 @@ chay.bat</code>
   <section><div class="wrap lang">
     <h2>Giới thiệu bằng tiếng Việt</h2>
     <p><strong>AVOPS2</strong> là dự án giả lập PlayStation 2 thử nghiệm, viết bằng C++17 và sử dụng Qt 6 cho giao diện. Dự án hiện ở trạng thái <strong>v0.1 EXPERIMENT – đang phát triển, chưa phát hành</strong>.</p>
-    <p>Nhóm phát triển đã thử nghiệm và vào được gameplay của GTA III, GTA Vice City và GTA San Andreas trên Windows 11 với Intel Core i3-N305 và Intel UHD Graphics tích hợp. Hiệu năng thay đổi tùy trò chơi và cảnh thử nghiệm. FIFA 13 đã vào được gameplay nhưng chỉ đạt khoảng 7–8 FPS không ổn định trong lần thử mới nhất, đồng thời cutscene bị nhiễu và lỗi đồ họa đáng kể. Đây là kết quả thử nghiệm cụ thể, không phải benchmark độc lập.</p>
+    <p>Nhóm phát triển đã thử nghiệm và vào được gameplay của GTA III, GTA Vice City và GTA San Andreas trên Windows 11 với Intel Core i3-N305 và Intel UHD Graphics tích hợp. FPS được ghi nhận khoảng 12–14 ở mức trung bình trong các lần thử nghiệm, nhưng còn nhiều lỗi đồ họa, lỗi chữ, âm thanh giật và hiệu năng thấp. Đây không phải cam kết tương thích hoặc benchmark độc lập.</p>
     <p>Hiện chưa có file cài đặt hoặc bản tải sẵn. Muốn thử nghiệm, người dùng cần tự build mã nguồn, cài các công cụ cần thiết và tự cung cấp BIOS PS2 hợp pháp của mình. Không gửi BIOS hoặc ISO trò chơi lên repository.</p>
     <p>Giấy phép MIT trong repository chưa được xác nhận là phù hợp cho toàn bộ nội dung; quá trình rà soát nguồn gốc mã vẫn đang tiếp tục.</p>
-    <div class="card" style="margin-top:18px">
-      <h3>Giải thích kết quả tương thích</h3>
-      <p>Bảng tương thích cho biết trò chơi đã chạy đến giai đoạn nào trong lần thử nghiệm được ghi nhận. Nhãn <strong>In-game</strong> chỉ xác nhận đã vào được cảnh chơi; không có nghĩa là trò chơi chạy mượt, hình ảnh chính xác, âm thanh ổn định hoặc có thể chơi hết game.</p>
-      <p><strong>Playable</strong> là mức cao nhất và chỉ dùng khi trò chơi có thể chơi được mà không còn lỗi lớn đã biết trong phạm vi kiểm tra. <strong>In-game</strong> nghĩa là đã vào gameplay nhưng vẫn còn vấn đề quan trọng. <strong>Menu</strong> là mới tới menu. <strong>Boot</strong> là mới khởi động hoặc hiện logo. <strong>Nothing</strong> là chưa có tiến triển hiển thị đáng kể. Game chưa thử nghiệm sẽ không được tính là thất bại.</p>
-      <h3>Vì sao giả lập có thể bị dừng ở màn hình tải?</h3>
-      <p>Một trò chơi PS2 không chỉ cần CPU và GPU. Trong lúc tải, game có thể đọc dữ liệu từ đĩa, giải nén tài nguyên, dùng DMA để chuyển dữ liệu, gọi dịch vụ của IOP, xử lý âm thanh hoặc video, và chờ các bộ hẹn giờ hay sự kiện phần cứng. Nếu một phần trong chuỗi này chưa được mô phỏng đúng, trò chơi có thể đứng dù logo ban đầu vẫn hiển thị bình thường.</p>
-      <h3>Ý nghĩa của các báo cáo riêng</h3>
-      <p>Mỗi trò chơi trong bảng có một trang báo cáo riêng. Trang đó ghi lại kết quả quan sát được, lỗi đang gặp, bằng chứng từ log khi có, và hướng điều tra tiếp theo. Nguyên nhân chưa được kiểm chứng sẽ được ghi là giả thuyết, không coi như kết luận chắc chắn.</p>
-    </div>
-    <h3 style="margin-top:24px">Câu hỏi thường gặp</h3>
-    <div class="grid">
-      <article class="card"><h3>AVOPS2 đã có bản tải về chưa?</h3><p>Chưa có bộ cài hoặc bản phát hành ổn định. Dự án đang ở trạng thái v0.1 EXPERIMENT. Người quan tâm có thể xem mã nguồn và tự build theo hướng dẫn, nhưng cần chuẩn bị môi trường phát triển phù hợp.</p></article>
-      <article class="card"><h3>AVOPS2 có kèm BIOS PS2 không?</h3><p>Không. Người dùng phải tự cung cấp BIOS tương thích từ máy console của mình. Dự án không phân phối BIOS hoặc file game thương mại; không tải các tệp này lên repository.</p></article>
-      <article class="card"><h3>FPS trong báo cáo có phải tốc độ cố định không?</h3><p>Không. FPS thay đổi theo trò chơi, cảnh đang chạy, phiên bản emulator, cấu hình máy và đường dựng hình. Các con số là kết quả của lần thử cụ thể, không phải cam kết hiệu năng trên mọi máy tính.</p></article>
-      <article class="card"><h3>Tôi có thể xem mã nguồn hoặc báo lỗi ở đâu?</h3><p>Mở repository AVOPS2 để xem mã nguồn và README. Nếu phát hiện lỗi có thể tái hiện, hãy tạo GitHub Issue và cung cấp tên game, phiên bản build, giai đoạn bị lỗi cùng log liên quan. Không đính kèm BIOS hoặc ISO game.</p></article>
-    </div>
-
     <div class="actions"><a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Mở repository AVOPS2 ↗</a><a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/issues">Báo lỗi trên GitHub</a></div>
   </div></section>
 </main>

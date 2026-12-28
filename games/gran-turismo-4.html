@@ -1,129 +1,82 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gran Turismo 4 — Compatibility Report | AVOPS2</title>
-<meta name="description" content="AVOPS2 Gran Turismo 4 test report: reaches the car-selection menu, but hangs after START when entering a race. Latest EE, IOP, SIF and DMA dump is under investigation.">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gran Turismo 4 — Copyright Screen Hang Investigation — AVOPS2 Compatibility Report</title>
+<meta name="description" content="Gran Turismo 4 reaches its copyright screen, then hangs because AVOPS2 does not yet emulate the IOP USB OHCI controller required by USBD.IRX. A minimal OHCI implementation is proposed but not yet tested.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://khanhthin90-pixel.github.io/AVOPS2/games/gran-turismo-4.html">
-<link rel="icon" type="image/svg+xml" href="../assets/avops2-logo.svg">
 <style>
-:root{color-scheme:dark;--bg:#09111e;--panel:#111e30;--panel2:#16263a;--text:#edf4fc;--muted:#a9b9cc;--line:#2a4059;--accent:#79e2c0;--blue:#8dbbff;--warn:#ffd18a;--red:#ffbd91}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#193651 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{width:min(980px,calc(100% - 32px));margin:auto}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-header{border-bottom:1px solid var(--line);padding:16px 0;color:var(--muted);font-size:.94rem}
-.hero{padding:42px 0 24px}.eyebrow{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:800}
-h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.12;letter-spacing:-.035em;margin:10px 0 18px}
-h2{font-size:1.3rem;line-height:1.25;margin:0 0 14px;color:var(--accent)}h3{font-size:1rem;margin:0 0 8px;color:var(--blue)}
-p,li{color:#c5d2e1}p{margin:8px 0}ul,ol{padding-left:22px;margin:8px 0}li{margin:6px 0}
-.status{display:inline-flex;align-items:center;gap:8px;border:1px solid #80542f;background:#38291d;color:#ffd0a5;border-radius:999px;padding:5px 12px;font-size:.82rem;font-weight:850;letter-spacing:.04em}
-.status:before{content:"";width:7px;height:7px;border-radius:50%;background:#ffb16d}
-.lead{font-size:1.04rem;color:#d5e0ed;margin:16px 0 0}
-.panel{background:linear-gradient(145deg,var(--panel),#0f1a2a);border:1px solid var(--line);border-radius:15px;padding:20px;margin:16px 0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
-.metric{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:15px}
-.metric .k{font-size:.76rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.metric .v{font-size:1.15rem;font-weight:800;margin-top:4px;overflow-wrap:anywhere}
-section{margin:30px 0}.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:.76rem;font-weight:800;margin-right:6px}
-.confirmed{background:#143a32;color:#9ef0d2}.unknown{background:#49391d;color:#ffdc9c}.historical{background:#23334a;color:#b8d4ff}
-.callout{border-left:3px solid var(--warn);background:#2b261d;border-radius:0 10px 10px 0;padding:13px 16px;margin:14px 0;color:#e9d7b7}
-code{overflow-wrap:anywhere;background:#07101b;padding:2px 5px;border-radius:5px;color:#d1e5ff;font-size:.92em}
-table{width:100%;border-collapse:collapse;margin:10px 0}th,td{text-align:left;vertical-align:top;padding:10px 9px;border-bottom:1px solid var(--line)}th{color:var(--blue);font-size:.84rem}td{color:#c5d2e1}
-.small{font-size:.9rem;color:var(--muted)}.back{display:inline-block;margin:18px 0 30px;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
-footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--muted);font-size:.88rem}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:16px}table{font-size:.9rem}th,td{padding:8px 5px}}
-
-/* AVOPS2 report-page visual refresh */
-:root{--bg:#080b13;--panel:#101725;--text:#f4f7ff;--muted:#9baac0;--line:#26344a;--accent:#78e6d0;--blue:#8daeff;--warn:#ffd18b}
-body{background:radial-gradient(850px 460px at 90% -8%,#203d69 0%,transparent 62%),radial-gradient(650px 380px at -12% 24%,#123b43 0%,transparent 60%),var(--bg);letter-spacing:.005em}
-header{background:rgba(8,11,19,.88);backdrop-filter:blur(14px);border-color:#29364b}
-.wrap{width:min(980px,calc(100% - 40px))}
-.hero{padding:66px 0 34px}
-.eyebrow{letter-spacing:.18em}
-h1{font-size:clamp(2.25rem,6vw,4.15rem);letter-spacing:-.06em;line-height:1.05}
-h2{font-size:1.45rem;letter-spacing:-.025em;color:#83e8d5;margin-top:34px}
-.summary,.panel{background:linear-gradient(145deg,#141e2e,#0e1522);border:1px solid #2b3a50;border-radius:17px;padding:22px;box-shadow:0 14px 42px #0002}
-.status{border-radius:8px;letter-spacing:.04em}
-a{color:#86e9d5}a:hover{color:#c1fff1}
-code{background:#08101b;color:#cfe4ff}
-.back{border:1px solid #344761;border-radius:9px;padding:8px 12px}
-li{margin:9px 0}
-@media(max-width:600px){.wrap{width:calc(100% - 28px)}.hero{padding:48px 0 24px}.summary,.panel{padding:17px}}
-
-</style>
-</head>
-<body>
-<header><div class="wrap"><a href="../" aria-label="AVOPS2 home"><img src="../assets/avops2-logo.svg" alt="" width="28" height="28" style="vertical-align:middle;margin-right:8px;border-radius:6px"> AVOPS2 HOME</a> <span aria-hidden="true">/</span> Compatibility report <span aria-hidden="true">/</span> Gran Turismo 4</div></header>
-<main class="wrap">
-<div class="hero">
-<div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div>
-<h1>Gran Turismo 4</h1>
-<span class="status" style="border-color:#74643a;background:#342e1c;color:#e5cf8b">MENU</span>
-<p class="lead">GT4 now reaches its car-selection menu, but the menu graphics are visibly corrupted: horizontal stripes appear across the image and edges/text show jagged aliasing. After selecting a car and pressing START to enter the race/world, the emulator hangs. Gameplay has not yet been reached.</p>
-<div class="grid">
-<div class="metric"><div class="k">Compatibility</div><div class="v">MENU</div></div>
-<div class="metric"><div class="k">Latest captured frame</div><div class="v"><code>2263</code></div></div>
-<div class="metric"><div class="k">CD position</div><div class="v"><code>18685</code></div></div>
-<div class="metric"><div class="k">Host graphics</div><div class="v">Intel UHD · Vulkan async</div></div>
-</div>
-</div>
-<section>
-<h2>Current result</h2>
-<div class="panel">
-<p><span class="tag confirmed">CONFIRMED</span> The game boots, completes its startup sequence and reaches the car-selection menu.</p>
-<p><span class="tag unknown">GRAPHICS DEFECTS OBSERVED</span> The car-selection menu is not rendered cleanly: visible horizontal stripe/banding artifacts cross the menu image, and object/text edges appear jagged due to aliasing. The menu is displayed, but has noticeable visual corruption.</p>
-<p><span class="tag unknown">BLOCKED</span> Pressing START after car selection causes a hang while transitioning into the race/world. No successful track or driving gameplay has been confirmed.</p>
-<p><span class="tag unknown">NOT CONFIRMED</span> The exact cause is unknown. The current dump provides leads around EE/IOP execution and DMA/SIF synchronization; it does not establish a single faulty subsystem.</p>
-</div>
-</section>
-<section>
-<h2>Menu graphics problems</h2>
-<div class="panel">
-<p><strong>Horizontal striping / banding:</strong> visible stripe-like bands run across the menu image, making portions of the displayed scene look uneven or broken.</p>
-<p><strong>Jagged edges / aliasing:</strong> diagonal and curved edges, including fine details and text, appear stair-stepped rather than smooth.</p>
-<p>These defects were observed during the user test on Intel UHD Graphics with Vulkan zero-copy async. Their exact cause has not been isolated. GS rasterization, framebuffer handling and texture sampling are investigation areas, not confirmed causes. Keep these graphics defects separate from the START-transition hang until each is independently diagnosed.</p>
-</div>
-<section>
-<h2>Latest hang snapshot</h2>
-<div class="panel">
-<table><thead><tr><th>Observation</th><th>Captured value</th><th>Interpretation</th></tr></thead><tbody>
-<tr><td>Frame / CD</td><td><code>2263</code> / <code>18685</code></td><td>Snapshot taken after the game hangs on the transition from car selection.</td></tr>
-<tr><td>EE PC</td><td><code>00081FC0</code> ×231789</td><td>Dominant sampled EE address; disassembly is needed to identify the wait condition.</td></tr>
-<tr><td>IOP PC</td><td><code>0000BE9C</code> ×284362</td><td>Dominant sampled IOP address; disassembly and call-path tracing are needed.</td></tr>
-<tr><td>EE DMA channel 5</td><td><code>CHCR=10000184</code>, <code>MADR=0086FA80</code>, <code>QWC=0</code></td><td>Worth checking transfer completion and STR/interrupt handling.</td></tr>
-<tr><td>IOP DMA channel 10</td><td><code>CHCR=41000300</code>, <code>BCR=00000020</code></td><td>Worth comparing against EE-side SIF DMA state.</td></tr>
-<tr><td>SIF</td><td><code>mscom=00000000</code>, <code>smcom=0001E640</code>, <code>ctrl=00002160</code></td><td>Handshake and outstanding transfer state need tracing.</td></tr>
-<tr><td>CDVD</td><td><code>cd=18685</code>, <code>cdbusy=0</code></td><td>CDVD was not marked busy in this snapshot; this does not rule out an earlier read or callback issue.</td></tr>
-<tr><td>IPU</td><td><code>cmd=0</code>, <code>ctrl=00000000</code></td><td>No active IPU command is shown in this snapshot.</td></tr>
-<tr><td>GS / VU activity</td><td><code>prims=173919</code>, <code>uploads=224</code>, <code>gif=9556</code>; <code>vu0=460309</code>, <code>vu1=167810</code>, <code>xgkick=221819</code></td><td>Substantial graphics/vector activity was recorded; this alone does not prove the renderer is correct or identify the hang cause.</td></tr>
-</tbody></table>
-<p>The EE and IOP PC counts are sampling statistics, not proof that either processor is permanently executing one instruction. The DMA/SIF values are diagnostic clues and must be traced against the implementation before changing behavior.</p>
-</div>
-</section>
-<section>
-<h2>What is known about the previous boot fix</h2>
-<div class="panel">
-<p>The earlier version did not reach the game menu. The latest real-machine test gets as far as car selection, which is a clear improvement in the observed boot path. The earlier CPU interrupt-delay change may have contributed, but this test alone does not isolate which change enabled the progress.</p>
-<p>The emulator log shows the game executable <code>SCUS_973.28</code>, IOP module loading, and controller activity. The later hang occurs after the car-selection menu, not at the earlier startup stage.</p>
-</div>
-</section>
-<section>
-<h2>Next investigation</h2>
-<div class="panel">
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121e30;--text:#edf3fb;--muted:#a9b8ca;--line:#293b52;--accent:#70e1bd;--blue:#8abaff;--warn:#ffd58a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#18324a 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(900px,calc(100% - 36px));margin:auto}header{padding:20px 0;border-bottom:1px solid var(--line)}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.hero{padding:54px 0 28px}.eyebrow{color:var(--accent);font-weight:750;letter-spacing:.13em;text-transform:uppercase;font-size:.8rem}
+h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.08;letter-spacing:-.04em;margin:12px 0}h2{font-size:1.35rem;margin:30px 0 10px;color:var(--accent)}
+p,li{color:#c3d0df}.summary,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+.status{display:inline-block;border:1px solid #80532f;background:#382718;color:#ffc18b;border-radius:999px;padding:4px 10px;font-size:.82rem;font-weight:800}
+code{overflow-wrap:anywhere;background:#08101b;padding:2px 5px;border-radius:4px;color:#cfe4ff}
+.back{display:inline-block;margin:12px 0 28px;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+footer{border-top:1px solid var(--line);margin-top:42px;padding:24px 0;color:var(--muted);font-size:.9rem}
+.callout{border-left:3px solid var(--warn);padding:12px 15px;background:#2c261b;border-radius:0 10px 10px 0}
+</style></head><body>
+<header><div class="wrap"><a href="../" aria-label="Home">⌂ HOME</a> / Gran Turismo 4 game compatibility report</div></header>
+<main class="wrap"><div class="hero"><div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div><h1>Gran Turismo 4 — Root Cause Identified: Missing IOP USB OHCI</h1><span class="status">BOOT</span>
+<div class="summary"><strong>Current result:</strong> Gran Turismo 4 displays the copyright/legal notice (©2005 Sony Computer Entertainment Inc.), then transitions to a black screen. The game has not reached its main menu or gameplay. <strong>Root cause identified in code/dump analysis:</strong> the IOP USB OHCI controller is not emulated, causing <code>USBD.IRX</code> initialization to fail and a leftover IOP thread to spin. The proposed OHCI fix has not yet been implemented or tested; the compatibility status therefore remains BOOT.</div></div>
+<section><h2>Observed boot progress</h2><div class="panel"><ul>
+<li>Disc executable identified as <code>cdrom0:\SCUS_973.28;1</code>.</li>
+<li>IOP <code>loadelf</code> reports that <code>SCUS_973.28;1</code> loaded successfully, with start address <code>0x01000008</code>.</li>
+<li>IOP reboot/update and multiple module loads are observed, including <code>SIO2MAN</code>, <code>MTAPMAN</code>, <code>MCMAN</code>, <code>MCSERV</code>, <code>PADMAN</code>, <code>LIBSD</code> and USB-related modules.</li>
+<li>The game renders its copyright/legal notice. After that screen, output becomes black and no main menu/gameplay is observed.</li>
+</ul></div></section>
+<section><h2>EE execution stops progressing</h2><div class="panel"><p>Two captured hang reports show the EE at the same program counter and the CD position unchanged:</p><ul>
+<li><code>khung=836</code>: <code>EE=00081FC0</code>, <code>cd=1651</code>.</li>
+<li><code>khung=1320</code>: <code>EE=00081FC0</code>, <code>cd=1651</code>.</li>
+</ul><p>This repeated state is consistent with the EE becoming stuck or waiting for an event/condition that is not being satisfied. The instruction sequence around <code>0x00081FC0</code> has not yet been fully disassembled in this investigation, so the exact wait condition is not confirmed.</p></div></section>
+<section><h2>Root cause identified: missing IOP USB OHCI emulation</h2><div class="panel">
+<p>Follow-up code and dump analysis identified a concrete cause for the observed boot stall: AVOPS2 does not currently emulate the IOP's USB Open Host Controller Interface (OHCI) registers. The USB driver loaded by Gran Turismo 4, <code>USBD.IRX</code>, attempts to initialize the controller, but the relevant register range is currently handled by the generic <code>iopio</code> mapping in <code>bus.cpp</code> rather than by an OHCI device model.</p>
 <ol>
-<li>Disassemble EE address <code>0x81FC0</code> and IOP address <code>0xBE9C</code>; identify their functions, callers and wait conditions.</li>
-<li>Trace EE DMA channel 5 and IOP DMA channel 10 together. Verify transfer direction, QWC/BCR progression, STR clearing, completion interrupts and SIF handshake.</li>
-<li>Inspect pending SIF RPCs, callbacks, semaphores and thread wake-ups after START is pressed.</li>
-<li>Check whether CDVD requests or IOP file reads are pending even though <code>cdbusy=0</code> in the captured snapshot.</li>
-<li>Investigate the menu stripe/banding artifacts and jagged aliasing as a separate GS graphics-quality issue. Capture a reference screenshot and compare framebuffer output, blending, sampling and rasterization behavior before changing renderer code.</li>
-<li>Keep IPU and Vulkan investigations separate from the START-transition hang unless new evidence links them.</li>
-<li>Add focused regression tests for the confirmed failing DMA/SIF sequence. Do not force DMA completion, fabricate interrupts or skip waits merely to make the game advance.</li>
+<li><code>USBD.IRX</code> requests a host-controller reset by writing <code>1</code> to <code>HcCommandStatus</code> at <code>0x1F801608</code>, then polls for the reset bit to clear.</li>
+<li>Because the address is handled as generic IOP I/O memory, the written value is read back instead of behaving like a hardware reset. The reset bit therefore never clears, and the driver's retry loop eventually reports initialization failure.</li>
+<li>The driver's cleanup path calls <code>DeleteThread</code> for threads it started, without first stopping the running threads. The analysis indicates that a thread can remain active after the driver reports that it is not resident.</li>
+<li>After the driver's imports are unlinked, calls through those imports no longer reach the USB module's original functions. The surviving thread then repeatedly reaches a <code>WaitEventFlag</code> path that cannot complete, leaving it spinning on the IOP.</li>
+<li>The IOP's lower-priority work, including communication needed by the EE, is starved. The EE consequently remains waiting and the game output stays black.</li>
 </ol>
-<div class="callout"><strong>Current conclusion:</strong> Gran Turismo 4 is classified as <strong>MENU</strong>. It reaches car selection but hangs after START while entering the race/world. The root cause of the transition hang remains unconfirmed, gameplay has not been demonstrated, and the car-selection menu still has visible horizontal stripes and jagged aliasing.</div>
-</div>
-</section>
-<a class="back" href="../">⌂ Back to AVOPS2 compatibility list</a>
-</main>
-<footer><div class="wrap">Independent experimental PlayStation 2 emulator project. Results are specific to the tested build, disc image and host system; they do not imply full compatibility.</div></footer>
-</body>
-</html>
+<p><strong>Dump evidence:</strong></p><ul>
+<li>The driver register pointer at <code>0x8F710</code> is zero, consistent with initialization stopping before that pointer is assigned.</li>
+<li>All eight <code>USBD</code> import tables examined remain unlinked; the compared <code>ds2u</code> and <code>dbc</code> modules appear normal.</li>
+<li>The USB handler accesses IOP RAM address zero rather than emulated USB hardware registers.</li>
+<li>The trace stops progressing at frame <code>345</code> while the USBD thread is running; subsequent SIF activity is reported as <code>sif0=0</code> and <code>sif1=0</code>.</li>
+</ul>
+<p>This diagnosis is strongly supported by the register mapping and dump evidence. It is an analysis result, not yet a runtime-verified fix: no OHCI implementation has been applied and no post-fix GT4 boot test has been performed.</p>
+</div></section>
+<section><h2>Proposed minimal OHCI implementation — not yet applied</h2><div class="panel">
+<p>The proposed first step is a minimal IOP OHCI register model with no USB devices connected, sufficient to let the driver initialize and detect empty root-hub ports:</p>
+<ul>
+<li><code>HcCommandStatus</code>: make the host-controller reset bit self-clear.</li>
+<li><code>HcRevision</code>: return <code>0x10</code>.</li>
+<li><code>HcInterruptStatus</code>: implement write-one-to-clear behavior.</li>
+<li><code>HcInterruptEnable</code> and <code>HcInterruptDisable</code>: maintain a shared interrupt mask with the appropriate enable/disable semantics.</li>
+<li>Root hub: expose two ports, both reporting no connected device.</li>
+</ul>
+<p class="callout"><strong>Important:</strong> This is a proposed minimal compatibility stub, not a complete USB/OHCI implementation. The expected result is that <code>USBD.IRX</code> can get past controller initialization; it does not guarantee that GT4 will reach its menu or that no later USB functionality will be required.</p>
+</div></section>
+<section><h2>GS and VU activity during the captured interval</h2><div class="panel"><p>The diagnostic snapshot reports:</p><ul>
+<li><code>prims=0</code> and <code>uploads=0</code>.</li>
+<li><code>gif=4</code> over the reported four-frame interval.</li>
+<li><code>vu0=0</code>, <code>vu1=0</code> and <code>xgkick=0</code> in the since-start counters.</li>
+</ul><p>These counters show no recorded new GS primitive/upload or VU/XGKICK activity in the sampled interval. They do not, by themselves, explain why the game stopped or prove that the GS/VU subsystem caused the hang.</p></div></section>
+<section><h2>DMA and interrupt state — investigation targets</h2><div class="panel"><ul>
+<li>EE DMA channel 5: <code>CHCR=0x00000184</code>, <code>MADR=0x00886780</code>, <code>QWC=0</code>.</li>
+<li>IOP DMA channel 10: <code>CHCR=0x41000300</code>, <code>BCR=0x00000020</code>.</li>
+<li>IOP DMA channel 9: <code>CHCR=0x00000701</code>, <code>BCR=0x00000020</code>, <code>TADR=0x0001C4DC</code>.</li>
+<li>Captured EE interrupt state: <code>INTC STAT=0x0008</code>, <code>MASK=0x1827</code>.</li>
+</ul><p>These are useful snapshots for tracing DMA completion, interrupt delivery and EE/IOP synchronization. A waiting DMA channel is an observed symptom, not proof that the channel itself is the root cause. Register-write history and event/interrupt traces are still needed.</p></div></section>
+<section><h2>External compatibility references</h2><div class="panel"><p>External PCSX2 compatibility notes have documented a Gran Turismo 4 hang after the copyright screen, with a historical dual-layer disc handling issue reported as one cause in that emulator. Separate technical discussion also mentions an EE wait location around <code>0x81FC0</code> in connection with GT4. These are investigation leads only: they do not establish that AVOPS2 has the same bug or that dual-layer handling is the cause of this test failure.</p><p>References: <a href="https://wiki.pcsx2.net/Gran_Turismo_4">PCSX2 Wiki — Gran Turismo 4</a>; <a href="https://github.com/PCSX2/pcsx2">PCSX2 source project</a>.</p></div></section>
+<section><h2>Next steps</h2><div class="panel"><ol>
+<li>Implement the minimal OHCI register behavior described above in the IOP bus/device mapping.</li>
+<li>Add focused tests for host-controller reset self-clear, revision reads, interrupt status clearing, interrupt masks and the two empty root-hub ports.</li>
+<li>Retest <code>USBD.IRX</code> initialization and verify that no orphaned IOP thread continues spinning after driver cleanup.</li>
+<li>Retest Gran Turismo 4 from boot and capture fresh EE, IOP, SIF, interrupt and DMA traces.</li>
+<li>Investigate any subsequent blocker separately; do not claim successful game compatibility until the main menu or gameplay is actually reached.</li>
+</ol><p class="callout"><strong>Current investigation status:</strong> A likely root cause has been identified: missing IOP USB OHCI emulation. No code fix has been applied or runtime-tested yet. Gran Turismo 4 therefore remains classified as BOOT.</p></div></section>
+<a class="back" href="../" aria-label="Return to AVOPS2 home">⌂ HOME — Back to AVOPS2</a>
+</main><footer><div class="wrap">Independent experimental PlayStation 2 emulator project. Test results are build-specific and do not imply full compatibility.</div></footer>
+</body></html>

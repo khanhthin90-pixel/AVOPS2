@@ -2,6 +2,27 @@
 
 Các mục cũ giữ nguyên như ghi chép lúc làm.
 
+## OSD hiệu năng (2026-12-28)
+
+- Giao diện (menu, các trang, hộp thoại, OSD, lỗi mở đĩa) chuyển sang tiếng Anh. Nhật ký lõi trong Debug Console giữ nguyên.
+- Góc trên trái màn hình game: FPS và tốc độ (đổi màu), thời gian mỗi khung, tỉ lệ VU / GS / phần còn lại, Vulkan hay CPU và % chờ GPU, CPU và RAM của chương trình, đồ thị 150 khung gần nhất.
+- Bật/tắt bằng F1 hoặc menu Hiển thị; nhớ trong `avops2.ini`. Chữ báo đổi số luồng GS (F6) chuyển xuống góc dưới trái.
+- Chưa kiểm tra trên Windows.
+
+## Vulkan GS: bớt chờ GPU, SIMD32 trên Intel (2026-12-28)
+
+- Cuối khung ở chế độ interlace, `render()` chờ GPU cho vùng cao bằng cả màn hình (448 dòng) dù chỉ đọc 224 dòng của buffer. Vùng thừa lấn sang buffer sau và Z buffer đang được vẽ, nên khung nào cũng phải chờ. Nay chỉ chờ đúng số dòng được đọc (cả đường CPU nhiều luồng).
+- GPU Intel dùng SIMD32 mặc định (nhanh hơn 24–36% ở tải vẽ nặng theo `do_vulkan.txt` trên i3-N305). `AVOPS2_VK_SIMD=0` để driver tự chọn.
+- `do_vulkan.bat` kiểm tra thêm hình vẽ của GPU so với CPU.
+- Chưa kiểm tra: game thật, và tính đúng của hình ở SIMD32 trên GPU Intel.
+
+## Hình đứng yên vẫn rung (menu BIOS, 2026-12-27)
+
+- Triệu chứng: menu BIOS bị rung.
+- Nguyên nhân tái hiện được (`Gs::render`): chuyển động được đo bằng cách so field mới với hình đang hiển thị, gồm cả dòng nội suy. Mép sắc nét bị coi là chuyển động mãi, nên hình đứng yên vẫn đổi ở mỗi khung.
+- Sửa: giữ riêng dòng thật của từng field; chỉ coi là chuyển động khi khác cả field đó lần trước lẫn hình đang hiển thị. Dòng ghép lấy từ field thật.
+- Chưa kiểm tra: menu BIOS thật trên Windows.
+
 ## Hình rung do ghép field sai (Gran Turismo 4, 2026-12-27)
 
 - Triệu chứng: sau bản sửa sọc ngang, hình rung lên xuống.

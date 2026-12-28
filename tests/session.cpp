@@ -32,6 +32,9 @@ int main() {
         std::vector<ps2::u32> px; int w = 0, h = 0;
         CHECK(s.take_frame(px, w, h));
         CHECK(px.size() == (size_t)w * h && w > 0);
+        std::vector<float> ms;
+        s.take_frame_times(ms);
+        CHECK(!ms.empty() && ms.size() <= 600 && ms.back() > 0);
         s.set_paused(true);
         const auto at = s.status().frames;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));

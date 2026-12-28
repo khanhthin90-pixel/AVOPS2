@@ -59,6 +59,7 @@ public:
     bool take_frame(std::vector<ps2::u32>& out, int& w, int& h);   // false: nothing new
     bool take_log(std::string& out);                               // false: unchanged
     void take_audio(std::vector<ps2::s16>& out);                   // 48 kHz stereo, appends
+    void take_frame_times(std::vector<float>& out);                // host ms inside run_frame, one per frame, appends
     bool take_capture(Capture& out);
 
 private:
@@ -79,6 +80,7 @@ private:
     double vk_wait{}; ps2::u64 vk_cpu{};   // totals at the last status update
     std::string gs_note, tty_seen; bool vk_failed{};   // which GS was chosen, shown above the console output
     std::vector<ps2::s16> audio;
+    std::vector<float> times;
     Capture cap; bool cap_ready{};
     std::thread thread;   // keep last
 };

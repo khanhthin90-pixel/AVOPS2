@@ -1537,8 +1537,11 @@ void Gs::render(std::vector<u32>& out, int& w, int& h) {
     // Wait only if the picture being shown is still being drawn (double buffering avoids it)
     if ((raster && raster->busy) || (vk && vk->pending())) {
         const u32 ph = is16(psm) ? 6 : 5;
+        // Interlaced output reads one field's lines, half the screen height. Counting all of h reaches past the
+        // buffer into the one being drawn (and its Z buffer), and every frame then waits for the GPU.
+        const u32 lines = (smode2 & 3) == 3 ? std::max(h / 2, 1) : h;
         GsPages shown;
-        for (u32 r = y0 >> ph; r <= (y0 + h - 1) >> ph; r++) for (u32 c = x0 >> 6; c <= (x0 + w - 1) >> 6; c++) shown.add(fbp + r * width + c);
+        for (u32 r = y0 >> ph; r <= (y0 + lines - 1) >> ph; r++) for (u32 c = x0 >> 6; c <= (x0 + w - 1) >> 6; c++) shown.add(fbp + r * width + c);
         if (raster && raster->busy && shown.hits(raster->written)) raster->sync();
         if (vk) {
             vk_waited("xuat hinh", [&] { vk->acquire(vram.data(), shown, false); });
@@ -1575,27 +1578,44 @@ void Gs::render(std::vector<u32>& out, int& w, int& h) {
     // The other field's lines are woven in only if they hold the picture just before this one. A field that
     // repeats (a game missing a vertical blank) would otherwise leave lines of a much older screen in place:
     // the motion test below only looks at this field's lines, so a slow fade never counted as motion.
-    if (drawn || (int)fbp != shown_fbp || w != shown_w || h != shown_h || shown_field < 0) {   // a new picture
+    const bool fresh = drawn || (int)fbp != shown_fbp || w != shown_w || h != shown_h || shown_field < 0;   // a new picture
+    if (fresh) {
         weave = shown_field == 1 - f && w == shown_w && h == shown_h;
         shown_field = f; shown_fbp = (int)fbp; shown_w = w; shown_h = h;
     }
+    // A pixel moves only if it differs both from what this field really held last time and from what was shown
+    // there. The shown line may be an interpolated one, which differs along every sharp edge: tested on its own,
+    // a still picture would count as motion for ever and shake.
+    std::vector<u32>& seen = field_lines[f];
+    const bool known = seen.size() == (size_t)w * half;
+    if (!known) seen.assign((size_t)w * half, 0);
     std::vector<u8> moving((size_t)w * half);
     std::vector<u32> old(w);
+    bool changed = !known;
+    auto differs = [](u32 a, u32 b) {
+        return std::abs((int)((a >> 16) & 255) - (int)((b >> 16) & 255)) + std::abs((int)((a >> 8) & 255) - (int)((b >> 8) & 255)) +
+               std::abs((int)(a & 255) - (int)(b & 255)) > 24;
+    };
     for (int y = 0; y < half; y++) {
         std::copy_n(&out[(2 * y + f) * w], w, old.begin());
         line(y, 2 * y + f);
         for (int x = 0; x < w; x++) {
-            const u32 a = old[x], b = out[(2 * y + f) * w + x];
-            moving[y * w + x] = std::abs((int)((a >> 16) & 255) - (int)((b >> 16) & 255)) + std::abs((int)((a >> 8) & 255) - (int)((b >> 8) & 255)) +
-                                    std::abs((int)(a & 255) - (int)(b & 255)) > 24;
+            const u32 b = out[(2 * y + f) * w + x], last = seen[y * w + x];
+            seen[y * w + x] = b;
+            changed |= last != b;
+            moving[y * w + x] = differs(old[x], b) && (!known || differs(last, b));
         }
     }
+    if (!fresh && !changed) return;   // the same picture on the next vsync: leave it exactly as shown
+    const std::vector<u32>& other = field_lines[1 - f];
+    const bool have_other = weave && other.size() == (size_t)w * half;
     for (int m = 1 - f; m < half * 2; m += 2) {
         const int up = m > 0 ? m - 1 : m + 1, down = m + 1 < half * 2 ? m + 1 : m - 1;
         for (int x = 0; x < w; x++) {
             const u32 a = out[up * w + x], b = out[down * w + x];
             const int above = m / 2, below = std::min(half - 1, above + 1), prior = std::max(0, above - 1);
-            if (!weave || moving[above * w + x] || moving[below * w + x] || moving[prior * w + x]) out[m * w + x] = ((a & 0xFEFEFE) >> 1) + ((b & 0xFEFEFE) >> 1);
+            if (!have_other || moving[above * w + x] || moving[below * w + x] || moving[prior * w + x]) out[m * w + x] = ((a & 0xFEFEFE) >> 1) + ((b & 0xFEFEFE) >> 1);
+            else out[m * w + x] = other[above * w + x];
         }
     }
 }

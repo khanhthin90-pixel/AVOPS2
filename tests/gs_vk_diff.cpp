@@ -83,6 +83,21 @@ static std::vector<Cmd> make_transfer() {
     return c;
 }
 
+// Showing one buffer must not wait for drawing into the next one. Interlaced output reads only half as many
+// buffer lines as the screen has: counting all of them reached into the back buffer and stalled every frame.
+static int no_needless_wait(System& s) {
+    s.gs.reset();
+    s.gs.write(0x4C, 70ull | 10ull << 16); s.gs.write(0x40, (639ull << 16) | (223ull << 48)); s.gs.write(0x47, 0);   // back buffer
+    s.gs.write(0x00, 6); s.gs.write(0x01, 0x80FFFFFF); s.gs.write(0x05, 0); s.gs.write(0x05, (640ull * 16) | (224ull * 16) << 16);
+    s.gs.pmode = 1; s.gs.smode2 = 3; s.gs.dispfb1 = 10ull << 9; s.gs.display1 = (639ull << 32) | (447ull << 44);   // shows the front one
+    std::vector<u32> out(1024 * 1024); int w = 0, h = 0;
+    s.gs.render(out, w, h);
+    const bool in_flight = s.gs.vk->pending();
+    if (!in_flight) std::printf("showing the front buffer waited for the back buffer\n");
+    s.gs.sync();
+    return !in_flight;
+}
+
 static int stress(int steps) {
     auto a = std::make_unique<System>(), b = std::make_unique<System>();
     std::string msg;
@@ -97,6 +112,8 @@ static int stress(int steps) {
     };
     if (!use(*a, "0") || !use(*b, "1")) { std::printf("gs_vk_diff async: skipped, %s\n", msg.c_str()); return 77; }
     std::printf("device: %s\n", msg.c_str());
+    if (no_needless_wait(*b)) return 1;
+    b->gs.reset();
     for (auto& w : a->gs.vram) w = rnd();
     b->gs.vram = a->gs.vram;
     std::vector<u32> pa(1024 * 1024), pb(1024 * 1024);   // render() writes into what it is given
