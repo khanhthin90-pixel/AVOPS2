@@ -16,8 +16,26 @@ p,li{color:#c3d0df}.summary,.panel{background:var(--panel);border:1px solid var(
 code{overflow-wrap:anywhere;background:#08101b;padding:2px 5px;border-radius:4px;color:#cfe4ff}
 .back{display:inline-block;margin:12px 0 28px;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
 footer{border-top:1px solid var(--line);margin-top:42px;padding:24px 0;color:var(--muted);font-size:.9rem}
+
+/* AVOPS2 report-page visual refresh */
+:root{--bg:#080b13;--panel:#101725;--text:#f4f7ff;--muted:#9baac0;--line:#26344a;--accent:#78e6d0;--blue:#8daeff;--warn:#ffd18b}
+body{background:radial-gradient(850px 460px at 90% -8%,#203d69 0%,transparent 62%),radial-gradient(650px 380px at -12% 24%,#123b43 0%,transparent 60%),var(--bg);letter-spacing:.005em}
+header{background:rgba(8,11,19,.88);backdrop-filter:blur(14px);border-color:#29364b}
+.wrap{width:min(980px,calc(100% - 40px))}
+.hero{padding:66px 0 34px}
+.eyebrow{letter-spacing:.18em}
+h1{font-size:clamp(2.25rem,6vw,4.15rem);letter-spacing:-.06em;line-height:1.05}
+h2{font-size:1.45rem;letter-spacing:-.025em;color:#83e8d5;margin-top:34px}
+.summary,.panel{background:linear-gradient(145deg,#141e2e,#0e1522);border:1px solid #2b3a50;border-radius:17px;padding:22px;box-shadow:0 14px 42px #0002}
+.status{border-radius:8px;letter-spacing:.04em}
+a{color:#86e9d5}a:hover{color:#c1fff1}
+code{background:#08101b;color:#cfe4ff}
+.back{border:1px solid #344761;border-radius:9px;padding:8px 12px}
+li{margin:9px 0}
+@media(max-width:600px){.wrap{width:calc(100% - 28px)}.hero{padding:48px 0 24px}.summary,.panel{padding:17px}}
+
 </style></head><body>
-<header><div class="wrap"><a href="../" aria-label="Home">⌂ HOME</a> / Grand Theft Auto III game compatibility report</div></header>
+<header><div class="wrap"><a href="../" aria-label="AVOPS2 home">AVOPS2 HOME</a> / Grand Theft Auto III game compatibility report</div></header>
 <main class="wrap"><div class="hero"><div class="eyebrow">AVOPS2 v0.1 EXPERIMENT · TEST RECORD</div><h1>Grand Theft Auto III</h1><span class="status ingame">IN-GAME</span><div class="summary"><strong>Current result:</strong> Gameplay has been reached during development testing, but the game is not yet classified as fully playable.</div></div>
 <section><h2>Observed result</h2><div class="panel"><p>The game has reached Liberty City gameplay during development testing. Earlier observations reported roughly 1–1.8 FPS in a demanding gameplay scene. Performance varies by scene and build; this is not a guaranteed benchmark.</p></div></section>
 <section><h2>Known limitations</h2><div class="panel"><ul><li>Very low gameplay performance.</li><li>Graphics, timing and compatibility problems remain.</li><li>Reaching the game world does not establish that missions or a complete playthrough work.</li></ul></div></section>
