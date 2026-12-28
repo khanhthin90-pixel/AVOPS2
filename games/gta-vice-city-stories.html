@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grand Theft Auto: Vice City Stories — AVOPS2 Compatibility Report</title>
-<meta name="description" content="Grand Theft Auto: Vice City Stories reaches gameplay on AVOPS2 at approximately 10–12 FPS, including outdoors. No graphics glitches have been observed so far.">
+<meta name="description" content="Grand Theft Auto: Vice City Stories reaches gameplay at approximately 10–12 FPS. Severe audio distortion and slow playback are reported; overall emulation speed may be a contributing factor, but the cause is unconfirmed.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://khanhthin90-pixel.github.io/AVOPS2/games/gta-vice-city-stories.html">
 <style>
@@ -31,11 +31,11 @@ footer{border-top:1px solid var(--line);margin-top:42px;padding:24px 0;color:var
 <div class="eyebrow">AVOPS2 · USER-REPORTED TEST RECORD</div>
 <h1>Grand Theft Auto: Vice City Stories</h1>
 <span class="status">IN-GAME</span>
-<div class="summary"><strong>Current result:</strong> The game reaches gameplay and can be played. The reported frame rate is approximately 10–12 FPS, and it remains around the same level when going outdoors. No graphics glitches have been found so far. The low frame rate remains a major limitation.</div>
+<div class="summary"><strong>Current result:</strong> The game reaches gameplay and can be played. The reported frame rate is approximately 10–12 FPS, and it remains around the same level when going outdoors. No graphics glitches have been found so far. Audio is severely distorted and sounds slow/strained; the user suspects the emulator cannot keep up with real time. This may be related to low overall emulation speed, but an SPU2 or timing issue has not been ruled out.</div>
 <div class="grid">
 <div class="metric"><div class="k">Compatibility</div><div class="v">IN-GAME</div></div>
 <div class="metric"><div class="k">Reported FPS</div><div class="v">10–12 FPS</div></div>
-<div class="metric"><div class="k">Graphics</div><div class="v good">No glitches observed</div></div>
+<div class="metric"><div class="k">Audio</div><div class="v">Severely distorted</div></div>
 </div>
 </div>
 <section><h2>1. Boot and gameplay</h2><div class="panel">
@@ -47,21 +47,26 @@ footer{border-top:1px solid var(--line);margin-top:42px;padding:24px 0;color:var
 <p>The user has not found any graphics glitches during the current test. This is an observation from the tested gameplay only; it does not establish that every mission, location, effect or cutscene renders correctly.</p>
 </div></section>
 <section><h2>3. Audio and stability</h2><div class="panel">
-<p><span class="unknown"><strong>NOT YET REPORTED</strong></span> Audio behavior, crashes, hangs, save/load behavior and longer-session stability have not yet been reported.</p>
+<p><strong>MAJOR AUDIO ISSUE REPORTED:</strong> audio is described as an extended “REEEEE”/rattling sound and appears to play slowly or fall behind. The user suspects this happens because emulation is too slow to keep up with real time.</p>
+<p><strong>Possible interpretation:</strong> at approximately 10–12 FPS, the emulator may be running below real-time speed. If audio production and playback are not synchronized correctly with emulation time, the result can sound stretched, repeated, distorted or noisy. However, FPS alone does not prove the cause: SPU2 processing, audio buffering, sample-rate conversion and synchronization could also contribute.</p>
+<p>No logs, audio capture analysis or real-time speed measurement have been provided, so the root cause remains unconfirmed. Crashes, hangs and save/load behavior are also not yet assessed.</p>
 </div></section>
 <section><h2>4. Current assessment</h2><div class="panel">
 <ul>
 <li><strong>Gameplay:</strong> reached; playable in the current test session.</li>
 <li><strong>Performance:</strong> approximately 10–12 FPS, including outdoors.</li>
 <li><strong>Graphics:</strong> no glitches found so far.</li>
-<li><strong>Audio / stability:</strong> not yet assessed in the report.</li>
+<li><strong>Audio:</strong> severe slow/distorted “REEEEE” sound; cause not isolated.</li>
+<li><strong>Stability:</strong> crashes, hangs and save/load behavior not yet assessed.</li>
 <li><strong>Full-game completion:</strong> not verified.</li>
 </ul>
-<div class="callout"><strong>Compatibility status: IN-GAME, not PLAYABLE.</strong> Gameplay works, but 10–12 FPS is a substantial performance limitation. Graphics appear clean in the scenes checked so far; further testing is needed.</div>
+<div class="callout"><strong>Compatibility status: IN-GAME, not PLAYABLE.</strong> Gameplay is reached, but performance is only 10–12 FPS and audio is severely distorted/slow. Overall emulation speed may be involved, but the audio cause is not confirmed. No graphics glitches have been observed so far.</div>
 </div></section>
 <section><h2>5. Further testing</h2><div class="panel">
 <ul>
-<li>Check audio quality during gameplay, cutscenes and radio playback.</li>
+<li>Measure whether AVOPS2 is running at real-time speed (100%) rather than relying on FPS alone.</li>
+<li>Compare audio behavior with emulation speed: check whether sound distortion changes when the game runs faster or slower.</li>
+<li>Inspect SPU2 timing, audio buffer underruns/overruns and synchronization before attributing the issue to a specific subsystem.</li>
 <li>Test more locations, missions, vehicle types and weather/effects.</li>
 <li>Check for crashes, hangs and save/load problems during a longer session.</li>
 <li>Record the AVOPS2 build and host system details for reproducibility.</li>
