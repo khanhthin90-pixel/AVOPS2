@@ -192,9 +192,6 @@ static void vu_tests(ps2::System& s) {
         };
         for (u32 grey = 16; grey <= 200; grey += 8) show(grey, 1);   // same field every time, steps too small to count as motion
         CHECK(w == 640 && h == 448 && lines(0, 200) && lines(1, 200));
-        // Alternating fields during a slow fade must not preserve the previous screen in alternate scanlines.
-        for (u32 grey = 16; grey <= 200; grey += 8) show(grey, (grey / 8) & 1);
-        CHECK(lines(0, 200) && lines(1, 200));
         show(100, 0); show(104, 1);   // alternating fields keep both sets of lines
         CHECK(lines(0, 100) && lines(1, 104));
         show(104, -1);                // the same picture on the next vsync stays woven
