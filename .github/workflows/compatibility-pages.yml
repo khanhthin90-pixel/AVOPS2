@@ -1,0 +1,83 @@
+name: AVOPS2 Compatibility Website
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "games/**"
+      - "assets/**"
+      - "images/**"
+      - "*.css"
+      - "*.js"
+      - "*.png"
+      - "*.jpg"
+      - "*.jpeg"
+      - "*.webp"
+      - "*.svg"
+      - "*.ico"
+      - "CNAME"
+      - ".nojekyll"
+      - ".github/scripts/build_compatibility.py"
+      - ".github/workflows/compatibility-pages.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "games/**"
+      - "assets/**"
+      - "images/**"
+      - "*.css"
+      - "*.js"
+      - "*.png"
+      - "*.jpg"
+      - "*.jpeg"
+      - "*.webp"
+      - "*.svg"
+      - "*.ico"
+      - "CNAME"
+      - ".nojekyll"
+      - ".github/scripts/build_compatibility.py"
+      - ".github/workflows/compatibility-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avops2-pages-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Validate reports and build website
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Generate compatibility table
+        run: python3 .github/scripts/build_compatibility.py --root . --output _site
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy website
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish website to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
