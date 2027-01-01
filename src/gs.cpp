@@ -841,23 +841,28 @@ static void decode_block32(const u32* vram, const GsDraw& d, int stride, int x, 
     }
 }
 
+// Texels [ua, ub] x [va, vb] one at a time. K is a parameter of this function, not a
+// constant local to a generic lambda: MSVC cannot use the latter inside a nested lambda.
+template <int K> static void decode_plain(const GsDraw& d, int stride, int ua, int va, int ub, int vb, u32* to) {
+    for (int v = va; v <= vb; v++) {
+        const u32 row = tex_row<K>(d, v);
+        u32* const out = to + (size_t)v * stride;
+        for (int u = ua; u <= ub; u++) out[u] = texel<K>(d.tmem, d, row, u, v);
+    }
+}
+
 void Gs::decode_texture(const GsDraw& d, int stride, int x0, int y0, int x1, int y1, u32* to) const {
     auto go = [&](auto kind) {
         constexpr int K = decltype(kind)::value;
-        auto plain = [&](int ua, int va, int ub, int vb) {
-            for (int v = va; v <= vb; v++) {
-                const u32 row = tex_row<K>(d, v);
-                u32* const out = to + (size_t)v * stride;
-                for (int u = ua; u <= ub; u++) out[u] = texel<K>(d.tmem, d, row, u, v);
-            }
-        };
-        if (K == TEX_32 && ((d.tpsm & ~0x30u) == 0 || (d.tpsm & ~0x30u) == 1)) {
-            for (int by = y0 & ~7; by <= y1; by += 8)
-                for (int bx = x0 & ~7; bx <= x1; bx += 8) {
-                    if (bx >= x0 && by >= y0 && bx + 7 <= x1 && by + 7 <= y1) decode_block32(d.tmem, d, stride, bx, by, to);
-                    else plain(std::max(bx, x0), std::max(by, y0), std::min(bx + 7, x1), std::min(by + 7, y1));
-                }
-        } else plain(x0, y0, x1, y1);
+        if constexpr (K != PIX_FLAT) {   // an untextured draw has nothing to decode
+            if (K == TEX_32 && ((d.tpsm & ~0x30u) == 0 || (d.tpsm & ~0x30u) == 1)) {
+                for (int by = y0 & ~7; by <= y1; by += 8)
+                    for (int bx = x0 & ~7; bx <= x1; bx += 8) {
+                        if (bx >= x0 && by >= y0 && bx + 7 <= x1 && by + 7 <= y1) decode_block32(d.tmem, d, stride, bx, by, to);
+                        else decode_plain<decltype(kind)::value>(d, stride, std::max(bx, x0), std::max(by, y0), std::min(bx + 7, x1), std::min(by + 7, y1), to);
+                    }
+            } else decode_plain<decltype(kind)::value>(d, stride, x0, y0, x1, y1, to);
+        }
     };
     by_kind(d, go);
 }
