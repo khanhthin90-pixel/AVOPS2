@@ -25,7 +25,7 @@ def sha256_file(path: Path) -> str:
 
 def read_ppm(path: Path) -> tuple[int, int, bytes]:
     data = path.read_bytes()
-    match = re.match(rb"\\AP6 ([0-9]+) ([0-9]+) 255\\n", data)
+    match = re.match(rb"\AP6 ([0-9]+) ([0-9]+) 255\n", data)
     if not match:
         raise ValueError(f"{path.name}: invalid P6 PPM header")
     width, height = int(match.group(1)), int(match.group(2))
@@ -161,7 +161,7 @@ def main() -> int:
         report["comparison"] = "failed" if mismatches else "matched"
         report["mismatched_frames"] = mismatches
         (out / "visual-report.json").write_text(
-            json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(report, indent=2) + "\n", encoding="utf-8"
         )
         if mismatches:
             raise SystemExit(
@@ -181,11 +181,11 @@ def main() -> int:
             },
         }
         (out / "visual-baseline-candidate.json").write_text(
-            json.dumps(candidate, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(candidate, indent=2) + "\n", encoding="utf-8"
         )
         report["comparison"] = "capture-only; baseline not approved yet"
         (out / "visual-report.json").write_text(
-            json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(report, indent=2) + "\n", encoding="utf-8"
         )
         print(
             "No approved baseline exists yet. Screenshots and "
