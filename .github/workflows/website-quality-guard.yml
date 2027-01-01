@@ -1,0 +1,89 @@
+name: AVOPS2 Website Quality Guard
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "games/**"
+      - "assets/**"
+      - "images/**"
+      - "sitemap.xml"
+      - "robots.txt"
+      - "*.css"
+      - "*.js"
+      - "README.md"
+      - ".github/scripts/build_compatibility.py"
+      - ".github/scripts/website_quality_guard.py"
+      - ".github/workflows/website-quality-guard.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "games/**"
+      - "assets/**"
+      - "images/**"
+      - "sitemap.xml"
+      - "robots.txt"
+      - "*.css"
+      - "*.js"
+      - "README.md"
+      - ".github/scripts/build_compatibility.py"
+      - ".github/scripts/website_quality_guard.py"
+      - ".github/workflows/website-quality-guard.yml"
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avops2-website-quality-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-quality:
+    name: Build preview and validate local website quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build temporary GitHub Pages preview
+        run: python3 .github/scripts/build_compatibility.py --root . --output _site
+
+      - name: Check HTML, local links, anchors, assets and search metadata
+        run: python3 .github/scripts/website_quality_guard.py --site _site
+
+      - name: Check external links on trusted main/scheduled runs
+        id: lychee
+        if: github.event_name != 'pull_request'
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8
+        with:
+          args: >-
+            --verbose
+            --no-progress
+            --max-concurrency 8
+            --max-retries 2
+            --timeout 20
+            --accept-timeouts
+            --accept '200..=299, 401, 403, 429'
+            './_site/**/*.html'
+            './README.md'
+            './sitemap.xml'
+          fail: false
+          failIfEmpty: false
+          jobSummary: true
+
+      - name: Mark external link findings as warnings
+        if: github.event_name != 'pull_request' && steps.lychee.outputs.exit_code != '0'
+        run: echo "::warning::Lychee found one or more external-link issues. See the Lychee report in this workflow summary; transient timeouts and common anti-bot responses are handled separately."
+
+      - name: Report successful external link check
+        if: github.event_name != 'pull_request' && steps.lychee.outputs.exit_code == '0'
+        run: echo "Lychee external-link check completed without reported broken links."
