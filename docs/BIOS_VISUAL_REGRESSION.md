@@ -50,7 +50,7 @@ repository does not yet have an approved screenshot baseline. Download the
 the expected BIOS output, copy `visual-baseline-candidate.json` into:
 
 ```text
-tests/visual-baselines/ps2-0230a-20080220.json
+.github/visual-baselines/ps2-0230a-20080220.json
 ```
 
 Commit that JSON file after reviewing the images. Subsequent runs compare the
