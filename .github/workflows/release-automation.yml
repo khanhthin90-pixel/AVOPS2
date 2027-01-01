@@ -1,0 +1,247 @@
+name: AVOPS2 Release Automation
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing GitHub Release tag (use this to prepare a draft before publishing)"
+        required: true
+        type: string
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/scripts/release_automation.py"
+      - ".github/scripts/build_release_history.py"
+      - ".github/workflows/release-automation.yml"
+      - "releases/**"
+
+permissions:
+  contents: read
+
+jobs:
+  release-tools-test:
+    if: github.event_name == 'pull_request'
+    name: Test release validation tools
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Run release-tool self-tests
+        run: python3 .github/scripts/release_automation.py self-test
+
+  process-release:
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    name: Validate release, generate checksums and prepare website history
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out the main branch
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Validate release tag
+        id: release
+        env:
+          RELEASE_TAG: ${ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+-]*$ ]]; then
+            echo "::error::Invalid release tag '$RELEASE_TAG'. Use a tag beginning with v and a numeric version, for example v0.1 or v1.2.3."
+            exit 1
+          fi
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "Preparing AVOPS2 release $RELEASE_TAG"
+
+      - name: Read GitHub Release metadata
+        env:
+          GH_TOKEN: ${ github.token }}
+          RELEASE_TAG: ${ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$RUNNER_TEMP/release.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          release = json.loads(Path(os.environ["RUNNER_TEMP"] + "/release.json").read_text(encoding="utf-8"))
+          print("Release:", release.get("name") or release.get("tag_name"))
+          print("Draft:", release.get("draft"))
+          print("Immutable:", release.get("immutable", False))
+          PY
+
+      - name: Generate release notes from commits
+        env:
+          GH_TOKEN: ${ github.token }}
+          RELEASE_TAG: ${ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="$RELEASE_TAG" \
+            --jq .body > "$RUNNER_TEMP/generated-notes.md"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          release = json.loads(Path(os.environ["RUNNER_TEMP"] + "/release.json").read_text(encoding="utf-8"))
+          Path(os.environ["RUNNER_TEMP"] + "/existing-notes.md").write_text(
+              release.get("body") or "", encoding="utf-8"
+          )
+          PY
+          python3 .github/scripts/release_automation.py compose-notes \
+            --existing-body-file "$RUNNER_TEMP/existing-notes.md" \
+            --generated-notes-file "$RUNNER_TEMP/generated-notes.md" \
+            --output "$RUNNER_TEMP/final-release-notes.md"
+          gh release edit "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/final-release-notes.md"
+
+      - name: Download the attached release assets
+        env:
+          GH_TOKEN: ${ github.token }}
+          RELEASE_TAG: ${ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          gh release download "$RELEASE_TAG" --dir "$RUNNER_TEMP/release-assets"
+
+      - name: Validate ZIP packages and calculate SHA-256
+        id: checksums
+        env:
+          RELEASE_TAG: ${ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          checksum_file="$RUNNER_TEMP/AVOPS2-$RELEASE_TAG-SHA256SUMS.txt"
+          checksum_json="$RUNNER_TEMP/release-checksums.json"
+          python3 .github/scripts/release_automation.py validate-assets \
+            --assets-dir "$RUNNER_TEMP/release-assets" \
+            --tag "$RELEASE_TAG" \
+            --checksum-output "$checksum_file" \
+            --json-output "$checksum_json"
+          echo "manifest=$checksum_file" >> "$GITHUB_OUTPUT"
+          echo "checksum_json=$checksum_json" >> "$GITHUB_OUTPUT"
+
+      - name: Attach or verify the checksum manifest
+        env:
+          GH_TOKEN: ${ github.token }}
+          RELEASE_TAG: ${ steps.release.outputs.tag }}
+          MANIFEST: ${ steps.checksums.outputs.manifest }}
+        run: |
+          set -euo pipefail
+          manifest_name="$(basename "$MANIFEST")"
+          existing="$RUNNER_TEMP/release-assets/$manifest_name"
+          immutable="$(python3 -c 'import json,os; p=os.environ["RUNNER_TEMP"]+"/release.json"; print(str(bool(json.load(open(p,encoding="utf-8")).get("immutable",False))).lower())')"
+
+          if [[ -f "$existing" ]]; then
+            if cmp -s "$existing" "$MANIFEST"; then
+              echo "The release checksum manifest already matches; no upload is needed."
+              exit 0
+            fi
+            if [[ "$immutable" == "true" ]]; then
+              echo "::error::This is an immutable release and its existing checksum manifest differs. GitHub does not allow replacing assets after publication."
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" "$MANIFEST" --clobber
+          else
+            if [[ "$immutable" == "true" ]]; then
+              echo "::error::This release is immutable but has no checksum asset. Run this workflow manually against the draft release before publishing it."
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" "$MANIFEST"
+          fi
+
+      - name: Update the published release catalog
+        if: github.event_name == 'release'
+        uses: actions/github-script@v8
+        env:
+          RELEASE_TAG: ${ steps.release.outputs.tag }}
+          CHECKSUM_JSON: ${ steps.checksums.outputs.checksum_json }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'releases/releases.json';
+            const previous = fs.existsSync(path)
+              ? JSON.parse(fs.readFileSync(path, 'utf8'))
+              : { schema_version: 1, releases: [] };
+            const previousByTag = new Map(
+              (previous.releases || []).map(r => [r.tag_name, r])
+            );
+            const currentHashes = JSON.parse(fs.readFileSync(process.env.CHECKSUM_JSON, 'utf8'));
+            const releases = await github.paginate(
+              github.rest.repos.listReleases,
+              { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 }
+            );
+
+            const published = releases
+              .filter(r => !r.draft && r.published_at)
+              .map(r => {
+                const old = previousByTag.get(r.tag_name);
+                const oldHashes = new Map((old?.assets || []).map(a => [a.name, a.sha256]));
+                const assets = (r.assets || [])
+                  .filter(a => !a.name.toLowerCase().endsWith('-sha256sums.txt'))
+                  .map(a => ({
+                    name: a.name,
+                    size: a.size,
+                    download_count: a.download_count,
+                    browser_download_url: a.browser_download_url,
+                    content_type: a.content_type,
+                    sha256: r.tag_name === process.env.RELEASE_TAG
+                      ? (currentHashes[a.name] || oldHashes.get(a.name) || null)
+                      : (oldHashes.get(a.name) || null)
+                  }));
+                return {
+                  tag_name: r.tag_name,
+                  name: r.name || r.tag_name,
+                  published_at: r.published_at,
+                  html_url: r.html_url,
+                  prerelease: r.prerelease,
+                  body: r.body || '',
+                  assets
+                };
+              })
+              .sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)));
+
+            fs.mkdirSync('releases', { recursive: true });
+            fs.writeFileSync(path, JSON.stringify({
+              schema_version: 1,
+              updated_at: new Date().toISOString(),
+              releases: published
+            }, null, 2) + '\n');
+            core.notice('Prepared download history for ' + published.length + ' published AVOPS2 release(s).');
+
+      - name: Build website preview with release history
+        if: github.event_name == 'release'
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/build_compatibility.py --root . --output _site
+          python3 .github/scripts/build_release_history.py --root . --site _site
+          python3 .github/scripts/website_quality_guard.py --site _site
+
+      - name: Open a draft PR for the website release history
+        if: github.event_name == 'release'
+        uses: peter-evans/create-pull-request@v8.1.1
+        with:
+          token: ${ secrets.GITHUB_TOKEN }}
+          branch: automation/release-catalog
+          delete-branch: true
+          commit-message: "web: update AVOPS2 release history"
+          title: "Update AVOPS2 download history for ${ steps.release.outputs.tag }}"
+          body: |
+            ## AVOPS2 release history update
+
+            This draft PR updates the website's release catalog from published GitHub Releases.
+
+            - Adds the new version, release date and notes.
+            - Lists published download assets and their SHA-256 values.
+            - Updates the homepage's latest-release link and Download History page.
+            - Rebuilds and validates the generated website before opening this PR.
+
+            Merge this PR to publish the new version and Download History on GitHub Pages.
+          draft: true
+          add-paths: |
+            releases/releases.json
