@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/visual-regression.yml"
+      - ".github/scripts/**"
+      - ".github/visual-baselines/**"
       - "CMakeLists.txt"
       - "src/**"
       - "tests/**"
@@ -105,7 +107,7 @@ jobs:
             --bios "$BIOS_PATH" \
             --frames "$FRAMES" \
             --out build/visual-regression \
-            --baseline tests/visual-baselines/ps2-0230a-20080220.json
+            --baseline .github/visual-baselines/ps2-0230a-20080220.json
         env:
           BIOS_PATH: ${{ steps.bios-file.outputs.path }}
 
