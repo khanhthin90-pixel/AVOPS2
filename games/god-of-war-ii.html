@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>God of War II — AVOPS2 Compatibility Report</title>
+<meta name="description" content="The game boots, reaches the title screen, and enters gameplay. Rendering works, but performance is very slow at around 6–10 FPS and the audio is unstable/...">
+<meta name="robots" content="index, follow">
+<style>
+:root{color-scheme:dark;--bg:#080b13;--panel:#101725;--text:#f4f7ff;--muted:#9baac0;--line:#26344a;--accent:#78e6d0;--blue:#8daeff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(850px 460px at 90% -8%,#203d69 0%,transparent 62%),radial-gradient(650px 380px at -12% 24%,#123b43 0%,transparent 60%),var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(980px,calc(100% - 36px));margin:auto}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.hero{padding:56px 0 28px}.eyebrow{color:var(--accent);font-weight:750;letter-spacing:.15em;text-transform:uppercase;font-size:.8rem}
+h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.08;letter-spacing:-.05em;margin:12px 0}
+h2{font-size:1.3rem;margin:30px 0 10px;color:var(--accent)}
+p,li,td{color:#c3d0df}.panel,pre{background:linear-gradient(145deg,#141e2e,#0e1522);border:1px solid #2b3a50;border-radius:14px;padding:18px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.status{display:inline-block;border:1px solid #365b83;background:#172b43;color:#8abaff;border-radius:8px;padding:4px 10px;font-size:.82rem;font-weight:800}
+.status.playable{color:#8ce6b4;border-color:#32664a;background:#142c22}
+.status.menu{color:#ffd58a;border-color:#805f2f;background:#382d18}
+.status.boot,.status.nothing{color:#ffaaa8;border-color:#753a3a;background:#301b20}
+table{width:100%;border-collapse:collapse;background:#101725;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:11px 13px;border-bottom:1px solid var(--line)}
+th{width:230px;color:#a9bdd5}footer{border-top:1px solid var(--line);margin-top:40px;padding:22px 0;color:var(--muted);font-size:.9rem}
+@media(max-width:600px){.wrap{width:calc(100% - 28px)}th{width:38%}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="../">AVOPS2 HOME</a> / Community game report</div></header>
+<main class="wrap">
+<div class="hero">
+<div class="eyebrow">COMMUNITY SUBMISSION · REVIEWED THROUGH GITHUB</div>
+<h1>God of War II</h1>
+<span class="status ingame">In-game</span>
+<div class="panel">The game boots, reaches the title screen, and enters gameplay. Rendering works, but performance is very slow at around 6–10 FPS and the audio is unstable/choppy.</div>
+</div>
+<section><h2>Test details</h2><table><tr><th>Game serial / product code</th><td>SCUS-97481</td></tr>
+<tr><th>AVOPS2 version / build</th><td>AVOPS2 v7</td></tr>
+<tr><th>PS2 BIOS model / version</th><td>SCPH-90001 BIOS v18 (v2.30 - 2008-02-20)</td></tr>
+<tr><th>Test environment</th><td>Windows 11, older-generation Intel Core i5 (exact model not provided), Intel UHD Graphics</td></tr></table></section>
+<section><h2>Test steps</h2><div class="panel">1. Loaded the God of War II (USA) ISO with the SCPH-90001 BIOS.<br>
+2. Booted the game and navigated through the title screen to start a new game.<br>
+3. Tested initial gameplay and observed frame rate (6–10 FPS) and audio behavior.</div></section>
+<section><h2>Known issues</h2><div class="panel">- Low performance during gameplay (6–10 FPS).<br>
+- Unstable and intermittent audio output.</div></section>
+<section><h2>Log excerpt</h2><pre>```shell
+[EMU] GS: Vulkan, Intel(R) UHD Graphics (zero-copy) (async)
+[EE]  # Initialize memory (rev:4.00, ctm:393Mhz, cpuclk:295Mhz detected)
+[IOP] library registered: excepman
+[IOP] library registered: intrman
+[IOP] library registered: ssbusc
+[IOP] library registered: dmacman
+[IOP] library registered: timrman
+[IOP] library registered: sysclib
+[IOP] library registered: stdio
+[IOP] library registered: heaplib
+[IOP] library registered: thbase
+[IOP] library registered: thevent
+[IOP] library registered: thsemap
+[IOP] library registered: thmsgbx
+[IOP] library registered: thfpool
+[IOP] library registered: thvpool
+[IOP] library registered: vblank
+[IOP] library registered: ioman
+[IOP] library registered: modload
+[IOP] library registered: romdrv
+[IOP] library registered: stdio
+[IOP] library registered: sifman
+[IOP] 
+[IOP] PlayStation 2 ======== Hard reset boot
+[IOP] 2008-02201f0, 2MB:11824&gt;
+[EE]  # Total accessable memory size: 32 MB (B:2:8:0) (400:2:7c30)
+[EE]  # TLB spad=0 kernel=1:12 default=13:30 extended=31:38
+[EE]  # Initialize Start.
+[EE]  # Initialize GS ...
+[EE]  # Initialize INTC ...
+[EE]  # Initialize TIMER ...
+[EE]  # Initialize DMAC ...
+[EE]  # Initialize VU1 ...
+[EE]  # Initialize VIF1 ...
+[EE]  # Initialize GIF ...
+[EE]  # Initialize VU0 ...
+[EE]  # Initialize VIF0 ...
+[EE]  # Initialize IPU ...
+[EE]  # Initialize FPU ...
+[EE]  # Initialize User Memory ...
+[EE]  # Initialize Scratch Pad ...
+[EE]  # Initialize Done.
+[EE]  
+[EE]  EE DECI2 Manager version 0.06 Sep  5 2006 12:57:08
+[EE]    CPUID=2e20, BoardID=0, ROMGEN=2008-0220, 32M
+[EE]  
+[IOP] library registered: sifcmd
+[IOP] library registered: cdvdman
+[IOP] library registered: cdvdfsv
+[IOP] library registered: secrman
+[IOP] library registered: eesync
+[IOP] 
+[IOP] IOP Realtime Kernel Ver.0.9.1
+[IOP]     Copyright 1999 (C) Sony Computer Entertainment Inc. 
+[IOP] Reboot service module.(99/11/10)
+[IOP] cdvd driver module version 0.1.1 (C)SCEI
+[IOP] Load File service.(99/11/05)
+[IOP] Multi Threaded Fileio module.(99/11/15) 
+[IOP] iop heap service (99/11/03)
+[IOP] loadelf: fname rom0:OSDSYS secname all
+[IOP] loadelf version 3.30
+[IOP] Input ELF format filename = rom0:OSDSYS
+[IOP] 0 00100000 00058530 ......
+[IOP] Loaded, rom0:OSDSYS
+[IOP] start address 0x100008
+[IOP] gp address 00000000
+[EE]  # Restart Without Memory Clear.
+[EE]  # Initialize GS ...
+[EE]  # Initialize INTC ...
+[EE]  # Initialize TIMER ...
+[EE]  # Initialize DMAC ...
+[EE]  # Initialize VU1 ...
+[EE]  # Initialize VIF1 ...
+[EE]  # Initialize GIF ...
+[EE]  # Initialize VU0 ...
+[EE]  # Initialize VIF0 ...
+[EE]  # Initialize IPU ...
+[EE]  # Initialize FPU ...
+[EE]  # Initialize Scratch Pad ...
+[EE]  # Restart Without Memory Clear Done.
+[EE]  # Restart Without Memory Clear.
+[EE]  # Initialize GS ...
+[EE]  # Initialize INTC ...
+[EE]  # Initialize TIMER ...
+[EE]  # Initialize DMAC ...
+[EE]  # Initialize VU1 ...
+[EE]  # Initialize VIF1 ...
+[EE]  # Initialize GIF ...
+[EE]  # Initialize VU0 ...
+[EE]  # Initialize VIF0 ...
+[EE]  # Initialize IPU ...
+[EE]  # Initialize FPU ...
+[EE]  # Initialize Scratch Pad ...
+[EE]  # Restart Without Memory Clear Done.
+[IOP] Get Reboot Request From EE
+[IOP] library registered: excepman
+[IOP] library registered: intrman
+[IOP] library registered: ssbusc
+[IOP] library registered: dmacman
+[IOP] library registered: timrman
+[IOP] library registered: sysclib
+[IOP] library registered: stdio
+[IOP] library registered: heaplib
+[IOP] library registered: thbase
+[IOP] library registered: thevent
+[IOP] library registered: thsemap
+[IOP] library registered: thmsgbx
+[IOP] library registered: thfpool
+[IOP] library registered: thvpool
+[IOP] library registered: vblank
+[IOP] library registered: ioman
+[IOP] library registered: modload
+[IOP] library registered: romdrv
+[IOP] ROM directory not found
+[IOP] library registered: stdio
+[IOP] library registered: sifman
+[IOP] 
+[IOP] PlayStation 2 ======== Update rebooting..
+[IOP] library registered: cdvdman
+[IOP] library registered: secrman
+[IOP] library registered: sio2man
+[IOP] library registered: mcman
+[IOP] library registered: excepman
+[IOP] library registered: intrman
+[IOP] library registered: ssbusc
+[IOP] library registered: dmacman
+[IOP] library registered: timrman
+[IOP] library registered: sysclib
+[IOP] library registered: stdio
+[IOP] library registered: heaplib
+[IOP] library registered: thbase
+[IOP] library registered: thevent
+[IOP] library registered: thsemap
+[IOP] library registered: thmsgbx
+[IOP] library registered: thfpool
+[IOP] library registered: thvpool
+[IOP] library registered: vblank
+[IOP] library registered: ioman
+[IOP] library registered: modload
+[IOP] library registered: romdrv
+[IOP] ROM directory not found
+[IOP] library registered: stdio
+[IOP] library registered: sifman
+[IOP] 
+[IOP] PlayStation 2 ======== Update reboot complete
+[IOP] library registered: sifcmd
+[IOP] library registered: cdvdman
+[IOP] cdvdman Init
+[IOP] library registered: cdvdfsv
+[IOP] library registered: secrman
+[IOP] library registered: eesync
+[IOP] rmreset start
+[PAD] ban padfix2
+[PAD] port=0 len=7 recv1=1D100 send3=001C0740 tx: 61 06 03 00 00 00 00 rx: FF FF FF FF FF FF FF
+[PAD] port=1 len=7 recv1=1D100 send3=001C0741 tx: 61 06 03 00 00 00 00 rx: FF FF FF FF FF FF FF
+[IOP] rmreset end
+[IOP] clearspu: completed
+[IOP] library registered: sio2man
+[IOP] library registered: mtapman
+[IOP] library registered: mcman
+[IOP] library registered: mcserv
+[IOP] library registered: padman
+[IOP] Pad Driver for OSD (2000/12/05 18:05) 392, 128
+[IOP] library registered: rmman2
+[IOP] 
+[IOP] IOP Realtime Kernel Ver.0.9.1
+[IOP]     Copyright 1999 (C) Sony Computer Entertainment Inc. 
+[IOP] Reboot service module.(99/11/10)
+[IOP] cdvd driver module version 0.1.1 (C)SCEI
+[IOP] Load File service.(99/11/05)
+[IOP] Multi Threaded Fileio module.(99/11/15) 
+[IOP] iop heap service (99/11/03)
+[IOP] read/write allocate memory 4000
+[IOP] open name rom0:OSDVER flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] open name rom0:ROMVER flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] open name rom0:XDEV9 flag 1 data 4aa78
+[IOP] open fd = 2
+[PAD] port=2 len=6 recv1=1D100 send3=00180642 tx: 21 12 00 00 00 00 rx: FF FF FF FF FF FF
+[PAD] port=3 len=6 recv1=1D100 send3=00180643 tx: 21 12 00 00 00 00 rx: FF FF FF FF FF FF
+[PAD] port=2 len=6 recv1=1D100 send3=00180642 tx: 21 13 00 00 00 00 rx: FF FF FF FF FF FF
+[PAD] port=3 len=6 recv1=1D100 send3=00180643 tx: 21 13 00 00 00 00 rx: FF FF FF FF FF FF
+[IOP] loadmodule: fname rom0:XDEV9 args 0 arg 
+[IOP] dev9: unknown dev9 hardware.
+[IOP] loadmodule: id 32, ret 1
+[IOP] loadmodule: fname rom0:XDEV9SERV args 0 arg 
+[IOP] loadmodule: id -200, ret 1
+[IOP] open name rom0:ROMVER flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] open name rom0:FONTM flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] open name rom0:FNTIMAGE flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] open name rom0:SNDIMAGE flag 1 data 4aa78
+[IOP] open fd = 2
+[PAD] port=0 len=5 recv1=01100 send3=00140540 tx: 01 42 00 00 00 rx: FF 41 5A FF FF
+[IOP] open name rom0:TEXIMAGE flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] open name rom0:ICOIMAGE flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] open name rom0:TZLIST flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] _spu_rev_offsetaddr 1f9021
+[IOP] ### addr = 1034255  size = 28640
+[IOP] _spu_rev_offsetaddr 1d9021
+[IOP] ### addr = 968719  size = 28640
+[IOP] get val add 3c0 type 2 ret 1ff000
+[IOP] get val add 1ff000 type 2 ret 0
+[PAD] port=2 len=4 recv1=1D100 send3=00100472 tx: 81 11 00 00 rx: FF FF FF FF
+[PAD] port=2 len=5 recv1=1D100 send3=00140572 tx: 81 F3 00 00 00 rx: FF FF FF FF FF
+[PAD] port=2 len=3 recv1=1D100 send3=000C0342 tx: 81 52 00 rx: FF FF FF
+[PAD] port=3 len=4 recv1=1D100 send3=00100473 tx: 81 11 00 00 rx: FF FF FF FF
+[PAD] port=3 len=5 recv1=1D100 send3=00140573 tx: 81 F3 00 00 00 rx: FF FF FF FF FF
+[PAD] port=3 len=3 recv1=1D100 send3=000C0343 tx: 81 52 00 rx: FF FF FF
+[IOP] open name rom0:PS1ID flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] open name rom0:PS1VERA flag 1 data 4aa78
+[IOP] open fd = 2
+[IOP] open name rom1:DVDID flag 1 data 4aa78
+[IOP] open fd = -6
+[EMU] XGKICK: goi GIF lon hon bo nho VU1, bo qua
+[IOP] open name cdrom0:\SYSTEM.CNF;1 flag 5 data 4aa78
+[IOP] open fd = 2
+[PAD] port=0 len=5 recv1=01100 send3=00140540 tx: 01 43 00 01 00 rx: FF 41 5A FF FF
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 45 00 5A 5A 5A 5A 5A 5A rx: FF F3 5A 03 02 00 02 01 00
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 46 00 00 5A 5A 5A 5A 5A rx: FF F3 5A 00 00 01 02 00 0A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 46 00 01 5A 5A 5A 5A 5A rx: FF F3 5A 00 00 01 01 01 14
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 47 00 00 5A 5A 5A 5A 5A rx: FF F3 5A 00 00 02 00 01 00
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 4C 00 00 5A 5A 5A 5A 5A rx: FF F3 5A 00 00 00 04 00 00
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 4C 00 01 5A 5A 5A 5A 5A rx: FF F3 5A 00 00 00 07 00 00
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 4D 00 FF FF FF FF FF FF rx: FF F3 5A FF FF FF FF FF FF
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 41 00 5A 5A 5A 5A 5A 5A rx: FF F3 5A 00 00 00 00 00 00
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 43 00 00 5A 5A 5A 5A 5A rx: FF F3 5A 00 00 00 00 00 00
+[PAD] port=1 len=5 recv1=1D100 send3=00140541 tx: 01 42 00 00 00 rx: FF FF FF FF FF
+[EE]  ExecutePs2GameDisk
+[IOP] open name cdrom0:\SYSTEM.CNF;1 flag 5 data 4aa78
+[IOP] open fd = 2
+[EE]  # Restart.
+[EE]  # Initialize GS ...
+[EE]  # Initialize INTC ...
+[EE]  # Initialize TIMER ...
+[EE]  # Initialize DMAC ...
+[EE]  # Initialize VU1 ...
+[EE]  # Initialize VIF1 ...
+[EE]  # Initialize GIF ...
+[EE]  # Initialize VU0 ...
+[EE]  # Initialize VIF0 ...
+[EE]  # Initialize IPU ...
+[EE]  # Initialize FPU ...
+[EE]  # Initialize User Memory ...
+[EE]  # Initialize Scratch Pad ...
+[EE]  # Restart Done.
+[IOP] Get Reboot Request From EE
+[IOP] library registered: excepman
+[IOP] library registered: intrman
+[IOP] library registered: ssbusc
+[IOP] library registered: dmacman
+[IOP] library registered: timrman
+[IOP] library registered: sysclib
+[IOP] library registered: stdio
+[IOP] library registered: heaplib
+[IOP] library registered: thbase
+[IOP] library registered: thevent
+[IOP] library registered: thsemap
+[IOP] library registered: thmsgbx
+[IOP] library registered: thfpool
+[IOP] library registered: thvpool
+[IOP] library registered: vblank
+[IOP] library registered: ioman
+[IOP] library registered: modload
+[IOP] library registered: romdrv
+[IOP] ROM directory not found
+[IOP] library registered: stdio
+[IOP] library registered: sifman
+[IOP] 
+[IOP] PlayStation 2 ======== Update rebooting..
+[IOP] library registered: cdvdman
+[IOP] library registered: secrman
+[IOP] library registered: sio2man
+[IOP] library registered: mcman
+[IOP] library registered: excepman
+[IOP] library registered: intrman
+[IOP] library registered: ssbusc
+[IOP] library registered: dmacman
+[IOP] library registered: timrman
+[IOP] library registered: sysclib
+[IOP] library registered: stdio
+[IOP] library registered: heaplib
+[IOP] library registered: thbase
+[IOP] library registered: thevent
+[IOP] library registered: thsemap
+[IOP] library registered: thmsgbx
+[IOP] library registered: thfpool
+[IOP] library registered: thvpool
+[IOP] library registered: vblank
+[IOP] library registered: ioman
+[IOP] library registered: modload
+[IOP] library registered: romdrv
+[IOP] library registered: stdio
+[IOP] library registered: sifman
+[IOP] 
+[IOP] PlayStation 2 ======== Update reboot complete
+[IOP] library registered: sifcmd
+[IOP] library registered: cdvdman
+[IOP] cdvdman Init
+[IOP] library registered: cdvdfsv
+[IOP] library registered: secrman
+[IOP] library registered: eesync
+[IOP] 
+[IOP] IOP Realtime Kernel Ver.0.9.1
+[IOP]     Copyright 1999 (C) Sony Computer Entertainment Inc. 
+[IOP] Reboot service module.(99/11/10)
+[IOP] cdvd driver module version 0.1.1 (C)SCEI
+[IOP] Load File service.(99/11/05)
+[IOP] Multi Threaded Fileio module.(99/11/15) 
+[IOP] iop heap service (99/11/03)
+[IOP] loadelf: fname rom0:PS2LOGO secname all
+[IOP] loadelf version 3.30
+[IOP] Input ELF format filename = rom0:PS2LOGO
+[IOP] 0 01000000 000172c0 ..
+[IOP] Loaded, rom0:PS2LOGO
+[IOP] start address 0x1000008
+[IOP] gp address 00000000
+[EE]  # Restart Without Memory Clear.
+[EE]  # Initialize GS ...
+[EE]  # Initialize INTC ...
+[EE]  # Initialize TIMER ...
+[EE]  # Initialize DMAC ...
+[EE]  # Initialize VU1 ...
+[EE]  # Initialize VIF1 ...
+[EE]  # Initialize GIF ...
+[EE]  # Initialize VU0 ...
+[EE]  # Initialize VIF0 ...
+[EE]  # Initialize IPU ...
+[EE]  # Initialize FPU ...
+[EE]  # Initialize Scratch Pad ...
+[EE]  # Restart Without Memory Clear Done.
+[IOP] read/write allocate memory 4000
+[IOP] open name rom0:ROMVER flag 1 data 45d78
+[IOP] open fd = 2
+[IOP] loadmodule: fname rom0:OSDSND args 0 arg 
+[IOP] loadmodule: id 25, ret 0
+[IOP] open name cdrom0:\SYSTEM.CNF;1 flag 5 data 45d78
+[IOP] open fd = 2
+[IOP] loadmodule: fname rom0:XPARAM args 12 arg SCUS_974.81
+[IOP] loadmodule: id 26, ret 1
+[IOP] _spu_rev_offsetaddr 1dfff1
+[IOP] ### addr = 2097120  size = 32
+[IOP] _spu_rev_offsetaddr 1f9021
+[IOP] ### addr = 1034255  size = 28640
+[EE]  # Restart.
+[EE]  # Initialize GS ...
+[EE]  # Initialize INTC ...
+[EE]  # Initialize TIMER ...
+[EE]  # Initialize DMAC ...
+[EE]  # Initialize VU1 ...
+[EE]  # Initialize VIF1 ...
+[EE]  # Initialize GIF ...
+[EE]  # Initialize VU0 ...
+[EE]  # Initialize VIF0 ...
+[EE]  # Initialize IPU ...
+[EE]  # Initialize FPU ...
+[EE]  # Initialize User Memory ...
+[EE]  # Initialize Scratch Pad ...
+[EE]  # Restart Done.
+[IOP] Get Reboot Request From EE
+[IOP] library registered: excepman
+[IOP] library registered: intrman
+[IOP] library registered: ssbusc
+[IOP] library registered: dmacman
+[IOP] library registered: timrman
+[IOP] library registered: sysclib
+[IOP] library registered: stdio
+[IOP] library registered: heaplib
+[IOP] library registered: thbase
+[IOP] library registered: thevent
+[IOP] library registered: thsemap
+[IOP] library registered: thmsgbx
+[IOP] library registered: thfpool
+[IOP] library registered: thvpool
+[IOP] library registered: vblank
+[IOP] library registered: ioman
+[IOP] library registered: modload
+[IOP] library registered: romdrv
+[IOP] ROM directory not found
+[IOP] library registered: stdio
+[IOP] library registered: sifman
+[IOP] 
+[IOP] PlayStation 2 ======== Update rebooting..
+[IOP] library registered: cdvdman
+[IOP] library registered: secrman
+[IOP] library registered: sio2man
+[IOP] library registered: mcman
+[IOP] library registered: excepman
+[IOP] library registered: intrman
+[IOP] library registered: ssbusc
+[IOP] library registered: dmacman
+[IOP] library registered: timrman
+[IOP] library registered: sysclib
+[IOP] library registered: stdio
+[IOP] library registered: heaplib
+[IOP] library registered: thbase
+[IOP] library registered: thevent
+[IOP] library registered: thsemap
+[IOP] library registered: thmsgbx
+[IOP] library registered: thfpool
+[IOP] library registered: thvpool
+[IOP] library registered: vblank
+[IOP] library registered: ioman
+[IOP] library registered: modload
+[IOP] library registered: romdrv
+[IOP] library registered: stdio
+[IOP] library registered: sifman
+[IOP] 
+[IOP] PlayStation 2 ======== Update reboot complete
+[IOP] library registered: sifcmd
+[IOP] library registered: cdvdman
+[IOP] cdvdman Init
+[IOP] library registered: cdvdfsv
+[IOP] library registered: secrman
+[IOP] library registered: eesync
+[IOP] 
+[IOP] IOP Realtime Kernel Ver.0.9.1
+[IOP]     Copyright 1999 (C) Sony Computer Entertainment Inc. 
+[IOP] Reboot service module.(99/11/10)
+[IOP] cdvd driver module version 0.1.1 (C)SCEI
+[IOP] Load File service.(99/11/05)
+[IOP] Multi Threaded Fileio module.(99/11/15) 
+[IOP] iop heap service (99/11/03)
+[IOP] loadelf: fname cdrom0:\SCUS_974.81;1 secname all
+[IOP] loadelf version 3.30
+[IOP] Input ELF format filename = cdrom0:\SCUS_974.81;1
+[IOP] 0 00100000 001fbda8 ................................
+[IOP] Loaded, cdrom0:\SCUS_974.81;1
+[IOP] start address 0x100008
+[IOP] gp address 00000000
+[EE]  # Restart Without Memory Clear.
+[EE]  # Initialize GS ...
+[EE]  # Initialize INTC ...
+[EE]  # Initialize TIMER ...
+[EE]  # Initialize DMAC ...
+[EE]  # Initialize VU1 ...
+[EE]  # Initialize VIF1 ...
+[EE]  # Initialize GIF ...
+[EE]  # Initialize VU0 ...
+[EE]  # Initialize VIF0 ...
+[EE]  # Initialize IPU ...
+[EE]  # Initialize FPU ...
+[EE]  # Initialize Scratch Pad ...
+[EE]  # Restart Without Memory Clear Done.
+[IOP] Get Reboot Request From EE
+[IOP] library registered: excepman
+[IOP] library registered: intrman
+[IOP] library registered: ssbusc
+[IOP] library registered: dmacman
+[IOP] library registered: timrman
+[IOP] library registered: sysclib
+[IOP] library registered: stdio
+[IOP] library registered: heaplib
+[IOP] library registered: thbase
+[IOP] library registered: thevent
+[IOP] library registered: thsemap
+[IOP] library registered: thmsgbx
+[IOP] library registered: thfpool
+[IOP] library registered: thvpool
+[IOP] library registered: vblank
+[IOP] library registered: ioman
+[IOP] library registered: modload
+[IOP] library registered: romdrv
+[IOP] ROM directory not found
+[IOP] library registered: stdio
+[IOP] library registered: sifman
+[IOP] 
+[IOP] PlayStation 2 ======== Update rebooting..
+[IOP] library registered: cdvdman
+[IOP] library registered: secrman
+[IOP] library registered: sio2man
+[IOP] library registered: mcman
+[IOP] library registered: excepman
+[IOP] library registered: intrman
+[IOP] library registered: ssbusc
+[IOP] library registered: dmacman
+[IOP] library registered: timrman
+[IOP] library registered: sysclib
+[IOP] library registered: stdio
+[IOP] library registered: heaplib
+[IOP] library registered: thbase
+[IOP] library registered: thevent
+[IOP] library registered: thsemap
+[IOP] library registered: thmsgbx
+[IOP] library registered: thfpool
+[IOP] library registered: thvpool
+[IOP] library registered: vblank
+[IOP] library registered: ioman
+[IOP] library registered: modload
+[IOP] library registered: romdrv
+[IOP] library registered: stdio
+[IOP] library registered: sifman
+[IOP] 
+[IOP] PlayStation 2 ======== Update reboot complete
+[IOP] library registered: sifcmd
+[IOP] library registered: cdvdman
+[IOP] cdvdman Init
+[IOP] library registered: cdvdfsv
+[IOP] library registered: secrman
+[IOP] library registered: eesync
+[IOP] 
+[IOP] IOP Realtime Kernel Ver. 2.2
+[IOP]     Copyright 1999-2002 (C) Sony Computer Entertainment Inc. 
+[IOP] Reboot service module.(99/11/10)
+[IOP] cdvd driver module version 0.1.1 (C)SCEI
+[IOP] Load File service.(99/11/05)
+[IOP] Multi Threaded Fileio module.(99/11/15) 
+[IOP] iop heap service (99/11/03)
+[IOP] loadmodule: fname cdrom0:\SIO2MAN.IRX;1 args 0 arg 
+[IOP] library registered: sio2man
+[IOP] loadmodule: id 25, ret 0
+[IOP] loadmodule: fname cdrom0:\DBCMAN.IRX;1 args 0 arg 
+[IOP] library registered: dbcman
+[IOP] loadmodule: id 26, ret 0
+[IOP] loadmodule: fname cdrom0:\SIO2D.IRX;1 args 0 arg 
+[IOP] library registered: sio2d
+[IOP] loadmodule: id 27, ret 0
+[IOP] loadmodule: fname cdrom0:\MC2_D.IRX;1 args 0 arg 
+[IOP] loadmodule: id 28, ret 2
+[IOP] loadmodule: fname cdrom0:\DS2U_D.IRX;1 args 0 arg 
+[IOP] loadmodule: id 29, ret 0
+[IOP] loadmodule: fname cdrom0:\LIBSD.IRX;1 args 0 arg 
+[IOP] library registered: libsd
+[IOP] loadmodule: id 30, ret 0
+[IOP] loadmodule: fname cdrom0:\989NOMID.IRX;1 args 16 arg rpc_priority=64
+[IOP] library registered: snd989
+[IOP] 
+[IOP] ==========================================================
+[IOP]  989snd (c)2000-2003 Sony Computer Entertainment America
+[IOP]  by Buzz Burrowes                               v3.1.7
+[IOP]                         (built Jan 26 2005 at 17:40:57)
+[IOP] 
+[IOP]  NO MIDI VERSION! No MIDI, AME, or basic VAG sounds
+[IOP]                   (banks and streams only)
+[IOP] 
+[IOP]  (build with sce library rev 3.0.1)
+[IOP] ==========================================================
+[IOP]     Thread Priorities:
+[IOP]                          Sound Tick = 9
+[IOP]                            Main RPC = 64
+[IOP]                         Loading RPC = 65
+[IOP]                           Streaming = 60, 61, 62, 63
+[IOP] ==========================================================
+[IOP] 
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 45 00 00 00 00 00 00 00 rx: FF F3 5A 03 02 00 02 01 00
+[IOP] loadmodule: id 31, ret 0
+[IOP] loadmodule: fname cdrom0:\SMPD.IRX;1 args 85 arg wad/,Z:/GoW2/GameArt/Cinematics/GameData/,Z:/GoW2/GameArt/Sounds/dvd_streams/,sound/
+[IOP] InitialiseMemory(size:10d914 base:e2c00 top:1f0514)
+[IOP] arg 0 : cdrom0:\SMPD.IRX;1
+[IOP] arg 1 : wad/,Z:/GoW2/GameArt/Cinematics/GameData/,Z:/GoW2/GameArt/Sounds/dvd_streams/,sound/
+[IOP] ========================================================
+[IOP] files   = wad/
+[IOP] movies  = Z:/GoW2/GameArt/Cinematics/GameData/
+[IOP] streams = Z:/GoW2/GameArt/Sounds/dvd_streams/
+[IOP] banks   = sound/
+[IOP] loadmodule: id 32, ret 0
+[IOP] ========================================================
+[IOP] 
+[IOP] Len Ext    Start  DataLen      Recording Date GMT Flg USz IGp Vol             ID
+[IOP] ================================================================================
+[IOP] Sector 261 :
+[IOP]  48   0      261        992  6/02/07 15:23:15  36   2   0   0   1 .
+[IOP]  48   0      261        992  6/02/07 15:23:15  36   2   0   0   1 ..
+[IOP]  60   0      281         57  6/02/07 14:01:41  36   0   0   0   1 SYSTEM.CNF;1
+[IOP]  60   0      282    2125688  6/02/07 14:57:26  36   0   0   0   1 SCUS_974.81;1
+[IOP]  62   0     1320     278305 17/02/06 18:34:52  36   0   0   0   1 IOPRP300.IMG;1
+[IOP]  60   0     1456       6641 17/02/06 18:34:52  36   0   0   0   1 SIO2MAN.IRX;1
+[IOP]  58   0     1460      52140 29/01/07 16:45:26  36   0   0   0   1 SMPD.IRX;1
+[IOP]  62   0     1486     178984 14/09/06 15:08:17  36   0   0   0   1 989NOMID.IRX;1
+[IOP]  60   0     1574      15653 17/02/06 18:34:51  36   0   0   0   1 DBCMAN.IRX;1
+[IOP]  60   0     1582       9437 17/02/06 18:34:52  36   0   0   0   1 DS1O_S1.IRX;1
+[IOP]  60   0     1587      11725 17/02/06 18:34:52  36   0   0   0   1 DS2U_D.IRX;1
+[IOP]  58   0     1593      30085 20/01/07 13:02:34  36   0   0   0   1 LIBSD.IRX;1
+[IOP]  58   0     1608      20221 17/02/06 18:34:52  36   0   0   0   1 MC2_D.IRX;1
+[IOP]  60   0     1618      20165 17/02/06 18:34:52  36   0   0   0   1 MC2_S1.IRX;1
+[IOP]  58   0     1628      11289 17/02/06 18:34:52  36   0   0   0   1 SIO2D.IRX;1
+[IOP]  62   0     1634      39000  6/02/07 15:09:46  36   0   0   0   1 GODOFWAR.TOC;1
+[IOP]  58   0     1654 4264382464  6/02/07 15:04:14  36   0   0   0   1 PART1.PAK;1
+[IOP] cd initialised
+[IOP] stream initialised
+[IOP] streamer initialised
+[IOP] collector initialised
+[IOP] bank loader initialised
+[IOP] vag bank initialised
+[IOP] ========================================================
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 44 00 01 03 00 00 00 00 rx: FF F3 5A 00 00 00 00 00 00
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 4D 00 00 01 FF FF FF FF rx: FF F3 5A FF FF FF FF FF FF
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 41 00 00 00 00 00 00 00 rx: FF F3 5A FF FF 03 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 4F 00 FF FF 03 00 00 00 rx: FF F3 5A 00 00 00 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 00 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 01 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 02 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 03 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 04 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 05 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 06 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 07 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 08 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 09 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 0A 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=9 recv1=01100 send3=00240940 tx: 01 40 00 0B 02 00 00 00 00 rx: FF F3 5A 00 00 02 00 00 5A
+[PAD] port=0 len=5 recv1=01100 send3=00140540 tx: 01 42 00 00 00 rx: FF 79 5A FF FF
+[PAD] port=0 len=21 recv1=01100 send3=00541540 tx: 01 42 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 rx: FF 79 5A FF FF 80 80 80 80 00 00 00 00 00 00 00 00 00 00 00 00
+[EMU] IPU bat dau giai ma video (IDEC/BDEC)
+[EMU] bo qua video: sceMpegIsEnd tra ve 1 (chua co IPU)
+[PAD] port=0 len=21 recv1=01100 send3=00541540 tx: 01 42 00 01 1E 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 rx: FF 79 5A FF F7 80 80 80 80 00 00 00 00 00 00 00 00 00 FF 00 00
+```</pre></section>
+<section><h2>Screenshots and attachments</h2><div class="panel">[Screenshot (1851).png](https://github.com/user-attachments/assets/ad71286f-8b5d-4df9-82ba-3bc301310905)</div></section>
+<section><h2>Source and verification</h2>
+<div class="panel">Community-submitted test information. Results can vary by AVOPS2 build, BIOS and hardware. The original Issue contains the submitter's attachments and discussion.<br><a href="https://github.com/khanhthin90-pixel/AVOPS2/issues/7" rel="nofollow noopener noreferrer">Open original GitHub report</a></div>
+</section>
+<a href="../">← Back to AVOPS2 compatibility list</a>
+</main>
+<footer><div class="wrap">AVOPS2 experimental compatibility record. A status does not imply a complete-game playthrough unless explicitly verified.</div></footer>
+</body>
+</html>
