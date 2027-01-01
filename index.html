@@ -1,20 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
-  <meta name="google-site-verification" content="tQWVzt-TRZt9FvL1Qxl-Hht6eog1rHIECbAxjV0t2iQ" />
+  <meta name="google-site-verification" content="tQWVzt-TRZt9FvL1Qxl-Hht6eog1rHIECbAxjV0t2iQ">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AVOPS2 — Experimental PlayStation 2 Emulator for Windows</title>
-  <meta name="description" content="AVOPS2 is an experimental PlayStation 2 emulator written in C++17 with a Qt 6 interface. Explore its architecture, development status, tested games, build requirements and source code.">
-  <meta name="keywords" content="AVOPS2, PlayStation 2 emulator, PS2 emulator, C++17, Qt 6, Windows emulator, open source emulator">
+  <title>AVOPS2 — Experimental PlayStation 2 Emulator</title>
+  <meta name="description" content="Discover AVOPS2, an experimental PlayStation 2 emulator project. Explore compatibility reports, development footage, downloads, documentation and the original PS2-inspired boot animation.">
+  <meta name="keywords" content="AVOPS2, PlayStation 2 emulator, PS2 emulator, C++17, Qt 6, compatibility reports">
   <meta name="author" content="AVOPS2 development project">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://khanhthin90-pixel.github.io/AVOPS2/">
+  <meta name="theme-color" content="#070b13">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AVOPS2 — Experimental PlayStation 2 Emulator">
-  <meta property="og:description" content="A work-in-progress PS2 emulator built with C++17 and Qt 6. See development progress, test notes and source code.">
+  <meta property="og:description" content="A premium PS2-inspired home for AVOPS2 development, compatibility reports, releases and project documentation.">
   <meta property="og:url" content="https://khanhthin90-pixel.github.io/AVOPS2/">
-  <meta name="theme-color" content="#101827">
+  <meta property="og:site_name" content="AVOPS2">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -28,600 +31,298 @@
     "codeRepository": "https://github.com/khanhthin90-pixel/AVOPS2"
   }
   </script>
-  <style>
-    :root{color-scheme:dark;--bg:#0b1220;--panel:#121e30;--panel2:#17263a;--text:#edf3fb;--muted:#a9b8ca;--line:#293b52;--accent:#70e1bd;--blue:#8abaff;--warn:#ffd58a}
-    *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;background:radial-gradient(ellipse at 80% 0%,#18324a 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
-    a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-    .wrap{width:min(1100px,calc(100% - 36px));margin:auto}
-    header{padding:22px 0;border-bottom:1px solid var(--line);background:#0b1220cc}
-    .nav{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
-    .brand{font-weight:850;letter-spacing:.08em;color:var(--text);font-size:1.1rem}
-    nav{display:flex;gap:18px;flex-wrap:wrap;font-size:.92rem}
-    .hero{padding:82px 0 66px}
-    .eyebrow{color:var(--accent);font-weight:750;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem}
-    h1{font-size:clamp(2.5rem,7vw,5.2rem);line-height:1.02;letter-spacing:-.055em;margin:14px 0 20px}
-    .lead{font-size:clamp(1.08rem,2vw,1.3rem);color:#c7d5e5;max-width:760px}
-    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
-    .btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 18px;border-radius:12px;font-weight:750;border:1px solid var(--line);background:var(--panel);color:var(--text)}
-    .btn.primary{background:var(--accent);color:#092018;border-color:var(--accent)}
-    .status{display:inline-flex;align-items:center;gap:8px;border:1px solid #735b2c;background:#342b1a;color:var(--warn);padding:6px 11px;border-radius:999px;font-size:.82rem;font-weight:750}
-    .dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
-    section{padding:38px 0}
-    h2{font-size:clamp(1.7rem,4vw,2.35rem);line-height:1.15;letter-spacing:-.03em;margin:0 0 16px}
-    h3{font-size:1.1rem;margin:0 0 8px}
-    p{margin:0 0 14px;color:#c3d0df}
-    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-    .card{background:linear-gradient(145deg,var(--panel),#101a29);border:1px solid var(--line);border-radius:18px;padding:22px}
-    .card p:last-child{margin-bottom:0}
-    .metric{font-size:1.65rem;font-weight:850;color:var(--accent);line-height:1.2;margin-bottom:5px}
-    .small{font-size:.9rem;color:var(--muted)}
-    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
-    table{width:100%;border-collapse:collapse;min-width:600px;background:var(--panel)}
-    th,td{text-align:left;padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top}
-    th{color:var(--accent);font-size:.88rem}
-    tr:last-child td{border-bottom:0}
-    .compat-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 14px}
-    .compat-filter{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:9px 13px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer}
-    .compat-filter[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#092018;font-weight:800}
-    .compat-search{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 13px;font:inherit}
-    .compat-status{display:inline-flex;align-items:center;padding:4px 9px;border:1px solid var(--line);border-radius:999px;font-size:.82rem;font-weight:750;white-space:nowrap}
-    .compat-status.playable{color:#8ce3b0;border-color:#37694b;background:#173326}
-    .compat-status.ingame{color:#8abaff;border-color:#365b83;background:#172b43}
-    .compat-status.menu{color:#e5cf8b;border-color:#74643a;background:#342e1c}
-    .compat-status.boot{color:#ffc18b;border-color:#80532f;background:#382718}
-    .compat-status.nothing{color:#ff9d9d;border-color:#754343;background:#351f25}
-    .compat-count{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.86rem;margin-left:4px}
-    .compat-empty{padding:22px;text-align:center;color:var(--muted)}
-    .game-open{color:var(--accent);font:inherit;font-weight:800;text-align:left;text-decoration:underline;text-underline-offset:3px}.game-open:hover{color:#b6ffe9}
-    .game-open:hover{color:#b6ffe9}
-    .game-detail-dialog{width:min(820px,calc(100% - 28px));max-height:85vh;overflow:auto;background:#101c2c;color:var(--text);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 24px 80px #000b}
-    .game-detail-dialog::backdrop{background:#020712d9}
-    .game-detail-dialog h3{font-size:1.35rem;margin:0 0 8px}
-    .game-detail-dialog h4{margin:18px 0 6px;color:var(--accent)}
-    .game-detail-dialog p,.game-detail-dialog li{color:#c3d0df}
-    .game-detail-dialog .dialog-close{float:right;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:7px 12px;cursor:pointer}
-    .game-meta{color:var(--muted);font-size:.9rem;margin-bottom:15px}
-    .finding{border-left:3px solid var(--blue);background:#15263a;padding:12px 15px;border-radius:0 10px 10px 0;margin:12px 0}
-    .finding strong{color:#d9eaff}
-    .pending-test{border:1px dashed #8b7545;background:#2b261b;border-radius:12px;padding:16px;margin-top:18px}
-
-    .notice{border-left:3px solid var(--warn);padding:14px 17px;background:#2c261b;border-radius:0 12px 12px 0;color:#f4dfb7}
-    .notice p{color:#f4dfb7;margin:0}
-    .code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#08101b;border:1px solid var(--line);border-radius:12px;padding:16px;color:#cfe4ff;font: .9rem/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
-    ul{color:#c3d0df;padding-left:22px}li{margin:7px 0}
-    .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    .lang{border-top:1px solid var(--line);margin-top:28px;padding-top:22px}
-    footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 0 44px;color:var(--muted);font-size:.9rem}
-    @media(max-width:760px){.grid{grid-template-columns:1fr}.split{grid-template-columns:1fr}.hero{padding:58px 0 44px}nav{gap:10px}}
-
-    /* AVOPS2 2027 visual refresh */
-    :root{
-      color-scheme:dark;
-      --bg:#070c16;--panel:#0e1828;--panel2:#14243a;--text:#f4f8ff;
-      --muted:#9fb0c6;--line:#24364d;--accent:#72f0cf;--blue:#86baff;
-      --warn:#ffd58a;--glow:rgba(84,224,199,.18)
-    }
-    html{scroll-padding-top:105px}
-    body{
-      min-height:100vh;
-      background:
-        radial-gradient(ellipse at 12% 4%,rgba(40,103,145,.20),transparent 34%),
-        radial-gradient(ellipse at 88% 20%,rgba(35,139,126,.13),transparent 30%),
-        linear-gradient(180deg,#070c16 0%,#091221 54%,#070c16 100%);
-      color:var(--text);letter-spacing:.005em
-    }
-    body::before{
-      content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;
-      background-image:linear-gradient(rgba(129,170,207,.08) 1px,transparent 1px),
-        linear-gradient(90deg,rgba(129,170,207,.08) 1px,transparent 1px);
-      background-size:52px 52px;
-      mask-image:linear-gradient(to bottom,black,transparent 78%)
-    }
-    .wrap{width:min(1160px,calc(100% - 44px))}
-    header{
-      position:sticky;top:0;z-index:60;padding:13px 0;
-      border-bottom:1px solid rgba(125,166,205,.16);
-      background:rgba(7,12,22,.78);backdrop-filter:blur(18px);
-      box-shadow:0 12px 36px rgba(0,0,0,.16)
-    }
-    .nav{flex-wrap:nowrap}
-    .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:1.02rem;letter-spacing:.13em}
-    .brand-mark{
-      display:grid;place-items:center;width:34px;height:34px;border-radius:11px;
-      color:#061b19;background:linear-gradient(140deg,#a5ffe8,#50cbb4);
-      font-size:1.08rem;font-weight:950;letter-spacing:-.08em;
-      box-shadow:0 0 24px rgba(83,230,198,.25)
-    }
-    nav{gap:5px;align-items:center}
-    nav a{
-      color:#b8c7da;padding:8px 11px;border:1px solid transparent;
-      border-radius:10px;font-size:.85rem;white-space:nowrap;transition:.22s ease
-    }
-    nav a:hover,nav a.active{
-      color:#f5fffc;text-decoration:none;background:rgba(117,240,207,.08);
-      border-color:rgba(117,240,207,.2)
-    }
-    .hero{
-      position:relative;isolation:isolate;min-height:590px;
-      display:flex;flex-direction:column;justify-content:center;
-      padding:92px 0 78px
-    }
-    .hero::before{
-      content:"";position:absolute;z-index:-1;right:-8%;top:12%;width:min(470px,48vw);
-      aspect-ratio:1;border-radius:50%;
-      background:radial-gradient(circle at 36% 34%,rgba(105,240,208,.19),rgba(69,133,192,.09) 38%,transparent 69%);
-      filter:blur(12px);animation:hero-breathe 7s ease-in-out infinite
-    }
-    .hero::after{
-      content:"";position:absolute;z-index:-1;right:3%;top:18%;width:min(340px,37vw);
-      aspect-ratio:1;border:1px solid rgba(124,223,218,.19);border-radius:50%;
-      box-shadow:0 0 0 28px rgba(124,223,218,.025),0 0 0 58px rgba(124,223,218,.018);
-      transform:rotate(-24deg) scaleY(.58);animation:orbit-drift 18s linear infinite
-    }
-    .hero>*{position:relative}
-    .eyebrow{font-size:.73rem;letter-spacing:.19em;color:#80f0d5}
-    h1{
-      max-width:850px;font-size:clamp(3.4rem,9vw,7.4rem);
-      line-height:.94;letter-spacing:-.075em;margin:18px 0 24px;
-      background:linear-gradient(110deg,#fff 8%,#aaf8e4 48%,#88bfff 92%);
-      -webkit-background-clip:text;background-clip:text;color:transparent;
-      text-wrap:balance
-    }
-    .lead{max-width:720px;color:#b9c9dc;font-size:clamp(1.05rem,2vw,1.24rem);line-height:1.8}
-    .status{
-      align-self:flex-start;border:1px solid rgba(255,213,138,.3);
-      background:rgba(93,67,25,.24);color:#ffdda2;padding:8px 13px;
-      backdrop-filter:blur(10px)
-    }
-    .dot{box-shadow:0 0 12px rgba(255,213,138,.7);animation:dot-pulse 2s infinite}
-    .actions{gap:11px;margin-top:31px}
-    .btn{
-      min-height:47px;padding:12px 18px;border-radius:12px;
-      border-color:rgba(135,169,204,.24);background:rgba(15,27,44,.85);
-      transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease
-    }
-    .btn:hover{transform:translateY(-3px);border-color:rgba(114,240,207,.55);box-shadow:0 12px 28px rgba(0,0,0,.22);text-decoration:none}
-    .btn.primary{background:linear-gradient(120deg,#8bffe0,#55d7bb);border-color:#8bffe0;color:#06201a;box-shadow:0 8px 26px rgba(77,221,186,.13)}
-    section{padding:68px 0;scroll-margin-top:96px}
-    section h2{font-size:clamp(1.9rem,4vw,2.65rem);letter-spacing:-.045em;margin-bottom:13px}
-    section h2::after{
-      content:"";display:block;width:54px;height:3px;margin-top:15px;
-      border-radius:3px;background:linear-gradient(90deg,var(--accent),transparent)
-    }
-    section>div>p{max-width:900px;line-height:1.8}
-    .grid{gap:17px}
-    .card{
-      position:relative;overflow:hidden;padding:24px;
-      background:linear-gradient(145deg,rgba(19,34,54,.94),rgba(10,19,32,.96));
-      border:1px solid rgba(127,164,199,.18);border-radius:18px;
-      box-shadow:0 12px 38px rgba(0,0,0,.12);
-      transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease
-    }
-    .card:hover{
-      transform:translateY(-5px);border-color:rgba(114,240,207,.38);
-      box-shadow:0 18px 42px rgba(0,0,0,.22),0 0 30px rgba(79,209,183,.055)
-    }
-    .metric{font-size:1.82rem;letter-spacing:-.04em}
-    .small{color:#9cadc3}
-    .table-wrap{border-color:rgba(127,164,199,.2);box-shadow:0 12px 38px rgba(0,0,0,.12)}
-    table{background:rgba(13,24,40,.96)}
-    th{background:#14263b}
-    tbody tr{transition:background .18s ease}
-    tbody tr:hover{background:rgba(114,240,207,.045)}
-    .compat-filter{transition:.2s ease}
-    .compat-filter:hover{border-color:rgba(114,240,207,.5)}
-    .notice{border-left-color:#e9bd6d;background:rgba(73,54,24,.42)}
-    .code{background:#070e19;border-color:rgba(127,164,199,.2)}
-    .lang{border-color:rgba(127,164,199,.2)}
-    footer{border-color:rgba(127,164,199,.18);background:rgba(4,9,17,.25)}
-    .video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
-    .video-card{
-      display:block;min-width:0;overflow:hidden;border-radius:19px;
-      border:1px solid rgba(127,164,199,.2);
-      background:linear-gradient(150deg,#14263b,#0b1728);
-      color:var(--text);text-decoration:none;
-      box-shadow:0 14px 36px rgba(0,0,0,.2);
-      transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease
-    }
-    .video-card:hover{
-      transform:translateY(-6px);text-decoration:none;
-      border-color:rgba(114,240,207,.55);
-      box-shadow:0 20px 46px rgba(0,0,0,.28),0 0 28px rgba(114,240,207,.07)
-    }
-    .video-thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#101d30}
-    .video-thumb::after{
-      content:"";position:absolute;inset:0;
-      background:linear-gradient(180deg,rgba(3,8,15,.03),rgba(3,8,15,.5))
-    }
-    .video-thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
-    .video-card:hover .video-thumb img{transform:scale(1.055)}
-    .play-icon{
-      position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);
-      display:grid;place-items:center;width:58px;height:58px;padding-left:4px;
-      border-radius:50%;color:#062019;background:rgba(139,255,224,.94);
-      box-shadow:0 0 0 10px rgba(139,255,224,.12),0 8px 24px rgba(0,0,0,.3);
-      font-size:1.25rem;transition:transform .22s ease
-    }
-    .video-card:hover .play-icon{transform:translate(-50%,-50%) scale(1.1)}
-    .video-info{padding:20px 21px 22px}
-    .video-kicker{display:block;color:var(--accent);font-size:.7rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;margin-bottom:9px}
-    .video-info h3{font-size:1.12rem;margin:0 0 8px}
-    .video-info p{font-size:.91rem;line-height:1.65;margin:0;color:#aebed1}
-    .video-open{display:inline-flex;gap:8px;align-items:center;margin-top:15px;color:#9df5de;font-size:.86rem;font-weight:800}
-    .site-loader{
-      position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;
-      padding:24px;background:
-        radial-gradient(ellipse at 50% 42%,rgba(37,117,125,.24),transparent 35%),
-        radial-gradient(ellipse at 50% 100%,rgba(38,82,130,.22),transparent 48%),#050a13;
-      opacity:1;visibility:visible;transition:opacity .7s ease,visibility .7s ease
-    }
-    .site-loader.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
-    .loader-grid{
-      position:absolute;inset:-20%;opacity:.18;pointer-events:none;
-      background-image:linear-gradient(rgba(121,203,207,.14) 1px,transparent 1px),
-        linear-gradient(90deg,rgba(121,203,207,.14) 1px,transparent 1px);
-      background-size:48px 48px;transform:perspective(500px) rotateX(58deg) scale(1.5);
-      mask-image:linear-gradient(transparent,black 30%,black 72%,transparent)
-    }
-    .loader-orbit{
-      position:absolute;width:min(430px,82vw);aspect-ratio:1;border-radius:50%;
-      border:1px solid rgba(109,234,210,.16);
-      box-shadow:0 0 0 25px rgba(109,234,210,.025),0 0 0 58px rgba(109,234,210,.018);
-      transform:rotateX(63deg);animation:orbit-drift 11s linear infinite
-    }
-    .loader-content{position:relative;width:min(440px,100%);text-align:center}
-    .loader-kicker{color:#8ca9c1;font-size:.68rem;font-weight:800;letter-spacing:.23em}
-    .loader-logo{
-      margin:20px 0 12px;font-size:clamp(3.5rem,13vw,5.5rem);font-weight:950;
-      letter-spacing:-.085em;line-height:1;
-      background:linear-gradient(110deg,#fff,#91f5da 52%,#83baff);
-      -webkit-background-clip:text;background-clip:text;color:transparent;
-      filter:drop-shadow(0 0 24px rgba(103,231,204,.16))
-    }
-    .loader-greeting{margin:17px 0 5px;color:#f3fffb;font-size:.98rem;font-weight:850;letter-spacing:.12em}
-    .loader-subtitle{color:#91a8bd;font-size:.86rem;margin:0 0 27px}
-    .loader-track{height:3px;width:min(280px,78%);margin:0 auto;overflow:hidden;background:#1b3040;border-radius:99px}
-    .loader-track span{display:block;width:42%;height:100%;border-radius:99px;background:linear-gradient(90deg,#55cdb6,#b4ffe9);box-shadow:0 0 16px #69e7cd;animation:loader-progress 1.5s ease-in-out infinite}
-    .loader-skip{
-      margin-top:28px;padding:7px 13px;border:1px solid rgba(145,177,202,.22);
-      border-radius:9px;background:rgba(18,33,51,.55);color:#b8c9d9;
-      font:inherit;font-size:.77rem;cursor:pointer
-    }
-    .loader-skip:hover{border-color:rgba(114,240,207,.5);color:#eafff8}
-    .skip-link{
-      position:fixed;left:12px;top:8px;z-index:10000;padding:10px 14px;
-      border-radius:8px;background:#d7fff3;color:#062019;
-      transform:translateY(-150%);font-weight:800
-    }
-    .skip-link:focus{transform:translateY(0)}
-    @keyframes loader-progress{0%{transform:translateX(-120%)}100%{transform:translateX(310%)}}
-    @keyframes hero-breathe{0%,100%{transform:scale(.94);opacity:.7}50%{transform:scale(1.08);opacity:1}}
-    @keyframes orbit-drift{from{rotate:0deg}to{rotate:360deg}}
-    @keyframes dot-pulse{0%,100%{opacity:1}50%{opacity:.45}}
-    @media(max-width:900px){
-      .nav{align-items:flex-start;flex-direction:column;gap:9px}
-      nav{width:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding:2px 0 7px;scrollbar-width:none}
-      nav::-webkit-scrollbar{display:none}
-      .hero{min-height:540px}
-      .video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-    }
-    @media(max-width:600px){
-      .wrap{width:min(100% - 30px,1160px)}
-      header{padding:10px 0}
-      nav a{padding:7px 10px;font-size:.82rem}
-      .hero{min-height:520px;padding:66px 0 55px}
-      .hero::after{right:-13%;top:11%;width:56vw;opacity:.7}
-      .hero::before{right:-20%;width:66vw}
-      h1{font-size:clamp(3.2rem,16vw,5rem)}
-      section{padding:54px 0}
-      .card{padding:20px}
-      .video-grid{grid-template-columns:1fr;gap:14px}
-      .video-info{padding:18px}
-      .actions .btn{width:100%}
-    }
-    @media(prefers-reduced-motion:reduce){
-      *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-    }
-
-  </style>
+  <script src="assets/site.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#top">Skip to content</a>
-<div class="site-loader" id="site-loader" role="status" aria-live="polite" aria-label="Loading AVOPS2">
-  <div class="loader-grid" aria-hidden="true"></div>
-  <div class="loader-orbit" aria-hidden="true"></div>
-  <div class="loader-content">
-    <span class="loader-kicker">AN INDEPENDENT PLAYSTATION 2 PROJECT</span>
-    <div class="loader-logo">AVOPS2</div>
-    <p class="loader-greeting">CHÀO MỪNG ĐẾN VỚI AVOPS2</p>
-    <p class="loader-subtitle">Đang khởi tạo trải nghiệm...</p>
-    <div class="loader-track" aria-hidden="true"><span></span></div>
-    <button class="loader-skip" type="button" id="loader-skip">Bỏ qua màn hình chào</button>
-  </div>
-</div>
-<header>
-  <div class="wrap nav">
-    <a class="brand" href="#top" aria-label="AVOPS2 home"><span class="brand-mark" aria-hidden="true">A</span><span>AVOPS2</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#about">About</a><a href="#progress">Progress</a><a href="#compatibility">Compatibility</a><a href="#videos">Videos</a><a href="#architecture">Architecture</a><a href="#build">Build</a><a href="#license">License</a><a href="downloads.html">Downloads</a>
-    </nav>
-  </div>
-</header>
-<main id="top" tabindex="-1">
-  <div class="wrap hero">
-    <span class="status"><span class="dot"></span> v0.7 (EXPERIMENT) · IN DEVELOPMENT · NIGHTLY BUILDS AVAILABLE</span>
-    <div class="eyebrow" style="margin-top:24px">A native C++ PlayStation 2 emulation project</div>
-    <h1>Meet AVOPS2.</h1>
-    <p class="lead">An experimental PlayStation 2 emulator written in C++17 with a Qt 6 desktop interface. The project is focused on understanding the PS2 hardware, improving performance and fixing compatibility one subsystem at a time.</p>
-    <div class="actions">
-      <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/latest">Download latest Nightly ↗</a>
-      <a class="btn" id="latest-release-link" href="downloads.html">All releases &amp; checksums</a>
-      <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2">Explore source code ↗</a>
-      <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/README.md">Build from source</a>
-      <a class="btn" href="#videos">Watch gameplay videos <span aria-hidden="true">↓</span></a>
-    </div>
-  </div>
-
-  <section id="about"><div class="wrap">
-    <h2>About the project</h2>
-    <div class="grid">
-      <article class="card"><div class="metric">C++17</div><h3>Native core</h3><p>A custom emulator core with an x86-64 dynamic recompiler and hardware-oriented subsystems.</p></article>
-      <article class="card"><div class="metric">Qt 6</div><h3>Desktop interface</h3><p>A Windows desktop interface for selecting a BIOS, opening disc images, viewing logs and controlling emulation.</p></article>
-      <article class="card"><div class="metric">Experimental</div><h3>Work in progress</h3><p>Not a stable release. Compatibility, speed, graphics and audio still need substantial work.</p></article>
-    </div>
-  </div></section>
-
-  <section id="progress"><div class="wrap">
-    <h2>Development progress — v0.7 (EXPERIMENT)</h2>
-    <p>This page combines current and historical test reports. Each game record describes its latest documented result; where a test build was not recorded, the report says so. AVOPS2 v0.7 (EXPERIMENT) remains in active development and is not a stable release.</p>
-    <div class="notice"><p><strong>Important:</strong> Results are build-specific observations. They are not claims of full compatibility, and performance figures must not be treated as guaranteed benchmarks.</p></div>
-  </div></section>
-
-  <section id="compatibility"><div class="wrap">
-    <h2>Game compatibility ranking</h2>
-    <p>Click a game title to open its full test record, including what currently works, observed problems and investigation status. Records below are for <strong>AVOPS2 v0.7 (EXPERIMENT)</strong>.</p>
-    <div class="compat-toolbar" role="group" aria-label="Filter games by compatibility status">
-      <button class="compat-filter" type="button" data-status="All" aria-pressed="true">All <span class="compat-count" data-count="All">8</span></button>
-      <button class="compat-filter" type="button" data-status="Playable" aria-pressed="false">Playable <span class="compat-count" data-count="Playable">0</span></button>
-      <button class="compat-filter" type="button" data-status="In-game" aria-pressed="false">In-game <span class="compat-count" data-count="In-game">6</span></button>
-      <button class="compat-filter" type="button" data-status="Menu" aria-pressed="false">Menu <span class="compat-count" data-count="Menu">1</span></button>
-      <button class="compat-filter" type="button" data-status="Boot" aria-pressed="false">Boot <span class="compat-count" data-count="Boot">0</span></button>
-      <button class="compat-filter" type="button" data-status="Nothing" aria-pressed="false">Nothing <span class="compat-count" data-count="Nothing">0</span></button>
-    </div>
-    <label for="compat-search" class="small">Search tested games</label><br>
-    <input id="compat-search" class="compat-search" type="search" placeholder="Type a game title…" autocomplete="off">
-    <div class="table-wrap" style="margin-top:14px">
-      <table id="compat-table">
-        <thead><tr><th>Rank</th><th>Game — click for details</th><th>Status</th><th>Short result</th></tr></thead>
-        <tbody>
-          <tr data-status="In-game"><td>1</td><td><a class="game-open" href="games/gta-iii.html">Grand Theft Auto III ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; severe performance and compatibility issues remain.</td></tr>
-          <tr data-status="In-game"><td>2</td><td><a class="game-open" href="games/gta-vice-city.html">Grand Theft Auto: Vice City ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing; loading and visual issues remain.</td></tr>
-          <tr data-status="In-game"><td>3</td><td><a class="game-open" href="games/gta-san-andreas.html">Grand Theft Auto: San Andreas ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Las Venturas gameplay reached at approximately 34–35 FPS in the latest reported test; full-game compatibility remains unverified.</td></tr>
-          <tr data-status="In-game"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13 ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; the last detailed observation recorded approximately 7–8 FPS and substantial cutscene visual corruption/noise.</td></tr>
-          <tr data-status="In-game"><td>5</td><td><a class="game-open" href="games/gta-liberty-city-stories.html">Grand Theft Auto: Liberty City Stories ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing at approximately 1–2 FPS; performance is far too low for practical play.</td></tr>
-          <tr data-status="In-game"><td>6</td><td><a class="game-open" href="games/shadow-of-the-colossus.html">Shadow of the Colossus ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached at approximately 6–7 FPS; severe audio distortion makes the experience very poor. Graphics are reported as mostly good; testing is ongoing.</td></tr>
-          <tr data-status="In-game"><td>7</td><td><a class="game-open" href="games/gta-vice-city-stories.html">Grand Theft Auto: Vice City Stories ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached at approximately 10–12 FPS, including outdoors; no graphics glitches observed so far, but audio is severely distorted and slow.</td></tr>
-          <tr data-status="Menu"><td>8</td><td><a class="game-open" href="games/gran-turismo-4.html">Gran Turismo 4 ↗</a></td><td><span class="compat-status menu">Menu</span></td><td>Reaches the car-selection menu; starting a race currently hangs. Visual artifacts remain.</td></tr>
-        </tbody>
-      </table>
-      <div id="compat-empty" class="compat-empty" hidden>No tested games in this category yet. Untested titles are not listed as failures.</div>
-    </div>
-
-    <p class="small" style="margin-top:12px">Status definitions: <strong>Playable</strong> = can play through with no major blocking issues; <strong>In-game</strong> = gameplay is reached but major issues remain; <strong>Menu</strong> = reaches a game menu only; <strong>Boot</strong> = reaches startup/logo only; <strong>Nothing</strong> = tested but no meaningful output. FIFA 15 is awaiting testing and is deliberately excluded from the tested-game ranking.</p>
-  </div></section>
-
-
-  <section id="videos"><div class="wrap">
-    <h2>Gameplay videos</h2>
-    <p>Development footage and test demonstrations from AVOPS2. Select a video to open the original YouTube link in a new tab.</p>
-    <div class="video-grid">
-      <a class="video-card" href="https://www.youtube.com/watch?v=Js7T0DSImRk&amp;t=69s" target="_blank" rel="noopener noreferrer" aria-label="Watch the GTA III demo on YouTube">
-        <div class="video-thumb">
-          <img src="https://img.youtube.com/vi/Js7T0DSImRk/hqdefault.jpg" alt="GTA III AVOPS2 demo thumbnail" loading="lazy">
-          <span class="play-icon" aria-hidden="true">▶</span>
-        </div>
-        <div class="video-info">
-          <span class="video-kicker">DEVELOPMENT DEMO 01</span>
-          <h3>Grand Theft Auto III</h3>
-          <p>Open the original GTA III demonstration video.</p>
-          <span class="video-open">Watch on YouTube <span aria-hidden="true">↗</span></span>
-        </div>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap nav-shell">
+      <a class="brand" href="#home" aria-label="AVOPS2 home">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span><span class="brand-name">AVOPS2</span><span class="brand-caption">PLAYSTATION 2 EMULATOR</span></span>
       </a>
-      <a class="video-card" href="https://www.youtube.com/watch?v=ike7u99B_10&amp;t=91s" target="_blank" rel="noopener noreferrer" aria-label="Watch the GTA San Andreas gameplay demo on YouTube">
-        <div class="video-thumb">
-          <img src="https://img.youtube.com/vi/ike7u99B_10/hqdefault.jpg" alt="GTA San Andreas AVOPS2 gameplay thumbnail" loading="lazy">
-          <span class="play-icon" aria-hidden="true">▶</span>
-        </div>
-        <div class="video-info">
-          <span class="video-kicker">DEVELOPMENT DEMO 02</span>
-          <h3>Grand Theft Auto: San Andreas</h3>
-          <p>Open the original San Andreas gameplay demonstration.</p>
-          <span class="video-open">Watch on YouTube <span aria-hidden="true">↗</span></span>
-        </div>
-      </a>
-      <a class="video-card" href="https://www.youtube.com/watch?v=gX99n_dlqIk&amp;t=24s" target="_blank" rel="noopener noreferrer" aria-label="Watch the FIFA 13 gameplay demo on YouTube">
-        <div class="video-thumb">
-          <img src="https://img.youtube.com/vi/gX99n_dlqIk/hqdefault.jpg" alt="FIFA 13 AVOPS2 gameplay thumbnail" loading="lazy">
-          <span class="play-icon" aria-hidden="true">▶</span>
-        </div>
-        <div class="video-info">
-          <span class="video-kicker">DEVELOPMENT DEMO 03</span>
-          <h3>FIFA 13</h3>
-          <p>FIFA 13 gameplay demonstration; the current compatibility report is IN-GAME.</p>
-          <span class="video-open">Watch on YouTube <span aria-hidden="true">↗</span></span>
-        </div>
-      </a>
+      <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false">
+        <span aria-hidden="true">☰</span>
+      </button>
+      <nav class="nav-links" id="site-navigation" aria-label="Main navigation">
+        <a href="#home">Home</a>
+        <a href="#compatibility">Compatibility</a>
+        <a href="#reports">Game Reports</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#videos">Videos</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="#changelog">Changelog</a>
+        <a href="#documentation">Documentation</a>
+        <a href="#about">About AVOPS2</a>
+      </nav>
     </div>
-  </div></section>
+  </header>
 
-  <section id="architecture"><div class="wrap">
-    <h2>Inside the emulator</h2>
-    <div class="grid">
-      <article class="card"><h3>Emotion Engine (EE)</h3><p>Interpreter and x64 dynamic recompiler for the PS2 main CPU.</p></article>
-      <article class="card"><h3>Vector Units</h3><p>VU0 interpreter and VU1 JIT, with VIF and DMA-related functionality.</p></article>
-      <article class="card"><h3>Graphics Synthesizer (GS)</h3><p>CPU software renderer with an AVX2 JIT path; experimental Vulkan renderer also exists.</p></article>
-      <article class="card"><h3>IPU</h3><p>MPEG-1/2 video decoding support for the PS2 image processing unit.</p></article>
-      <article class="card"><h3>SPU2 audio</h3><p>Audio output is implemented, but stutter and timing issues remain.</p></article>
-      <article class="card"><h3>CDVD and IOP</h3><p>Disc-image handling and the I/O processor are part of the ongoing compatibility work.</p></article>
-    </div>
-    <p style="margin-top:16px">Synthetic Linux single-core tests reported approximate speedups of 4.5–5.6× for EE JIT, around 6× for VU1 JIT, and 2–4× for GS JIT in several drawing workloads. These are subsystem microbenchmarks, not in-game FPS results.</p>
-  </div></section>
-
-  <section id="build"><div class="wrap">
-    <h2>Download or build AVOPS2 on Windows</h2>
-    <p>Windows x64 Nightly packages are now available as experimental pre-releases. Download the Software GS package for CPU-based rendering, or choose Vulkan GS for the Vulkan graphics backend. These are development builds, not stable releases.</p>
-    <div class="grid" style="margin:18px 0 26px">
-      <article class="card">
-        <div class="metric">Software GS</div>
-        <h3>Windows x64 · Nightly pre-release</h3>
-        <p>CPU-based Graphics Synthesizer renderer. Published 1 January 2027 · ZIP size 31.4 MiB.</p>
-        <div class="actions">
-          <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/nightly-53acc20ca883/AVOPS2-nightly-53acc20ca883.zip">Download ZIP ↗</a>
-          <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/tag/nightly-53acc20ca883">Release notes ↗</a>
-          <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/nightly-53acc20ca883/AVOPS2-nightly-53acc20ca883.sha256">SHA-256 file ↗</a>
+  <main id="main-content">
+    <section class="wrap hero" id="home" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <span class="hero-status"><span class="status-light" aria-hidden="true"></span> IN ACTIVE DEVELOPMENT · EXPERIMENTAL</span>
+        <p class="eyebrow" style="margin-top:24px">An independent PlayStation 2 project</p>
+        <h1 id="hero-title">AVOPS2<span class="hero-title-line">A new perspective on the PS2.</span></h1>
+        <p class="hero-lead">A work-in-progress PlayStation 2 emulator built from the ground up. AVOPS2 explores the hardware one subsystem at a time, with every compatibility report grounded in an actual test record.</p>
+        <div class="button-row">
+          <a class="button primary" href="#compatibility">Explore compatibility <span aria-hidden="true">↓</span></a>
+          <a class="button" href="downloads.html">All downloads &amp; checksums <span aria-hidden="true">↗</span></a>
+          <a class="button" href="#documentation">Project documentation <span aria-hidden="true">↓</span></a>
         </div>
-        <p class="small">SHA-256: <code>2ab40ab0a3046b43964601428d763ef5bd8214dc944da9095ee4f6205d66ddf4</code></p>
-      </article>
-      <article class="card">
-        <div class="metric">Vulkan GS</div>
-        <h3>Windows x64 · Nightly pre-release</h3>
-        <p>Vulkan compute graphics backend. Requires a Vulkan-capable GPU and working driver/runtime. Published 1 January 2027 · ZIP size 40.4 MiB.</p>
-        <div class="actions">
-          <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/vulkan-nightly-53acc20ca883/AVOPS2-Vulkan-nightly-53acc20ca883.zip">Download ZIP ↗</a>
-          <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/tag/vulkan-nightly-53acc20ca883">Release notes ↗</a>
-          <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/vulkan-nightly-53acc20ca883/AVOPS2-Vulkan-nightly-53acc20ca883.sha256">SHA-256 file ↗</a>
+        <div class="hero-facts" aria-label="Project technologies">
+          <span><strong>C++17</strong> emulator core</span>
+          <span><strong>Qt 6</strong> desktop interface</span>
+          <span><strong>Windows x64</strong> experimental builds</span>
         </div>
-        <p class="small">SHA-256: <code>544733c03b4cc9e6fe03031e1953013147cb8d99241a60d176dbdc38cfe032ed</code></p>
-      </article>
+      </div>
+
+      <div class="boot-stage" aria-hidden="true">
+        <div class="loader-grid"></div>
+        <div class="loader-orbit"></div>
+        <div class="loader-content">
+          <span class="loader-kicker">AN INDEPENDENT PLAYSTATION 2 PROJECT</span>
+          <div class="loader-logo">AVOPS2</div>
+          <p class="loader-greeting">WELCOME TO AVOPS2</p>
+          <p class="loader-subtitle">A new perspective on the PS2.</p>
+          <div class="loader-track"><span></span></div>
+        </div>
+        <div class="boot-caption">SYSTEM <strong>READY</strong> · DEVELOPMENT BUILD</div>
+      </div>
+    </section>
+
+    <section class="section divided" aria-label="Current compatibility summary">
+      <div class="wrap">
+        <div class="grid-3 project-cards">
+          <article class="card"><span class="metric-number" data-stat="reports">9</span><span class="metric-caption">documented game reports</span></article>
+          <article class="card"><span class="metric-number" data-stat="ingame">8</span><span class="metric-caption">currently classified In-game</span></article>
+          <article class="card"><span class="metric-number" data-stat="menu">1</span><span class="metric-caption">currently classified Menu</span></article>
+        </div>
+        <p class="compatibility-note">Live counts are derived from the published game report pages. Results are build-specific observations, not a promise of full compatibility or a guaranteed frame rate.</p>
+      </div>
+    </section>
+
+    <section class="section divided" id="compatibility" aria-labelledby="compatibility-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Tested games · current records</span>
+            <h2 id="compatibility-title">Compatibility, without the guesswork.</h2>
+            <p class="section-intro">Search the documented game tests and filter by the original compatibility categories. Open any title to read the complete report and its recorded limitations.</p>
+          </div>
+          <p class="metric-caption" data-report-summary aria-live="polite">9 reports · 8 In-game · 1 Menu</p>
+        </div>
+
+        <div class="compat-toolbar" role="group" aria-label="Filter game reports by compatibility category">
+          <button class="compat-filter" type="button" data-status="All" aria-pressed="true">All <span class="compat-count" data-count="All">9</span></button>
+          <button class="compat-filter" type="button" data-status="Playable" aria-pressed="false">Playable <span class="compat-count" data-count="Playable">0</span></button>
+          <button class="compat-filter" type="button" data-status="In-game" aria-pressed="false">In-game <span class="compat-count" data-count="In-game">8</span></button>
+          <button class="compat-filter" type="button" data-status="Menu" aria-pressed="false">Menu <span class="compat-count" data-count="Menu">1</span></button>
+          <button class="compat-filter" type="button" data-status="Boot" aria-pressed="false">Boot <span class="compat-count" data-count="Boot">0</span></button>
+          <button class="compat-filter" type="button" data-status="Nothing" aria-pressed="false">Nothing <span class="compat-count" data-count="Nothing">0</span></button>
+        </div>
+        <label class="search-label" for="compat-search">Find a game by title or report details</label>
+        <input class="compat-search" id="compat-search" type="search" placeholder="Try “Gran Turismo” or “audio”" autocomplete="off">
+
+        <div class="table-scroll">
+          <table id="compat-table">
+            <caption class="visually-hidden">AVOPS2 game compatibility reports and their current status</caption>
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">Game</th><th scope="col">Status</th><th scope="col">Latest documented result</th></tr>
+            </thead>
+            <tbody>
+              <tr data-status="In-game"><td>1</td><td><a class="game-open" href="games/gta-iii.html">Grand Theft Auto III</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; severe performance and compatibility issues remain.</td></tr>
+              <tr data-status="In-game"><td>2</td><td><a class="game-open" href="games/gta-vice-city.html">Grand Theft Auto: Vice City</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing; loading and visual issues remain.</td></tr>
+              <tr data-status="In-game"><td>3</td><td><a class="game-open" href="games/gta-san-andreas.html">Grand Theft Auto: San Andreas</a></td><td><span class="compat-status ingame">In-game</span></td><td>Las Venturas gameplay reached at approximately 34–35 FPS in the latest reported test; full-game compatibility remains unverified.</td></tr>
+              <tr data-status="In-game"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; the last detailed observation recorded approximately 7–8 FPS and substantial cutscene visual corruption/noise.</td></tr>
+              <tr data-status="In-game"><td>5</td><td><a class="game-open" href="games/gta-liberty-city-stories.html">Grand Theft Auto: Liberty City Stories</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing at approximately 1–2 FPS; performance is far too low for practical play.</td></tr>
+              <tr data-status="In-game"><td>6</td><td><a class="game-open" href="games/shadow-of-the-colossus.html">Shadow of the Colossus</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached at approximately 6–7 FPS; severe audio distortion makes the experience very poor. Graphics are reported as mostly good; testing is ongoing.</td></tr>
+              <tr data-status="In-game"><td>7</td><td><a class="game-open" href="games/gta-vice-city-stories.html">Grand Theft Auto: Vice City Stories</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached at approximately 10–12 FPS, including outdoors; no graphics glitches observed so far, but audio is severely distorted and slow.</td></tr>
+              <tr data-status="Menu"><td>8</td><td><a class="game-open" href="games/gran-turismo-4.html">Gran Turismo 4</a></td><td><span class="compat-status menu">Menu</span></td><td>Reaches the car-selection menu; starting a race currently hangs. Visual artifacts remain.</td></tr>
+              <tr data-status="In-game"><td>9</td><td><a class="game-open" href="games/god-of-war-ii.html">God of War II</a></td><td><span class="compat-status ingame">In-game</span></td><td>The game reaches gameplay; reported performance is around 6–10 FPS and audio is unstable/choppy.</td></tr>
+            </tbody>
+          </table>
+          <p class="compat-empty" id="compat-empty" role="status" hidden>No reports match that search or category. Try a different title or status.</p>
+        </div>
+        <p class="compatibility-note">Status definitions: <strong>Playable</strong> = tested through with no major blocking issues; <strong>In-game</strong> = gameplay reached but major issues remain; <strong>Menu</strong> = reaches a game menu only; <strong>Boot</strong> = reaches startup/logo only; <strong>Nothing</strong> = tested but no meaningful output. Untested titles are not listed as failures.</p>
+      </div>
+    </section>
+
+    <section class="section divided" id="reports" aria-labelledby="reports-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Individual test records</span>
+            <h2 id="reports-title">Every game has its own report.</h2>
+            <p class="section-intro">The directory below is built from the same report inventory as the compatibility dashboard. Each title links directly to its existing report URL.</p>
+          </div>
+          <a class="button subtle" href="#compatibility">Back to compatibility dashboard ↑</a>
+        </div>
+        <div class="report-cards" id="report-cards"></div>
+        <p class="compatibility-note">Report details, original URLs, test observations, hardware, log excerpts, source references and submitted evidence remain on their individual pages.</p>
+      </div>
+    </section>
+
+    <section class="section divided" id="screenshots" aria-labelledby="screenshots-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Captured test evidence</span>
+            <h2 id="screenshots-title">From the test bench.</h2>
+            <p class="section-intro">Only evidence already attached to an AVOPS2 report is shown here. No screenshot has been recreated or presented as a new emulator capture.</p>
+          </div>
+        </div>
+        <article class="card evidence-card">
+          <a href="https://github.com/user-attachments/assets/ad71286f-8b5d-4df9-82ba-3bc301310905" target="_blank" rel="noopener noreferrer" aria-label="Open the original God of War II test screenshot">
+            <img class="evidence-image" src="https://github.com/user-attachments/assets/ad71286f-8b5d-4df9-82ba-3bc301310905" alt="User-submitted God of War II gameplay screenshot from the original compatibility report" loading="lazy" decoding="async">
+          </a>
+          <div class="evidence-copy">
+            <span class="card-label">Community test · God of War II</span>
+            <h3>Original report screenshot</h3>
+            <p>Submitted with the God of War II test report. The report records Windows 11, Intel UHD Graphics, and gameplay at approximately 6–10 FPS; its full test details and log remain unchanged.</p>
+            <p class="evidence-source">Source: <a href="games/god-of-war-ii.html">God of War II report</a> · <a href="https://github.com/khanhthin90-pixel/AVOPS2/issues/7" target="_blank" rel="noopener noreferrer">original Issue #7</a></p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section divided" id="videos" aria-labelledby="videos-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Development footage</span>
+            <h2 id="videos-title">See AVOPS2 in motion.</h2>
+            <p class="section-intro">Original YouTube demonstrations already linked by the project. Each opens the source video in a new tab.</p>
+          </div>
+        </div>
+        <div class="video-grid">
+          <a class="video-card" href="https://www.youtube.com/watch?v=Js7T0DSImRk&amp;t=69s" target="_blank" rel="noopener noreferrer" aria-label="Watch the Grand Theft Auto III development demo on YouTube">
+            <div class="video-thumb video-art video-art-gta3" aria-hidden="true"><span class="video-art-label">DEVELOPMENT DEMO · 01</span><span class="video-art-mark">AVOPS2</span><span class="video-art-title">GRAND THEFT<br>AUTO III</span><span class="play-icon">▶</span></div>
+            <div class="video-info"><span class="video-label">Development demo 01</span><h3>Grand Theft Auto III</h3><p>Open the original GTA III demonstration video.</p></div>
+          </a>
+          <a class="video-card" href="https://www.youtube.com/watch?v=ike7u99B_10&amp;t=91s" target="_blank" rel="noopener noreferrer" aria-label="Watch the Grand Theft Auto San Andreas gameplay demo on YouTube">
+            <div class="video-thumb video-art video-art-san-andreas" aria-hidden="true"><span class="video-art-label">DEVELOPMENT DEMO · 02</span><span class="video-art-mark">AVOPS2</span><span class="video-art-title">SAN<br>ANDREAS</span><span class="play-icon">▶</span></div>
+            <div class="video-info"><span class="video-label">Development demo 02</span><h3>Grand Theft Auto: San Andreas</h3><p>Open the original San Andreas gameplay demonstration.</p></div>
+          </a>
+          <a class="video-card" href="https://www.youtube.com/watch?v=gX99n_dlqIk&amp;t=24s" target="_blank" rel="noopener noreferrer" aria-label="Watch the FIFA 13 gameplay demo on YouTube">
+            <div class="video-thumb video-art video-art-fifa" aria-hidden="true"><span class="video-art-label">DEVELOPMENT DEMO · 03</span><span class="video-art-mark">AVOPS2</span><span class="video-art-title">FIFA<br>13</span><span class="play-icon">▶</span></div>
+            <div class="video-info"><span class="video-label">Development demo 03</span><h3>FIFA 13</h3><p>FIFA 13 gameplay demonstration; the current report status is In-game.</p></div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section divided" id="downloads" aria-labelledby="downloads-title">
+      <div class="wrap">
+        <div class="grid-2">
+          <div>
+            <span class="section-kicker">Windows x64 · experimental builds</span>
+            <h2 id="downloads-title">Try a development build.</h2>
+            <p class="section-intro">Software GS and Vulkan GS nightly packages are listed in the generated release catalog, with their release notes and SHA-256 checksums.</p>
+            <div class="button-row section-action">
+              <a class="button primary" id="latest-release-link" href="downloads.html">Downloads &amp; release history <span aria-hidden="true">↗</span></a>
+              <a class="button" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/latest" target="_blank" rel="noopener noreferrer">Latest GitHub release <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <aside class="callout">
+            <p><strong>Experimental, not stable.</strong> Builds do not include a PlayStation 2 BIOS or commercial game files. Use your own legally obtained files, and check the published SHA-256 checksum before running a download.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section divided" id="changelog" aria-labelledby="changelog-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Latest development notes · 1 January 2027</span>
+            <h2 id="changelog-title">Small steps, closer to the machine.</h2>
+            <p class="section-intro">Recent project updates, summarized from the repository changelog. Performance figures below are the specific tests recorded there, not universal game benchmarks.</p>
+          </div>
+          <a class="button subtle" href="CHANGELOG.md">Read the complete changelog ↗</a>
+        </div>
+        <div class="update-list">
+          <article class="card update-row">
+            <div class="update-date">01 Jan 2027</div>
+            <div><h3>More towers in the PS2 boot screen</h3><p>Added an option to build the full tower history in BIOS v2.30, using the BIOS’s own tower-rendering path.</p><p class="update-fact">The recorded visual comparison matched with the option both enabled and disabled.</p></div>
+          </article>
+          <article class="card update-row">
+            <div class="update-date">01 Jan 2027</div>
+            <div><h3>EE JIT work for VU0 instructions</h3><p>More VU0 macro instructions now execute directly through the x64 JIT path, with additional differential tests.</p><p class="update-fact">The BIOS System Configuration test recorded 32.6 → 33.4 median FPS; the changelog notes this is within measurement noise.</p></div>
+          </article>
+          <article class="card update-row">
+            <div class="update-date">01 Jan 2027</div>
+            <div><h3>Less CPU fallback during the PS2 logo</h3><p>The Vulkan GS path now narrows sprite feedback checks to sampled texels, reducing CPU fallback in the recorded BIOS boot test.</p><p class="update-fact">In the logged 10-frame segment, CPU fallback draws went from 668 to 0; GPU performance on physical hardware is not yet measured.</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section divided" id="documentation" aria-labelledby="documentation-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">Project guide</span>
+            <h2 id="documentation-title">Understand the work in progress.</h2>
+            <p class="section-intro">Learn how to build AVOPS2, read the test reports and follow the hardware-focused regression work.</p>
+          </div>
+        </div>
+        <div class="grid-3 docs-grid">
+          <article class="card">
+            <span class="card-label">Getting started</span>
+            <h3>Build and run</h3>
+            <p>The repository guide covers the Windows toolchain, build scripts, BIOS setup and emulator controls.</p>
+            <a class="text-link" href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/README.md" target="_blank" rel="noopener noreferrer">Open README ↗</a>
+          </article>
+          <article class="card">
+            <span class="card-label">Graphics testing</span>
+            <h3>Visual regression</h3>
+            <p>Read how BIOS frame captures and rendering comparisons are used to investigate regressions.</p>
+            <a class="text-link" href="docs/BIOS_VISUAL_REGRESSION.md">Open test notes ↗</a>
+          </article>
+          <article class="card">
+            <span class="card-label">Test methodology</span>
+            <h3>Compatibility reports</h3>
+            <p>Every listed status links to an individual test record. Hardware and performance are shown only where a report provides them.</p>
+            <a class="text-link" href="#compatibility">Browse game reports ↓</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section divided" id="about" aria-labelledby="about-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">About AVOPS2</span>
+            <h2 id="about-title">Built to learn how the console works.</h2>
+            <p class="section-intro">AVOPS2 is an independent experimental emulator project, written in C++17 with a Qt 6 desktop interface. It is not a stable release and is not affiliated with Sony.</p>
+          </div>
+        </div>
+        <div class="grid-3">
+          <article class="card"><span class="metric-number">EE · IOP</span><h3>CPU and system</h3><p>Emotion Engine execution, an I/O processor, disc handling, DMA and synchronization are developed and tested as the project grows.</p></article>
+          <article class="card"><span class="metric-number">VU · GS</span><h3>Graphics and vectors</h3><p>Vector-unit execution and a software Graphics Synthesizer are joined by an experimental Vulkan renderer.</p></article>
+          <article class="card"><span class="metric-number">IPU · SPU2</span><h3>Media and audio</h3><p>MPEG video and audio paths are present, but speed, timing, sound quality and game compatibility remain active work.</p></article>
+        </div>
+        <div class="button-row section-action">
+          <a class="button primary" href="https://github.com/khanhthin90-pixel/AVOPS2" target="_blank" rel="noopener noreferrer">Explore the source <span aria-hidden="true">↗</span></a>
+          <a class="button" href="https://github.com/khanhthin90-pixel/AVOPS2/issues" target="_blank" rel="noopener noreferrer">Report an issue <span aria-hidden="true">↗</span></a>
+          <a class="button" href="LICENSE_AUDIT.md">License review notes <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="project-note" style="margin-top:20px">PlayStation is a trademark of Sony Interactive Entertainment. AVOPS2 is an independent project and is not endorsed by or affiliated with Sony. The repository’s MIT license has not yet been confirmed as appropriate for every file and component; see the license audit for current review details.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="project-footer">
+    <div class="wrap footer-row">
+      <p>AVOPS2 · Independent experimental PlayStation 2 emulator project.</p>
+      <div class="footer-links">
+        <a href="#home">Back to top ↑</a>
+        <a href="https://github.com/khanhthin90-pixel/AVOPS2" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a href="robots.txt">Robots</a>
+      </div>
     </div>
-    <p class="small">Both packages were built from source commit <code>53acc20ca88397708a0521d007ee993f168e6657</code>. The release notes include build validation details. Neither package includes a PS2 BIOS or commercial game files. Check the SHA-256 value against the accompanying checksum file before running a downloaded ZIP.</p>
-    <h3>Build from source</h3>
-    <p>Prefer to compile the emulator yourself? Follow the steps below. The included batch files configure and build the selected graphics backend automatically.</p>
-    <article class="card" style="margin-bottom:16px">
-      <h3>1. Prepare the required tools</h3>
-      <ul>
-        <li>64-bit Windows and an x86-64 CPU</li>
-        <li>Visual Studio 2026 with <strong>Desktop development with C++</strong></li>
-        <li>CMake and Ninja</li>
-        <li>Qt 6, 64-bit, with Widgets and Multimedia for the selected compiler</li>
-        <li>Your own legally obtained PS2 BIOS image</li>
-      </ul>
-      <p class="small">The scripts search for tools that are already installed. They do not download or install Visual Studio, Qt, CMake, Ninja, or the Vulkan SDK for you.</p>
-    </article>
-    <article class="card" style="margin-bottom:16px">
-      <h3>2. Download the AVOPS2 source folder</h3>
-      <code class="code">git clone https://github.com/khanhthin90-pixel/AVOPS2.git
-cd AVOPS2</code>
-      <p class="small" style="margin-top:10px">Alternatively, download the repository as a ZIP and extract it. Run the batch file from the AVOPS2 project folder.</p>
-    </article>
-    <h3>3. Choose how to run AVOPS2</h3>
-    <div class="grid" style="margin-top:12px">
-      <article class="card">
-        <h3>chay.bat — CPU / Software GS</h3>
-        <code class="code">chay.bat</code>
-        <p>Double-click <strong>chay.bat</strong>. This builds AVOPS2 with the software Graphics Synthesizer renderer, so graphics rendering is handled by the CPU rather than the Vulkan GPU renderer.</p>
-      </article>
-      <article class="card">
-        <h3>chay_vulkan.bat — Vulkan GPU</h3>
-        <code class="code">chay_vulkan.bat</code>
-        <p>Double-click <strong>chay_vulkan.bat</strong> to select the experimental Vulkan renderer for the Graphics Synthesizer (GS). This uses a compatible GPU through Vulkan for graphics; the CPU still runs the other emulated PS2 components.</p>
-        <p class="small">Requires the Vulkan SDK at build time and a Vulkan-capable GPU with a working driver. Vulkan support is optional and may not be built if the SDK or shader compiler is missing.</p>
-      </article>
-    </div>
-    <div class="notice" style="margin-top:16px">
-      <p><strong>That's it:</strong> wait for the batch file to finish configuring and compiling the project. When the build succeeds, it automatically opens the AVOPS2 application window. The first build may take a while. If the build fails, check <strong>chay_log.txt</strong> in the project folder.</p>
-    </div>
-    <p class="small" style="margin-top:16px">AVOPS2 does not include a PS2 BIOS or commercial game files. Select your own legally obtained BIOS in the emulator before running a game. For manual build commands and additional troubleshooting, see the <a href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/README.md">repository README</a>.</p>
-  </div></section>
-
-  <section id="license"><div class="wrap">
-    <h2>License and code provenance</h2>
-    <div class="notice"><p>The repository contains an MIT LICENSE file, but the project has <strong>not yet confirmed that MIT is appropriate for every file and component</strong>. Code provenance and referenced data tables are still being reviewed. Do not interpret the presence of that file as a completed clearance of the entire repository.</p></div>
-    <p style="margin-top:16px">See the <a href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/LICENSE_AUDIT.md">license audit</a> for the current review scope, unresolved provenance questions and follow-up work.</p>
-    <p>Technical references include <a href="https://israpps.github.io/ps2tek/">PS2TEK</a> and the <a href="https://github.com/PCSX2/pcsx2">PCSX2 project</a>.</p>
-  </div></section>
-
-  <section><div class="wrap lang">
-    <h2>Giới thiệu bằng tiếng Việt</h2>
-    <p><strong>AVOPS2</strong> là dự án giả lập PlayStation 2 thử nghiệm, viết bằng C++17 và sử dụng Qt 6 cho giao diện. Phiên bản dự án hiện tại là <strong>v0.7 (EXPERIMENT)</strong>; hai gói Nightly Windows x64 (Software GS và Vulkan GS) đã được xuất bản dưới dạng bản thử nghiệm pre-release, chưa phải bản ổn định.</p>
-    <p>Trong lần thử nghiệm gameplay GTA San Andreas mới nhất được báo cáo ngày 1/1/2027 tại Las Venturas, tốc độ đạt khoảng <strong>34–35 FPS</strong>. Đây là kết quả của một khu vực cụ thể, không phải benchmark cho toàn bộ trò chơi. Kết quả cũ 12–14 FPS không còn đại diện cho lần thử nghiệm mới nhất này; hiệu năng và độ tương thích vẫn thay đổi theo game, khu vực, cấu hình và phiên bản build.</p>
-    <p>Có thể tải trực tiếp <a href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/nightly-53acc20ca883/AVOPS2-nightly-53acc20ca883.zip">bản Software GS</a> hoặc <a href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/vulkan-nightly-53acc20ca883/AVOPS2-Vulkan-nightly-53acc20ca883.zip">bản Vulkan GS</a>; xem đầy đủ phiên bản, ghi chú và checksum tại <a href="downloads.html">trang Downloads &amp; Release History</a>. Nếu muốn tự build từ mã nguồn, dùng <strong>chay.bat</strong> cho Software GS hoặc <strong>chay_vulkan.bat</strong> cho Vulkan GS. Bản Vulkan cần GPU và driver Vulkan tương thích. AVOPS2 không kèm BIOS PS2 hoặc ISO trò chơi; người dùng phải tự cung cấp các tệp hợp pháp của mình và không tải chúng lên repository.</p>
-    <p>Giấy phép MIT trong repository chưa được xác nhận là phù hợp cho toàn bộ nội dung; quá trình rà soát nguồn gốc mã vẫn đang tiếp tục.</p>
-    <div class="actions"><a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Mở repository AVOPS2 ↗</a><a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/issues">Báo lỗi trên GitHub</a></div>
-  </div></section>
-</main>
-<footer><div class="wrap">
-  <p>AVOPS2 is an independent experimental software project. PlayStation is a trademark of Sony Interactive Entertainment. This project is not affiliated with or endorsed by Sony.</p>
-  <p>Project source: <a href="https://github.com/khanhthin90-pixel/AVOPS2">github.com/khanhthin90-pixel/AVOPS2</a></p>
-</div></footer>
-
-  <script>
-    (() => {
-      const loader = document.getElementById('site-loader');
-      const skip = document.getElementById('loader-skip');
-      if (!loader) return;
-      let dismissed = false;
-      const dismiss = () => {
-        if (dismissed) return;
-        dismissed = true;
-        loader.classList.add('is-hidden');
-        window.setTimeout(() => loader.remove(), 850);
-      };
-      if (skip) skip.addEventListener('click', dismiss);
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const afterLoad = () => window.setTimeout(dismiss, reduced ? 0 : 1050);
-      if (document.readyState === 'complete') afterLoad();
-      else window.addEventListener('load', afterLoad, { once: true });
-      window.setTimeout(dismiss, 4200);
-
-      const links = [...document.querySelectorAll('header nav a[href^="#"]')];
-      const observed = links
-        .map(link => ({ link, section: document.querySelector(link.getAttribute('href')) }))
-        .filter(item => item.section);
-      if ('IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(entries => {
-          entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-            observed.forEach(item => {
-              if (item.section === entry.target) item.link.classList.add('active');
-              else item.link.classList.remove('active');
-            });
-          });
-        }, { rootMargin: '-28% 0px -62% 0px', threshold: 0 });
-        observed.forEach(item => observer.observe(item.section));
-      }
-    })();
-  </script>
-
-  <script>
-    (() => {
-      const buttons = [...document.querySelectorAll('.compat-filter')];
-      const rows = [...document.querySelectorAll('#compat-table tbody tr')];
-      const search = document.getElementById('compat-search');
-      const empty = document.getElementById('compat-empty');
-      let activeStatus = 'All';
-      const update = () => {
-        const query = search.value.trim().toLowerCase();
-        let visible = 0;
-        rows.forEach(row => {
-          const matchesStatus = activeStatus === 'All' || row.dataset.status === activeStatus;
-          const matchesQuery = row.innerText.toLowerCase().includes(query);
-          row.hidden = !(matchesStatus && matchesQuery);
-          if (!row.hidden) visible++;
-        });
-        empty.hidden = visible !== 0;
-      };
-      buttons.forEach(button => button.addEventListener('click', () => {
-        activeStatus = button.dataset.status;
-        buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-        update();
-      }));
-      search.addEventListener('input', update);
-
-      update();
-    })();
-  </script>
+  </footer>
 </body>
 </html>
