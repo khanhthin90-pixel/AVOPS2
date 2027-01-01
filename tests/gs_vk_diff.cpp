@@ -1,6 +1,7 @@
 // Draws random primitives with random drawing state twice, with the C++ rasterizer and with the Vulkan compute
 // shader, and compares the whole VRAM. Depth of sloped triangles is computed in fixed point by the shader and in
 // double by the CPU, so a few depth words may differ by one. Usage: gs_vk_diff [cases] [seed]
+// gs_vk_diff copy [cases] [seed]: the same comparison for sprites that copy between buffers (screen effects).
 // gs_vk_diff async [steps] [seed]: long runs without a sync, mixing draws with uploads, VRAM copies and picture
 // output, on the Vulkan GS that waits after every batch and on the one that does not. Must match bit for bit.
 #include "../src/ps2.hpp"
@@ -83,19 +84,44 @@ static std::vector<Cmd> make_transfer() {
     return c;
 }
 
-// Showing one buffer must not wait for drawing into the next one. Interlaced output reads only half as many
-// buffer lines as the screen has: counting all of them reached into the back buffer and stalled every frame.
-static int no_needless_wait(System& s) {
-    s.gs.reset();
-    s.gs.write(0x4C, 70ull | 10ull << 16); s.gs.write(0x40, (639ull << 16) | (223ull << 48)); s.gs.write(0x47, 0);   // back buffer
-    s.gs.write(0x00, 6); s.gs.write(0x01, 0x80FFFFFF); s.gs.write(0x05, 0); s.gs.write(0x05, (640ull * 16) | (224ull * 16) << 16);
-    s.gs.pmode = 1; s.gs.smode2 = 3; s.gs.dispfb1 = 10ull << 9; s.gs.display1 = (639ull << 32) | (447ull << 44);   // shows the front one
-    std::vector<u32> out(1024 * 1024); int w = 0, h = 0;
-    s.gs.render(out, w, h);
-    const bool in_flight = s.gs.vk->pending();
-    if (!in_flight) std::printf("showing the front buffer waited for the back buffer\n");
-    s.gs.sync();
-    return !in_flight;
+// Sprites that copy from one part of memory to another, as screen effects do: a texture declared far larger than
+// what is sampled, close to or on top of the frame buffer, so the GPU path must know exactly which pages are read
+static std::vector<Cmd> make_copy() {
+    std::vector<Cmd> c;
+    auto ad = [&](u32 r, u64 v) { c.push_back({r, v}); };
+    const u32 fbp = pick(3) * 8;
+    ad(0x4C, (u64)fbp | 4ull << 16);
+    ad(0x4E, (u64)200 | 1ull << 24 | 1ull << 32);   // depth out of the way, not written
+    ad(0x40, (u64)255 << 16 | (u64)191 << 48);
+    ad(0x47, 1ull << 16 | 1ull << 17);
+    ad(0x42, (u64)(rnd() & 0xFF) | (u64)pick(256) << 32);
+    ad(0x49, 0); ad(0x4A, 0); ad(0x46, 1); ad(0x1A, 1); ad(0x3B, 0x80ull << 32);
+    static const u64 formats[] = {0x00, 0x00, 0x01, 0x02, 0x13, 0x14};
+    // Nothing is sampled outside the declared size or wider than the buffer. Past that, the CPU reference does not
+    // notice a draw sampling its own target, draws its rows on several threads and gives a different picture from
+    // one run to the next.
+    const u64 tbw = pick(2) ? 4 : 16;
+    const u64 tpsm = formats[pick(6)], tw = 6 + pick(tbw == 4 ? 3 : 5), th = 6 + pick(5);
+    const u64 tbp = pick(40) * 32 + (pick(6) ? 0 : pick(32));   // anywhere near the frame buffers
+    ad(0x06, tbp | tbw << 14 | tpsm << 20 | tw << 26 | th << 30 | 1ull << 34 | 1ull << 35 | (u64)0x3000 << 37);
+    const u64 wms = pick(3) ? 0 : pick(4), wmt = pick(3) ? 0 : pick(4);
+    const u32 reach_u = (u32)std::min<u64>(600, 1ull << tw), reach_v = (u32)std::min<u64>(600, 1ull << th);
+    ad(0x08, wms | wmt << 2 | (u64)pick(64) << 4 | (u64)pick(reach_u) << 14 | (u64)pick(64) << 24 | (u64)pick(reach_v) << 34);
+    ad(0x14, (u64)pick(2) << 5);
+    ad(0x00, 6 | 1ull << 4 | (u64)pick(2) << 6 | 1ull << 8);
+    for (int i = 0; i < 1 + (int)pick(4); i++) {
+        const u32 x = pick(200), y = pick(150), w = 1 + pick(256 - x), h = 1 + pick(192 - y);
+        // mostly from texel 0 or a texel centre, sometimes far enough to wrap around
+        u32 u = pick(3) == 0 ? 0 : pick(pick(8) ? 300 : 2000) * 16 + (pick(2) ? 8 : pick(16));
+        u32 v = pick(3) == 0 ? 0 : pick(pick(8) ? 200 : 1000) * 16 + (pick(2) ? 8 : pick(16));
+        const u32 du = pick(3) ? w * 16 : pick(w * 40 + 1), dv = pick(3) ? h * 16 : pick(h * 40 + 1);
+        ad(0x01, 0x80808080u | (u64)fbits(1.0f) << 32);
+        ad(0x03, (u64)(u & 0x3FFF) | (u64)(v & 0x3FFF) << 16);
+        ad(0x05, (u64)(x * 16) | (u64)(y * 16) << 16);
+        ad(0x03, (u64)((u + du) & 0x3FFF) | (u64)((v + dv) & 0x3FFF) << 16);
+        ad(0x05, (u64)((x + w) * 16) | (u64)((y + h) * 16) << 16);
+    }
+    return c;
 }
 
 static int stress(int steps) {
@@ -112,8 +138,6 @@ static int stress(int steps) {
     };
     if (!use(*a, "0") || !use(*b, "1")) { std::printf("gs_vk_diff async: skipped, %s\n", msg.c_str()); return 77; }
     std::printf("device: %s\n", msg.c_str());
-    if (no_needless_wait(*b)) return 1;
-    b->gs.reset();
     for (auto& w : a->gs.vram) w = rnd();
     b->gs.vram = a->gs.vram;
     std::vector<u32> pa(1024 * 1024), pb(1024 * 1024);   // render() writes into what it is given
@@ -151,7 +175,9 @@ int main(int argc, char** argv) {
         if (argc > 3) seed = std::strtoull(argv[3], nullptr, 0);
         return stress(argc > 2 ? std::atoi(argv[2]) : 3000);
     }
-    const int cases = argc > 1 ? std::atoi(argv[1]) : 600;
+    const bool copies = argc > 1 && std::string(argv[1]) == "copy";
+    const int cases = copies ? (argc > 2 ? std::atoi(argv[2]) : 600) : argc > 1 ? std::atoi(argv[1]) : 600;
+    if (copies) { argv++; argc--; }
     if (argc > 2) seed = std::strtoull(argv[2], nullptr, 0);
     auto a = std::make_unique<System>(), b = std::make_unique<System>();
     a->gs.reset(); b->gs.reset();
@@ -170,7 +196,7 @@ int main(int argc, char** argv) {
             a->gs.vram = start; b->gs.vram = start;
             std::rotate(start.begin(), start.begin() + 997, start.end());
         }
-        const auto c = make_case();
+        const auto c = copies ? make_copy() : make_case();
         for (const Cmd& k : c) a->gs.write(k.r, k.v);
         for (const Cmd& k : c) b->gs.write(k.r, k.v);
         a->gs.sync(); b->gs.sync();

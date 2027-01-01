@@ -206,7 +206,8 @@ template <int K> u32 filter(const u32* vram, const GsDraw& d, float u, float v) 
 // Palettes of recent primitives. An entry stays good until the VRAM pages it came from are written.
 // A texture decoded to plain 32-bit (PCSX2's GSTextureCacheSW): workers sample the copy, so the game can overwrite
 // the VRAM it came from without waiting for them
-struct GsTexture { u64 stamp = 0; std::vector<u32> px; };
+// have: one bit per 32x32 tile already decoded, one word per row of tiles (a texture is at most 1024 wide)
+struct GsTexture { u64 stamp = 0; std::vector<u32> px; std::vector<u64> have; };
 struct GsCache {
     std::map<std::array<u64, 3>, std::shared_ptr<GsTexture>> textures;
     size_t texels = 0;
@@ -419,7 +420,7 @@ void Gs::write(u32 r, u64 v) {
                           (unsigned long long)reg[0x50], (unsigned long long)reg[0x51], (unsigned long long)reg[0x52]);
             report[line]++;
         }
-        tx = ty = 0; pack = 0; packed_bits = 0; xfer = (v & 3) == 0; if (xfer) uploads++; if ((v & 3) == 2) copy_local(); break;
+        tx = ty = 0; pack = 0; packed_bits = 0; xfer = (v & 3) == 0; if (xfer) uploads++; if ((v & 3) == 2) copy_local(); else if ((v & 3) == 1 && sys->ps1_mode) read_local(); break;
     case 0x54: hwreg(v); break;
     case 0x61: csr |= 2; if (!(imr & 0x200)) sys->ee_irq(0); break;
     }
@@ -433,26 +434,52 @@ void Gs::copy_local() {
     const u32 sx = pos & 0x7FF, sy = (pos >> 16) & 0x7FF, dx = (pos >> 32) & 0x7FF, dy = (pos >> 48) & 0x7FF;
     const u32 w = size & 0xFFF, h = (size >> 32) & 0xFFF;
     if (!w || !h || w > 2048 || h > 2048) return;
-    const u8* bytes = (const u8*)vram.data();
-    const u16* halves = (const u16*)vram.data();
     if (vk) vk_waited("chep VRAM", [&] { sync(); });
     else sync();
     std::vector<u32> tmp((size_t)w * h);
     for (u32 y = 0; y < h; y++)
-        for (u32 x = 0; x < w; x++) {
-            const u32 u = (sx + x) & 0x7FF, v = (sy + y) & 0x7FF;
-            u32 p;
-            if (is16(sp)) p = halves[addr16(sb, sw, u, v, sp >= 0x30, is16s(sp))];
-            else if (sp == 0x13) p = bytes[addr8(sb, sw, u, v)];
-            else if (sp == 0x14) { const u32 n = addr4(sb, sw, u, v); p = (bytes[n / 2] >> ((n & 1) * 4)) & 15; }
-            else {
-                p = vram[addr32(sb, sw, u, v, sp >= 0x30)];
-                if (sp == 0x1B) p >>= 24; else if (sp == 0x24) p = (p >> 24) & 15; else if (sp == 0x2C) p >>= 28;
-            }
-            tmp[(size_t)y * w + x] = p;
-        }
+        for (u32 x = 0; x < w; x++) tmp[(size_t)y * w + x] = get(sp, sb, sw, (sx + x) & 0x7FF, (sy + y) & 0x7FF);
     for (u32 y = 0; y < h; y++)
         for (u32 x = 0; x < w; x++) put(dp, db, dw, (dx + x) & 0x7FF, (dy + y) & 0x7FF, tmp[(size_t)y * w + x]);
+}
+
+// One pixel as a transfer sees it; width in units of 64
+u32 Gs::get(u32 psm, u32 base, u32 width, u32 x, u32 y) const {
+    const u8* bytes = (const u8*)vram.data();
+    const u16* halves = (const u16*)vram.data();
+    if (is16(psm)) return halves[addr16(base, width, x, y, psm >= 0x30, is16s(psm))];
+    if (psm == 0x13) return bytes[addr8(base, width, x, y)];
+    if (psm == 0x14) { const u32 n = addr4(base, width, x, y); return (bytes[n / 2] >> ((n & 1) * 4)) & 15; }
+    const u32 p = vram[addr32(base, width, x, y, psm >= 0x30)];
+    return psm == 0x1B ? p >> 24 : psm == 0x24 ? (p >> 24) & 15 : psm == 0x2C ? p >> 28 : p;
+}
+
+// VRAM to the host (TRXDIR = 1): the whole rectangle is packed at once, in quadwords
+void Gs::read_local() {
+    const u64 buf = reg[0x50], pos = reg[0x51], size = reg[0x52];
+    const u32 base = buf & 0x3FFF, width = (buf >> 16) & 0x3F, psm = (buf >> 24) & 0x3F;
+    const u32 x0 = pos & 0x7FF, y0 = (pos >> 16) & 0x7FF, w = size & 0xFFF, h = (size >> 32) & 0xFFF;
+    down.clear(); down_at = 0;
+    if (!w || !h || w > 2048 || h > 2048) return;
+    if (vk) vk_waited("doc VRAM", [&] { sync(); });
+    else sync();
+    const u32 bits = (psm == 0x00 || psm == 0x30) ? 32 : (psm == 0x01 || psm == 0x31) ? 24
+                   : is16(psm) ? 16 : (psm == 0x13 || psm == 0x1B) ? 8 : 4;
+    down.assign(((size_t)w * h * bits + 127) / 128 * 16, 0);
+    size_t at = 0;   // in bits
+    for (u32 y = 0; y < h; y++)
+        for (u32 x = 0; x < w; x++, at += bits) {
+            const u32 p = get(psm, base, width, (x0 + x) & 0x7FF, (y0 + y) & 0x7FF);
+            if (bits == 4) down[at / 8] |= (u8)((p & 15) << (at & 4));
+            else for (u32 k = 0; k < bits; k += 8) down[(at + k) / 8] = (u8)(p >> k);
+        }
+}
+
+bool Gs::down_pop(Q& q) {
+    if (down_at + 16 > down.size()) return false;
+    std::memcpy(&q, &down[down_at], 16);
+    down_at += 16;
+    return true;
 }
 
 // One pixel of a host upload
@@ -791,14 +818,46 @@ void Gs::draw(int type) {
     raster_prim(d, type, vq, uv, 0, 1);
 }
 
+// PSMCT32 / 24 (and Z32 / Z24): an 8x8 block is 64 consecutive words, two texel rows in every run of 16,
+// so a whole block converts with SSE2 instead of one table look-up and format test per texel
+static void decode_block32(const u32* vram, const GsDraw& d, int stride, int x, int y, u32* to) {
+    const u32 page = (d.tbase >> 5) + (y >> 5) * d.twidth + (x >> 6);
+    const u32 block = (d.tbase & 31) + (BLOCK32[(y >> 3) & 3][(x >> 3) & 7] ^ (d.tpsm >= 0x30 ? 24 : 0));
+    const __m128i* src = reinterpret_cast<const __m128i*>(vram + (((page * 32 + block) * 64) & 0xFFFFF));
+    const bool rgb24 = (d.tpsm & 0xF) == 1;
+    const __m128i colour = _mm_set1_epi32(0xFFFFFF), alpha = _mm_set1_epi32((int)((u32)d.ta0 << 24)), zero = _mm_setzero_si128();
+    auto put = [&](u32* at, __m128i v) {
+        if (rgb24) {
+            v = _mm_and_si128(v, colour);
+            v = _mm_or_si128(v, d.aem ? _mm_andnot_si128(_mm_cmpeq_epi32(v, zero), alpha) : alpha);
+        }
+        _mm_storeu_si128(reinterpret_cast<__m128i*>(at), v);
+    };
+    u32* out = to + (size_t)y * stride + x;
+    for (int pair = 0; pair < 4; pair++, src += 4, out += 2 * stride) {
+        const __m128i a = _mm_loadu_si128(src), b = _mm_loadu_si128(src + 1), c = _mm_loadu_si128(src + 2), e = _mm_loadu_si128(src + 3);
+        put(out, _mm_unpacklo_epi64(a, b)); put(out + 4, _mm_unpacklo_epi64(c, e));
+        put(out + stride, _mm_unpackhi_epi64(a, b)); put(out + stride + 4, _mm_unpackhi_epi64(c, e));
+    }
+}
+
 void Gs::decode_texture(const GsDraw& d, int stride, int x0, int y0, int x1, int y1, u32* to) const {
     auto go = [&](auto kind) {
         constexpr int K = decltype(kind)::value;
-        for (int v = y0; v <= y1; v++) {
-            const u32 row = tex_row<K>(d, v);
-            u32* const out = to + (size_t)v * stride;
-            for (int u = x0; u <= x1; u++) out[u] = texel<K>(d.tmem, d, row, u, v);
-        }
+        auto plain = [&](int ua, int va, int ub, int vb) {
+            for (int v = va; v <= vb; v++) {
+                const u32 row = tex_row<K>(d, v);
+                u32* const out = to + (size_t)v * stride;
+                for (int u = ua; u <= ub; u++) out[u] = texel<K>(d.tmem, d, row, u, v);
+            }
+        };
+        if (K == TEX_32 && ((d.tpsm & ~0x30u) == 0 || (d.tpsm & ~0x30u) == 1)) {
+            for (int by = y0 & ~7; by <= y1; by += 8)
+                for (int bx = x0 & ~7; bx <= x1; bx += 8) {
+                    if (bx >= x0 && by >= y0 && bx + 7 <= x1 && by + 7 <= y1) decode_block32(d.tmem, d, stride, bx, by, to);
+                    else plain(std::max(bx, x0), std::max(by, y0), std::min(bx + 7, x1), std::min(by + 7, y1));
+                }
+        } else plain(x0, y0, x1, y1);
     };
     by_kind(d, go);
 }
@@ -824,8 +883,87 @@ static void texture_pages(const GsDraw& d, int& tex_w, int& tex_h, GsPages& in) 
         }
 }
 
+// Texels a primitive can sample (first u, last u, first v, last v), one wider each way for the bilinear filter.
+// Perspective coordinates stay inside the hull of the vertex ratios while every q is positive.
+static void sample_rect(const GsDraw& d, const Gs::V* vq, int type, bool uv, int (&rect)[4]) {
+    const int used = type == 0 ? 1 : type <= 2 || type == 6 ? 2 : 3;
+    float u0 = 1e9f, u1 = -1e9f, v0 = 1e9f, v1 = -1e9f;
+    bool bounded = true;
+    for (int k = 0; k < used; k++) {
+        const Gs::V& p = vq[k];
+        const float q = uv ? 1 : type == 6 ? vq[1].q : p.q;
+        if (!(q > 0)) { bounded = false; break; }
+        if (!std::isfinite(p.s / q) || !std::isfinite(p.t / q)) { bounded = false; break; }
+        u0 = std::min(u0, p.s / q); u1 = std::max(u1, p.s / q);
+        v0 = std::min(v0, p.t / q); v1 = std::max(v1, p.t / q);
+    }
+    // texel range of one axis, one texel wider for the bilinear filter
+    auto range = [&](float lo, float hi, int mode, int size, int mn, int mx, int& from, int& to) {
+        const bool known = bounded && lo > -4096 && hi < 4096;
+        // unknown means anything the wrap mode can produce: a region clamp may reach past the texture's size
+        from = known ? (int)std::floor(lo) - 1 : -0x10000; to = known ? (int)std::floor(hi) + 2 : 0x10000;
+        if (mode == 1) { from = std::clamp(from, 0, size - 1); to = std::clamp(to, 0, size - 1); }
+        else if (mode == 2) { const int top = std::max(mn, mx); from = std::clamp(from, mn, top); to = std::clamp(to, mn, top); }
+        else if (mode == 3) { from = 0; to = mn | mx; }
+        else if (from < 0 || to >= size) { from = 0; to = size - 1; }   // repeats
+    };
+    int ua, ub, va, vb;
+    range(u0, u1, d.wms, d.tw, d.minu, d.maxu, ua, ub);
+    range(v0, v1, d.wmt, d.th, d.minv, d.maxv, va, vb);
+    rect[0] = ua; rect[1] = ub; rect[2] = va; rect[3] = vb;
+}
+
+// The pages of the texels a primitive can actually sample. A texture is often declared far larger than the part one
+// draw uses (the BIOS declares 1024x1024 for a screen copy); taking all of it makes unrelated buffers look shared.
+static void sampled_pages(const GsDraw& d, const Gs::V* vq, int type, bool uv, GsPages& in) {
+    // lines and antialiased edges may reach a little outside their corners: keep the whole texture for them
+    if (type <= 2 || d.aa) { int w, h; texture_pages(d, w, h, in); return; }
+    int rect[4];
+    sample_rect(d, vq, type, uv, rect);
+    const bool idx = d.tpsm == 0x13 || d.tpsm == 0x14;
+    const int pw = idx ? 7 : 6, ph = d.tpsm == 0x14 ? 7 : (d.tpsm == 0x13 || is16(d.tpsm)) ? 6 : 5;
+    const u32 across = std::max<u32>(1, idx ? d.twidth >> 1 : d.twidth);
+    for (int row = rect[2] >> ph; row <= rect[3] >> ph; row++)
+        for (int c = rect[0] >> pw; c <= rect[1] >> pw; c++) {
+            const u32 p = (d.tbase >> 5) + row * across + c;
+            in.add(p); if (d.tbase & 31) in.add(p + 1);
+        }
+}
+
+// The same for a sprite drawn by the GPU, whose texels are known exactly: u from the first and last column (the very
+// values the shader gets), v from the first and last row with the shader's arithmetic. The wider guess above would
+// make a sprite that starts at texel 0 of a repeating texture look as if it read the far edge as well.
+static void sprite_pages(const GsDraw& d, float u0, float u1, float v0, float v1, GsPages& in) {
+    struct Spans { int n, from[2], to[2]; };
+    auto axis = [&](float a, float b, int mode, int size, int mn, int mx) {
+        if (a > b) std::swap(a, b);
+        if (d.linear) { a -= 0.5f; b -= 0.5f; }
+        if (!(a > -30000.0f && b < 30000.0f)) { a = -30000.0f; b = 30000.0f; }
+        int lo = (int)std::floor(a), hi = (int)std::floor(b);
+        if (d.linear && (b - (float)hi) * 16.0f >= 1.0f) hi++;   // the next texel only counts with a weight above zero
+        if (mode == 1) return Spans{1, {std::clamp(lo, 0, size - 1)}, {std::clamp(hi, 0, size - 1)}};
+        if (mode == 2) { const int top = std::max(mn, mx); return Spans{1, {std::clamp(lo, mn, top)}, {std::clamp(hi, mn, top)}}; }
+        if (mode == 3) return Spans{1, {0}, {mn | mx}};
+        if (hi - lo + 1 >= size) return Spans{1, {0}, {size - 1}};
+        const int from = lo & (size - 1), to = hi & (size - 1);
+        if (from <= to) return Spans{1, {from}, {to}};
+        return Spans{2, {from, 0}, {size - 1, to}};
+    };
+    const Spans u = axis(u0, u1, d.wms, d.tw, d.minu, d.maxu), v = axis(v0, v1, d.wmt, d.th, d.minv, d.maxv);
+    const bool idx = d.tpsm == 0x13 || d.tpsm == 0x14;
+    const int pw = idx ? 7 : 6, ph = d.tpsm == 0x14 ? 7 : (d.tpsm == 0x13 || is16(d.tpsm)) ? 6 : 5;
+    const u32 across = std::max<u32>(1, idx ? d.twidth >> 1 : d.twidth);
+    for (int i = 0; i < v.n; i++)
+        for (int j = 0; j < u.n; j++)
+            for (int row = v.from[i] >> ph; row <= v.to[i] >> ph; row++)
+                for (int c = u.from[j] >> pw; c <= u.to[j] >> pw; c++) {
+                    const u32 p = (d.tbase >> 5) + row * across + c;
+                    in.add(p); if (d.tbase & 31) in.add(p + 1);
+                }
+}
+
 // The decoded copy of the texture this draw samples; empty if it is too large to be worth decoding
-std::shared_ptr<GsTexture> Gs::cached_texture(const GsDraw& d, int tex_w, int tex_h, const GsPages& in, size_t covered) {
+std::shared_ptr<GsTexture> Gs::cached_texture(const GsDraw& d, int tex_w, int tex_h, const GsPages& in, size_t covered, int type, bool uv) {
     const bool eight = d.tpsm == 0x13 || d.tpsm == 0x1B, four = d.tpsm == 0x14 || d.tpsm == 0x24 || d.tpsm == 0x2C;
     u64 colours = 0;   // palette contents, or the alpha expansion of 16 / 24-bit texels
     if (eight || four) colours = d.pal_hash;
@@ -860,11 +998,26 @@ std::shared_ptr<GsTexture> Gs::cached_texture(const GsDraw& d, int tex_w, int te
             tex = std::make_shared<GsTexture>();
             tex->stamp = ++k.stamp;
             tex->px.resize(size);
-            decode_texture(d, tex_w, 0, 0, tex_w - 1, tex_h - 1, tex->px.data());
+            tex->have.assign((tex_h + 31) / 32, 0);
             auto& slot = k.textures[key];
             if (slot) k.texels -= slot->px.size();
             slot = tex; k.texels += size;
         }
+    }
+    if (tex) {   // decode only the tiles this primitive can sample and no earlier one has
+        int r[4];
+        sample_rect(d, vq, type, uv, r);
+        const int u0 = std::clamp(r[0], 0, tex_w - 1) / 32, u1 = std::clamp(r[1], 0, tex_w - 1) / 32;
+        const int v0 = std::clamp(r[2], 0, tex_h - 1) / 32, v1 = std::clamp(r[3], 0, tex_h - 1) / 32;
+        for (int ty = v0; ty <= v1; ty++)
+            for (int tx = u0; tx <= u1; tx++) {
+                if ((tex->have[ty] >> tx) & 1) continue;
+                int end = tx;   // decode a run of missing tiles at once
+                while (end < u1 && !((tex->have[ty] >> (end + 1)) & 1)) end++;
+                for (int b = tx; b <= end; b++) tex->have[ty] |= 1ull << b;
+                decode_texture(d, tex_w, tx * 32, ty * 32, std::min(end * 32 + 31, tex_w - 1), std::min(ty * 32 + 31, tex_h - 1), tex->px.data());
+                tx = end;
+            }
     }
     return tex;
 }
@@ -933,7 +1086,7 @@ void Gs::prepare_jit(GsDraw& d, int type, bool uv, std::shared_ptr<GsTexture>& h
             hold = cache->scratch;
             if (hold->px.size() < (size_t)tex_w * tex_h) hold->px.resize((size_t)tex_w * tex_h);
             decode_texture(d, tex_w, ua, va, ub, vb, hold->px.data());
-        } else hold = cached_texture(d, tex_w, tex_h, in, covered);
+        } else hold = cached_texture(d, tex_w, tex_h, in, covered, type, uv);
         if (!hold) return;
         d.tkind = TEX_LIN; d.lin = hold->px.data(); d.lw = tex_w;
     }
@@ -970,12 +1123,7 @@ void Gs::vk_before_cpu_draw(const GsDraw& d, int type) {
         area_pages(writes, d, d.fb, d.f16, x0, y0, x1, y1);
         if (d.ztest_on || d.zwrite) area_pages(d.zwrite ? writes : reads, d, d.z, d.z16, x0, y0, x1, y1);
     }
-    if (d.tme) {
-        int tw, th;
-        GsPages texture;
-        texture_pages(d, tw, th, texture);
-        reads.merge(texture);
-    }
+    if (d.tme) sampled_pages(d, vq, type, attr() & 0x100, reads);
     vk->acquire(vram.data(), writes, true);
     vk->acquire(vram.data(), reads, false);
 }
@@ -1007,7 +1155,7 @@ bool Gs::enqueue(const GsDraw& d, int type, bool uv) {
     // layout stay off limits until the queue drains, however many layout changes happen in between.
     std::shared_ptr<GsTexture> tex;
     if (d.tme) {
-        tex = cached_texture(d, tex_w, tex_h, in, (size_t)(x1 - x0 + 1) * (y1 - y0 + 1));
+        tex = cached_texture(d, tex_w, tex_h, in, (size_t)(x1 - x0 + 1) * (y1 - y0 + 1), type, uv);
         if (tex) in = GsPages{};   // the workers no longer read these pages
     }
     const GsSpanFn fn = !d.tme || tex ? reinterpret_cast<GsSpanFn>(span_fn(d, type, uv)) : nullptr;
@@ -1155,10 +1303,21 @@ bool Gs::vk_draw(const GsDraw& d, int type, bool uv) {
     area_pages(frame, d, d.fb, d.f16, x0, y0, x1, y1);
     if (d.ztest_on || d.zwrite) area_pages(depth, d, d.z, d.z16, x0, y0, x1, y1);
     if (frame.hits(depth)) return vk_skip("Z chong len frame");
+    static thread_local std::vector<u32> line;
+    line.clear();
+    float sprite_av = 0, sprite_dv = 0;
+    if (type == 6 && d.tme) {   // u stepped exactly as the CPU loop steps it
+        const float au = uv ? a.s : a.s / b.q, bu = uv ? b.s : b.s / b.q, av = uv ? a.t : a.t / b.q, bv = uv ? b.t : b.t / b.q;
+        const float du = b.x != a.x ? (bu - au) / (b.x - a.x) : 0;
+        sprite_av = av; sprite_dv = b.y != a.y ? (bv - av) / (b.y - a.y) : 0;
+        float u = au + du * (x0 * 16 - a.x), first = u, last = u;
+        for (int x = x0; x <= x1; x++, u += du * 16) { u32 bits; std::memcpy(&bits, &u, 4); line.push_back(bits); last = u; }
+        const float top = sprite_av + sprite_dv * (float)(y0 * 16 - a.y), bottom = sprite_av + sprite_dv * (float)(y1 * 16 - a.y);
+        sprite_pages(d, first, last, top, bottom, in);
+    }
     bool feedback = false;
     if (d.tme) {
-        int tw, th;
-        texture_pages(d, tw, th, in);
+        if (type != 6) sampled_pages(d, vq, type, uv, in);
         if (in.hits(frame) || in.hits(depth)) {
             // d.feedback: the draw samples a copy taken before it. Otherwise the CPU loop would see its own pixels.
             if (!d.feedback) return vk_skip("texture trung dich");
@@ -1172,17 +1331,9 @@ bool Gs::vk_draw(const GsDraw& d, int type, bool uv) {
     p.x0 = x0; p.x1 = x1; p.y0 = y0; p.y1 = y1;
     p.flat = flat;
 
-    static thread_local std::vector<u32> line;
-    line.clear();
     if (type == 6) {
-        const float au = uv ? a.s : a.s / b.q, av = uv ? a.t : a.t / b.q, bu = uv ? b.s : b.s / b.q, bv = uv ? b.t : b.t / b.q;
-        const float du = b.x != a.x ? (bu - au) / (b.x - a.x) : 0;
-        p.av = av; p.dv = b.y != a.y ? (bv - av) / (b.y - a.y) : 0; p.ay = a.y;
+        p.av = sprite_av; p.dv = sprite_dv; p.ay = a.y;
         p.sz = b.z; p.fog[0] = b.fog;
-        if (d.tme) {   // stepped exactly as the CPU loop steps it
-            float u = au + du * (x0 * 16 - a.x);
-            for (int x = x0; x <= x1; x++, u += du * 16) { u32 bits; std::memcpy(&bits, &u, 4); line.push_back(bits); }
-        }
     } else {
         const V* from[3] = {&b, &c, &a};
         const V* to[3] = {&c, &a, &b};
@@ -1460,29 +1611,8 @@ void Gs::dump_end() {
 
 // Copies the texture pages one primitive can sample, as they are before it draws
 void Gs::snapshot(const GsDraw& d, int type, bool uv) {
-    const int used = type == 0 ? 1 : type <= 2 || type == 6 ? 2 : 3;
-    float u0 = 1e9f, u1 = -1e9f, v0 = 1e9f, v1 = -1e9f;
-    bool bounded = true;
-    for (int k = 0; k < used; k++) {
-        const V& p = vq[k];
-        const float q = uv ? 1 : type == 6 ? vq[1].q : p.q;
-        if (!(q > 0)) { bounded = false; break; }
-        u0 = std::min(u0, p.s / q); u1 = std::max(u1, p.s / q);
-        v0 = std::min(v0, p.t / q); v1 = std::max(v1, p.t / q);
-    }
-    // texel range of one axis, one texel wider for the bilinear filter
-    auto range = [&](float lo, float hi, int mode, int size, int mn, int mx, int& from, int& to) {
-        const bool known = bounded && lo > -4096 && hi < 4096;
-        from = known ? (int)std::floor(lo) - 1 : 0; to = known ? (int)std::floor(hi) + 2 : size - 1;
-        if (mode == 1) { from = std::clamp(from, 0, size - 1); to = std::clamp(to, 0, size - 1); }
-        else if (mode == 2) { const int top = std::max(mn, mx); from = std::clamp(from, mn, top); to = std::clamp(to, mn, top); }
-        else if (mode == 3) { from = 0; to = mn | mx; }
-        else if (from < 0 || to >= size) { from = 0; to = size - 1; }   // repeats
-    };
-    int ua, ub, va, vb;
-    range(u0, u1, d.wms, d.tw, d.minu, d.maxu, ua, ub);
-    range(v0, v1, d.wmt, d.th, d.minv, d.maxv, va, vb);
-    snap_rect[0] = ua; snap_rect[1] = ub; snap_rect[2] = va; snap_rect[3] = vb;
+    sample_rect(d, vq, type, uv, snap_rect);
+    const int ua = snap_rect[0], ub = snap_rect[1], va = snap_rect[2], vb = snap_rect[3];
     const bool idx = d.tpsm == 0x13 || d.tpsm == 0x14;
     const int pw = idx ? 7 : 6, ph = d.tpsm == 0x14 ? 7 : (d.tpsm == 0x13 || is16(d.tpsm)) ? 6 : 5;
     const u32 across = std::max<u32>(1, idx ? d.twidth >> 1 : d.twidth);
@@ -1537,11 +1667,8 @@ void Gs::render(std::vector<u32>& out, int& w, int& h) {
     // Wait only if the picture being shown is still being drawn (double buffering avoids it)
     if ((raster && raster->busy) || (vk && vk->pending())) {
         const u32 ph = is16(psm) ? 6 : 5;
-        // Interlaced output reads one field's lines, half the screen height. Counting all of h reaches past the
-        // buffer into the one being drawn (and its Z buffer), and every frame then waits for the GPU.
-        const u32 lines = (smode2 & 3) == 3 ? std::max(h / 2, 1) : h;
         GsPages shown;
-        for (u32 r = y0 >> ph; r <= (y0 + lines - 1) >> ph; r++) for (u32 c = x0 >> 6; c <= (x0 + w - 1) >> 6; c++) shown.add(fbp + r * width + c);
+        for (u32 r = y0 >> ph; r <= (y0 + h - 1) >> ph; r++) for (u32 c = x0 >> 6; c <= (x0 + w - 1) >> 6; c++) shown.add(fbp + r * width + c);
         if (raster && raster->busy && shown.hits(raster->written)) raster->sync();
         if (vk) {
             vk_waited("xuat hinh", [&] { vk->acquire(vram.data(), shown, false); });
@@ -1578,44 +1705,27 @@ void Gs::render(std::vector<u32>& out, int& w, int& h) {
     // The other field's lines are woven in only if they hold the picture just before this one. A field that
     // repeats (a game missing a vertical blank) would otherwise leave lines of a much older screen in place:
     // the motion test below only looks at this field's lines, so a slow fade never counted as motion.
-    const bool fresh = drawn || (int)fbp != shown_fbp || w != shown_w || h != shown_h || shown_field < 0;   // a new picture
-    if (fresh) {
+    if (drawn || (int)fbp != shown_fbp || w != shown_w || h != shown_h || shown_field < 0) {   // a new picture
         weave = shown_field == 1 - f && w == shown_w && h == shown_h;
         shown_field = f; shown_fbp = (int)fbp; shown_w = w; shown_h = h;
     }
-    // A pixel moves only if it differs both from what this field really held last time and from what was shown
-    // there. The shown line may be an interpolated one, which differs along every sharp edge: tested on its own,
-    // a still picture would count as motion for ever and shake.
-    std::vector<u32>& seen = field_lines[f];
-    const bool known = seen.size() == (size_t)w * half;
-    if (!known) seen.assign((size_t)w * half, 0);
     std::vector<u8> moving((size_t)w * half);
     std::vector<u32> old(w);
-    bool changed = !known;
-    auto differs = [](u32 a, u32 b) {
-        return std::abs((int)((a >> 16) & 255) - (int)((b >> 16) & 255)) + std::abs((int)((a >> 8) & 255) - (int)((b >> 8) & 255)) +
-               std::abs((int)(a & 255) - (int)(b & 255)) > 24;
-    };
     for (int y = 0; y < half; y++) {
         std::copy_n(&out[(2 * y + f) * w], w, old.begin());
         line(y, 2 * y + f);
         for (int x = 0; x < w; x++) {
-            const u32 b = out[(2 * y + f) * w + x], last = seen[y * w + x];
-            seen[y * w + x] = b;
-            changed |= last != b;
-            moving[y * w + x] = differs(old[x], b) && (!known || differs(last, b));
+            const u32 a = old[x], b = out[(2 * y + f) * w + x];
+            moving[y * w + x] = std::abs((int)((a >> 16) & 255) - (int)((b >> 16) & 255)) + std::abs((int)((a >> 8) & 255) - (int)((b >> 8) & 255)) +
+                                    std::abs((int)(a & 255) - (int)(b & 255)) > 24;
         }
     }
-    if (!fresh && !changed) return;   // the same picture on the next vsync: leave it exactly as shown
-    const std::vector<u32>& other = field_lines[1 - f];
-    const bool have_other = weave && other.size() == (size_t)w * half;
     for (int m = 1 - f; m < half * 2; m += 2) {
         const int up = m > 0 ? m - 1 : m + 1, down = m + 1 < half * 2 ? m + 1 : m - 1;
         for (int x = 0; x < w; x++) {
             const u32 a = out[up * w + x], b = out[down * w + x];
             const int above = m / 2, below = std::min(half - 1, above + 1), prior = std::max(0, above - 1);
-            if (!have_other || moving[above * w + x] || moving[below * w + x] || moving[prior * w + x]) out[m * w + x] = ((a & 0xFEFEFE) >> 1) + ((b & 0xFEFEFE) >> 1);
-            else out[m * w + x] = other[above * w + x];
+            if (!weave || moving[above * w + x] || moving[below * w + x] || moving[prior * w + x]) out[m * w + x] = ((a & 0xFEFEFE) >> 1) + ((b & 0xFEFEFE) >> 1);
         }
     }
 }

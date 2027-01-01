@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a tiny PS2 test disc (no Sony code): the EE program checks 400 KB of its own data
 that had to come through the CDVD drive, prints the result and draws it with the GS."""
-import struct, random
+import struct, random, sys
 
 T0, T1, T2, T3, T4 = 8, 9, 10, 11, 12
 code = []
@@ -72,14 +72,21 @@ def record(name, lba, size, flags=0):
     return r.ljust(ln, b"\0")
 cnf = b"BOOT2 = cdrom0:\\TEST_000.01;1\r\nVER = 1.00\r\nVMODE = NTSC\r\n"
 esec = (len(elf) + 2047) // 2048
-total_sectors = 24 + esec + 4
+# With "dvd" the image is laid out and sized like a DVD (test_ps2_dvd.iso, a sparse 750 MB file): the drive library
+# of the console reads the path table of a DVD from sector 257, where the mastering tools put it.
+dvd = "dvd" in sys.argv[1:]
+PT, ROOT, CNF, FILE = (257, 261, 262, 263) if dvd else (18, 22, 23, 24)
+total_sectors = FILE + esec + 4
 sectors = [bytes(2048)] * total_sectors
-root = record(b"\0", 22, 2048, 2) + record(b"\1", 22, 2048, 2) + record(b"SYSTEM.CNF;1", 23, len(cnf)) + record(b"TEST_000.01;1", 24, len(elf))
+if dvd: total_sectors = 384000
+root = record(b"\0", ROOT, 2048, 2) + record(b"\1", ROOT, 2048, 2) + record(b"SYSTEM.CNF;1", CNF, len(cnf)) + record(b"TEST_000.01;1", FILE, len(elf))
 pvd = bytearray(2048); pvd[:7] = b"\1CD001\1"; pvd[8:19] = b"PLAYSTATION"
 pvd[80:88] = both32(total_sectors); pvd[120:124] = both16(1); pvd[124:128] = both16(1); pvd[128:132] = both16(2048); pvd[132:140] = both32(10)
-struct.pack_into("<I", pvd, 140, 18); struct.pack_into(">I", pvd, 148, 19); pvd[156:190] = record(b"\0", 22, 2048, 2)
+struct.pack_into("<I", pvd, 140, PT); struct.pack_into(">I", pvd, 148, PT + 1); pvd[156:190] = record(b"\0", ROOT, 2048, 2)
 sectors[16] = bytes(pvd); sectors[17] = b"\xffCD001\1".ljust(2048, b"\0")
-sectors[18] = struct.pack("<BBIH", 1, 0, 22, 1).ljust(2048, b"\0"); sectors[19] = struct.pack(">BBIH", 1, 0, 22, 1).ljust(2048, b"\0")
-sectors[22] = root.ljust(2048, b"\0"); sectors[23] = cnf.ljust(2048, b"\0")
-for i in range(esec): sectors[24 + i] = elf[i * 2048:(i + 1) * 2048].ljust(2048, b"\0")
-open("test_ps2.iso", "wb").write(b"".join(sectors))
+sectors[PT] = struct.pack("<BBIH", 1, 0, ROOT, 1).ljust(2048, b"\0"); sectors[PT + 1] = struct.pack(">BBIH", 1, 0, ROOT, 1).ljust(2048, b"\0")
+sectors[ROOT] = root.ljust(2048, b"\0"); sectors[CNF] = cnf.ljust(2048, b"\0")
+for i in range(esec): sectors[FILE + i] = elf[i * 2048:(i + 1) * 2048].ljust(2048, b"\0")
+with open("test_ps2_dvd.iso" if dvd else "test_ps2.iso", "wb") as out:
+    out.write(b"".join(sectors))
+    if dvd: out.truncate(total_sectors * 2048)

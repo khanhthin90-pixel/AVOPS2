@@ -47,6 +47,20 @@ static std::vector<u32> program(std::mt19937& g) {
             }
         }
     };
+    // VU0 macro mode: every FMAC form with every destination mask, the moves, and a few that stay in the helper
+    auto macro = [&]() -> u32 {
+        static const u32 sp1[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47};
+        static const u32 sp2[] = {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,44,45,46,47,48,49};
+        const u32 dest = n(3) ? 15 : n(16), ft = n(8), fs = n(8);
+        const u32 head = 0x4A000000u | dest << 21 | ft << 16 | fs << 11;
+        switch (n(12)) {
+        case 0: return 0x48200000u | reg() << 16 | n(8) << 11;             // qmfc2
+        case 1: return 0x48A00000u | reg() << 16 | n(8) << 11;             // qmtc2
+        case 2: return 0x48400000u | reg() << 16 | (16 + n(2)) << 11;      // cfc2: status / MAC
+        case 3: case 4: case 5: case 6: { const u32 code = sp2[n(43)]; return head | (code >> 2) << 6 | 0x3C | (code & 3); }
+        default: return head | n(8) << 6 | sp1[n(48)];
+        }
+    };
     while (c.size() < BODY) {
         if (n(6) == 0) {                                    // forward branch with its delay slot
             const u32 dist = 1 + n(6), rs = reg(), rt = reg(), here = (u32)c.size();
@@ -66,7 +80,8 @@ static std::vector<u32> program(std::mt19937& g) {
             }
             c.push_back(b);
             c.push_back(plain());
-        } else if (n(40) == 0) c.push_back(I(0x2B, 30, reg(), (u32)c.size() * 4 + 4 * (33 + n(20))) & 0xFFE0FFFF);   // overwrite code beyond the running block with a nop
+        } else if (n(5) == 0) { for (u32 k = 1 + n(8); k; k--) c.push_back(macro()); }
+        else if (n(40) == 0) c.push_back(I(0x2B, 30, reg(), (u32)c.size() * 4 + 4 * (33 + n(20))) & 0xFFE0FFFF);   // overwrite code beyond the running block with a nop
         else c.push_back(plain());
     }
     for (int k = 0; k < 8; k++) c.push_back(0);
@@ -96,9 +111,15 @@ static void load(System& s, const std::vector<u32>& c, u32 seed, bool jit) {
         if (kind < 2) s.ee.f[i] = (float)(int)(g() % 200 - 100);
         else { const u32 v = kind == 2 ? g() : odd[g() % 14]; std::memcpy(&s.ee.f[i], &v, 4); }
     }
+    static const u32 lane[] = {0, 0x80000000, 0x7F800000, 0xFF800000, 0x7FC00000, 0xFFFFFFFF, 1, 0x807FFFFF, 0x00800000, 0x7F7FFFFF, 0xFF7FFFFF, 0x00400000, 0x3F800000, 0xBF800000};
+    auto value = [&]() -> u32 { const u32 k = g() % 4; if (k < 2) { const float v = (float)(int)(g() % 200 - 100) / 8; u32 w; std::memcpy(&w, &v, 4); return w; } return k == 2 ? g() : lane[g() % 14]; };
+    Q vf[32]{}, acc{}; u32 vq = value(), vi_ = value();
+    for (int i = 1; i < 32; i++) for (int w = 0; w < 4; w++) vf[i].w[w] = value();
+    for (int w = 0; w < 4; w++) acc.w[w] = value() & 0xBF7FFFFF;   // ACC only ever holds ordinary numbers
+    vf[0] = {}; vf[0].f[3] = 1.0f;
     s.ee.r[25].d[0] = 5; s.ee.r[25].d[1] = 0;
     s.ee.r[28].d[0] = DATA; s.ee.r[29].d[0] = 0x70000000; s.ee.r[30].d[0] = CODE;
-    s.ee.hi = {}; s.ee.lo = {}; s.ee.acc = {}; for (int i = 1; i < 32; i++) s.ee.vf[i] = {}; s.ee.fault_count = 0; s.ee.cop0[8] = s.ee.cop0[13] = s.ee.cop0[14] = 0; s.ee.facc = 0; s.ee.fcr31 = 0; s.ee.sa = 0;
+    s.ee.hi = {}; s.ee.lo = {}; s.ee.acc = acc; for (int i = 0; i < 32; i++) s.ee.vf[i] = vf[i]; std::memset(s.ee.vctl, 0, sizeof s.ee.vctl); s.ee.vctl[21] = vi_; s.ee.vctl[22] = vq; s.ee.fault_count = 0; s.ee.cop0[8] = s.ee.cop0[13] = s.ee.cop0[14] = 0; s.ee.facc = 0; s.ee.fcr31 = 0; s.ee.sa = 0;
     s.ee.pc = CODE; s.ee.npc = CODE + 4; s.ee.branch = false;
     s.ee.cop0[12] = 0x70000000; s.intc_stat = s.intc_mask = 0;
 }
@@ -124,6 +145,8 @@ int main(int argc, char** argv) {
         if (std::memcmp(a->ee.f, b->ee.f, sizeof a->ee.f)) fail("f", 0);
         if (std::memcmp(&a->ee.facc, &b->ee.facc, 4)) fail("facc", 0);
         if (std::memcmp(a->ee.vf, b->ee.vf, sizeof a->ee.vf)) fail("vf", 0);
+        if (std::memcmp(&a->ee.acc, &b->ee.acc, 16)) fail("acc", 0);
+        if (std::memcmp(a->ee.vctl, b->ee.vctl, sizeof a->ee.vctl)) fail("vctl", 0);
         if (a->ee.hi.d[0] != b->ee.hi.d[0] || a->ee.lo.d[0] != b->ee.lo.d[0]) fail("hi/lo", 0);
         if (a->ee.fcr31 != b->ee.fcr31 || a->ee.sa != b->ee.sa) fail("fcr31/sa", 0);
         for (int i : {8, 12, 13, 14}) if (a->ee.cop0[i] != b->ee.cop0[i]) fail("cop0", i);

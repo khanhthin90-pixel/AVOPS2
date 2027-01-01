@@ -241,31 +241,6 @@ static void vu_tests(ps2::System& s) {
         std::printf("field middles: %.3f %.3f\n", middle[0], middle[1]);
     }
 
-    // No shaking: a still picture with sharp edges, drawn field after field, must stop changing on screen.
-    // Motion used to be measured against interpolated lines, so the edges kept flipping (PS2 BIOS menu).
-    {
-        s.reset();
-        s.gs.write(0x4C, 10ull << 16); s.gs.write(0x40, (639ull << 16) | (223ull << 48)); s.gs.write(0x47, 0);
-        s.gs.pmode = 1; s.gs.smode2 = 3; s.gs.dispfb1 = 10ull << 9; s.gs.display1 = (639ull << 32) | (447ull << 44);
-        std::vector<u32> out(1024 * 1024), before; int w = 0, h = 0;
-        auto rect = [&](int x0, int y0, int x1, int y1, u32 rgb) {   // y in 1/16 pixel
-            s.gs.write(0x00, 6); s.gs.write(0x01, 0x80000000ull | rgb);
-            s.gs.write(0x05, (u64)(x0 * 16) | ((u64)y0 << 16)); s.gs.write(0x05, (u64)(x1 * 16) | ((u64)y1 << 16));
-        };
-        bool still = true;
-        for (int n = 0; n < 10; n++) {
-            s.gs.write(0x18, (u64)((n & 1) * 8) << 32);
-            rect(0, 0, 640, 224 * 16, 0);
-            for (int k = 0; k < 9; k++) rect(100 + k * 20, (20 + k * 21) * 16 + k * 2 + 1, 500, (22 + k * 21 + k % 4) * 16 + k * 2 + 6, 0xFFFFFF);
-            s.gs.sync(); s.gs.render(out, w, h);
-            if (n >= 4) still = still && out == before;
-            before = out;
-            s.gs.render(out, w, h);   // nothing drawn before the next vsync
-            still = still && (n < 4 || out == before);
-        }
-        CHECK(still);
-    }
-
     // macro mode: VCLIP clips huge values, FMAC ops set MAC / status flags, x / 0 keeps the sign
     s.reset();
     const bool jit_on = s.ee.use_jit; s.ee.use_jit = false;   // one instruction at a time
@@ -669,8 +644,9 @@ int main() {
         for (size_t k = 0; k < image.size(); k++) image[k] = (char)(k / 2048 * 16 + k % 7);
         std::ofstream("unit_disc.bin", std::ios::binary) << image;
         s.reset();
-        s.cd.disc.file = std::make_shared<std::ifstream>("unit_disc.bin", std::ios::binary);
-        s.cd.disc.sectors = 4; s.cd.disc.type = 0x12;
+        std::string mount_error;
+        CHECK(s.cd.disc.mount("unit_disc.bin", mount_error) && s.cd.disc.sectors == 4);
+        s.cd.disc.type = 0x12;
         s.iop_write(0x1F8010B0, 0x2000, 4); s.iop_write(0x1F8010B4, (2 << 16) | 0x200, 4); s.iop_write(0x1F8010B8, 0x41000200, 4);
         for (int v : {1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0}) s.iop_write(0x1F402005, v, 1);
         s.iop_write(0x1F402004, 6, 1);

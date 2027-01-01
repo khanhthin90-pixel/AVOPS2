@@ -5,7 +5,9 @@
 //  - every block compares its source words on entry, so code overwritten by DMA or stores is recompiled;
 //  - blocks are linked: an exit jumps straight to the next block through its lookup slot while the slice has
 //    cycles left, and every block entry checks its own address translation and source words;
-//  - the common COP1, MMI and divide instructions are emitted as x64 / SSE2 with the interpreter's results.
+//  - the common COP1, MMI and divide instructions are emitted as x64 / SSE2 with the interpreter's results;
+//  - so are the VU0 macro-mode add / sub / mul / madd / msub / max / min forms and QMFC2 / QMTC2 (flags included);
+//  - the rare side of a load or store (kernel segments, scratchpad, I/O) is placed after the block, out of the way.
 #include "ps2.hpp"
 #if defined(_M_X64) || defined(__x86_64__)
 #ifdef _WIN32
@@ -55,6 +57,12 @@ struct Jit {
     u8* first{};                               // first byte after the stubs
     Enter enter{};
     u8* leave_pc{}; u8* leave_raw{}; u8* stale{};
+    // 16-byte constants for the SSE code, at the start of the buffer and addressed RIP-relative
+    struct Pool { u32 abs[4], exp[4], mant[4], bit23[4], fmax[4], lanes[16][4]; };
+    const Pool* k{};
+    // A load or store that left the fast path: where it jumps from and where it comes back to
+    struct Cold { u8* high; u8* notram; const u8* have; const u8* access; u8* done; u8* unmapped; u32 a; bool slot; s32 count; };
+    std::vector<Cold> cold;
 
     Jit() {
 #ifdef _WIN32
@@ -121,6 +129,13 @@ struct Jit {
         leave_raw = p;
         b({0x44, 0x89, 0xF8, 0x48, 0x83, 0xC4, 32, 0x41, 0x5F, 0x41, 0x5E, 0x41, 0x5D, 0x41, 0x5C, 0x5B, 0xC3});
         stale = to_stale;
+        p = code + ((size_t)(p - code + 15) & ~(size_t)15);
+        Pool pool{};
+        for (int c = 0; c < 4; c++) {
+            pool.abs[c] = 0x7FFFFFFF; pool.exp[c] = 0x7F800000; pool.mant[c] = 0x007FFFFF; pool.bit23[c] = 0x00800000; pool.fmax[c] = 0x7F7FFFFF;
+            for (u32 dest = 0; dest < 16; dest++) pool.lanes[dest][c] = (dest & (8 >> c)) ? 0xFFFFFFFF : 0;
+        }
+        std::memcpy(p, &pool, sizeof pool); k = reinterpret_cast<const Pool*>(p); p += sizeof pool;
         first = p;
         flush();
     }
@@ -147,7 +162,7 @@ struct Jit {
         imm32(&e->pc, va);
         spend(count);
         jcc_to(0xE, leave_pc);                                        // jle
-        if (va == 0x00082000) { jmp_to(leave_pc); return; }           // the dispatcher patches EELOAD there
+        if (va == 0x00082000 || System::tower_address(va)) { jmp_to(leave_pc); return; }   // the dispatcher has work there
         const Slot* s = &slots[(va >> 2) & (SLOTS - 1)];
         b({0x48, 0xB8}); d64((u64)s); b({0x81, 0x38}); d32(va);
         jcc_to(0x5, leave_pc);
@@ -162,6 +177,84 @@ struct Jit {
         b({0x48, 0xB9}); d64((u64)slots.data()); b({0x48, 0x01, 0xC8, 0x44, 0x39, 0x20});
         jcc_to(0x5, leave_pc);
         b({0xFF, 0x60, 0x08});
+    }
+
+    // ---- VU0 macro mode (cop2_op in ee.cpp) ----  Only xmm0-xmm5: the others belong to the caller on Windows.
+    void rip(std::initializer_list<int> op, int reg, const void* at) { b(op); b({0x05 | (reg << 3)}); d32((u32)(s32)((const u8*)at - (p + 4))); }
+    void num4() {   // xmm0 = num(xmm0) in all four lanes, uses xmm1 and xmm2
+        b({0x66, 0x0F, 0x6F, 0xC8}); rip({0x66, 0x0F, 0xDB}, 1, k->exp);                          // xmm1 = exponents
+        b({0x66, 0x0F, 0xEF, 0xD2, 0x66, 0x0F, 0x76, 0xD1}); rip({0x66, 0x0F, 0x76}, 1, k->exp);  // xmm2 = zero / denormal, xmm1 = Inf / NaN
+        rip({0x66, 0x0F, 0xDB}, 2, k->abs); b({0x66, 0x0F, 0xDF, 0xD0});                          // xmm2 = x without denormals
+        b({0x66, 0x0F, 0x6F, 0xC1}); rip({0x66, 0x0F, 0xDB}, 0, k->mant); b({0x66, 0x0F, 0xEB, 0xC2});
+        rip({0x66, 0x0F, 0xDB}, 1, k->bit23); b({0x66, 0x0F, 0xDF, 0xC8, 0x66, 0x0F, 0x6F, 0xC1});
+    }
+    // MAC and status flags of the result in xmm0 (macro_flags in ee.cpp); xmm0 is kept
+    void flags(u32 dest) {
+        b({0x66, 0x0F, 0x70, 0xC8, 0x1B, 0x0F, 0x50, 0xC1});                  // xmm1 = lanes reversed = dest order; eax = sign
+        b({0x0F, 0x57, 0xD2, 0x0F, 0xC2, 0xD1, 0x00, 0x0F, 0x50, 0xCA});      // ecx = equal to zero
+        b({0x66, 0x0F, 0x6F, 0xE1}); rip({0x66, 0x0F, 0xDB}, 4, k->abs);      // xmm4 = |z|
+        b({0x66, 0x0F, 0x6F, 0xDC}); rip({0x66, 0x0F, 0x6F}, 5, k->bit23);    // bit23 is also FLT_MIN
+        b({0x0F, 0xC2, 0xDD, 0x01, 0x0F, 0x55, 0xD3, 0x0F, 0x50, 0xD2});      // edx = underflow: |z| < FLT_MIN, not zero
+        rip({0x66, 0x0F, 0x6F}, 5, k->fmax); b({0x0F, 0xC2, 0xEC, 0x01, 0x44, 0x0F, 0x50, 0xC5});   // r8d = overflow
+        b({0x83, 0xE0, (int)dest, 0x83, 0xE1, (int)dest, 0x83, 0xE2, (int)dest, 0x41, 0x83, 0xE0, (int)dest});
+        b({0x09, 0xD1, 0xC1, 0xE0, 4, 0xC1, 0xE2, 8, 0x41, 0xC1, 0xE0, 12, 0x09, 0xC8, 0x09, 0xD0, 0x44, 0x09, 0xC0});
+        m({0x89}, 0, off(&e->vctl[17]));                                      // MAC
+        b({0x89, 0xC1, 0x81, 0xE1}); d32(0x7777); b({0x81, 0xC1}); d32(0x7777); b({0x09, 0xC1, 0x81, 0xE1}); d32(0x8888);
+        b({0x69, 0xC9}); d32(0x249); b({0xC1, 0xE9, 12, 0x83, 0xE1, 15, 0x6B, 0xC9, 65});   // one bit per nibble, now and sticky
+        m({0x8B}, 2, off(&e->vctl[16])); b({0x81, 0xE2}); d32(0xFF0); b({0x09, 0xCA}); m({0x89}, 2, off(&e->vctl[16]));
+    }
+    bool macro(u32 i) {
+        const u32 rs = (i >> 21) & 31, rt = (i >> 16) & 31, rd = (i >> 11) & 31, fd = (i >> 6) & 31, fn = i & 63;
+        if (rs == 1) { if (rt) { m({0xF3, 0x0F, 0x6F}, 0, off(&e->vf[rd])); m({0xF3, 0x0F, 0x7F}, 0, R(rt)); } return true; }   // qmfc2
+        if (rs == 5) { if (rd) { m({0xF3, 0x0F, 0x6F}, 0, R(rt)); m({0xF3, 0x0F, 0x7F}, 0, off(&e->vf[rd])); } return true; }   // qmtc2
+        if (!(rs & 16)) return false;
+        const u32 dest = (i >> 21) & 15;
+        const bool special2 = fn >= 0x3C;
+        const u32 code = special2 ? (i & 3) | (((i >> 6) & 31) << 2) : fn;
+        if (special2 && (code == 0x2F || code == 0x3B)) return true;            // vnop, vwaitq
+        enum { ADD, SUB, MADD, MSUB, MAX, MIN, MUL, NONE };
+        enum { BC, VEC, QREG, IREG };
+        int op = NONE, src = BC;
+        static const int low[4] = {ADD, SUB, MADD, MSUB}, qi[8] = {ADD, MADD, ADD, MADD, SUB, MSUB, SUB, MSUB};
+        if (code < 0x10) op = low[code >> 2];
+        else if (!special2 && code < 0x18) op = code < 0x14 ? MAX : MIN;
+        else if (code >= 0x18 && code < 0x1C) op = MUL;
+        else if (code == 0x1C) { op = MUL; src = QREG; }
+        else if (code == 0x1E) { op = MUL; src = IREG; }
+        else if (!special2 && (code == 0x1D || code == 0x1F)) { op = code == 0x1D ? MAX : MIN; src = IREG; }
+        else if (code >= 0x20 && code < 0x28) { op = qi[code - 0x20]; src = (code & 2) ? IREG : QREG; }
+        else if (code >= 0x28 && code < 0x30) {
+            const int vec[8] = {ADD, MADD, MUL, special2 ? NONE : MAX, SUB, MSUB, NONE, special2 ? NONE : MIN};
+            op = vec[code - 0x28]; src = VEC;
+        }
+        if (op == NONE) return false;
+        if (src == VEC) m({0xF3, 0x0F, 0x6F}, 0, off(&e->vf[rt]));
+        else {   // one value in all four lanes
+            m({0x66, 0x0F, 0x6E}, 0, src == BC ? off(&e->vf[rt].w[code & 3]) : off(&e->vctl[src == QREG ? 22 : 21]));
+            b({0x66, 0x0F, 0x70, 0xC0, 0x00});
+        }
+        num4(); b({0x66, 0x0F, 0x6F, 0xD8});                                   // xmm3 = y
+        m({0xF3, 0x0F, 0x6F}, 0, off(&e->vf[rd])); num4();                     // xmm0 = x
+        switch (op) {
+        case ADD: b({0x0F, 0x58, 0xC3}); break;
+        case SUB: b({0x0F, 0x5C, 0xC3}); break;
+        case MUL: b({0x0F, 0x59, 0xC3}); break;
+        case MADD: case MSUB:
+            b({0x0F, 0x59, 0xC3}); m({0x0F, 0x10}, 1, off(&e->acc));
+            b({0x0F, op == MADD ? 0x58 : 0x5C, 0xC8, 0x0F, 0x28, 0xC1}); break;
+        case MAX: b({0x0F, 0x5F, 0xD8, 0x0F, 0x28, 0xC3}); break;
+        default: b({0x0F, 0x5D, 0xD8, 0x0F, 0x28, 0xC3}); break;
+        }
+        if (op != MAX && op != MIN) flags(dest);
+        if (!dest || (!special2 && !fd)) return true;
+        const s32 to = special2 ? off(&e->acc) : off(&e->vf[fd]);
+        num4();
+        if (dest != 15) {
+            rip({0x66, 0x0F, 0x6F}, 1, k->lanes[dest]); b({0x66, 0x0F, 0xDB, 0xC1});
+            m({0xF3, 0x0F, 0x6F}, 2, to); b({0x66, 0x0F, 0xDF, 0xCA, 0x66, 0x0F, 0xEB, 0xC1});
+        }
+        m({0xF3, 0x0F, 0x7F}, 0, to);
+        return true;
     }
 
     // ---- COP1: PS2 floats have no NaN / Inf / denormals (num() in ee.cpp) ----
@@ -283,26 +376,19 @@ struct Jit {
 
     void memory(u32 i, u32 a, bool slot, s32 count) {
         const u32 op = i >> 26, rs = (i >> 21) & 31, rt = (i >> 16) & 31;
-        m({0x8B}, 0, R(rs)); b({0x05}); d32((u32)(s32)(s16)i);        // eax = effective address
-        b({0x89, 0xC1, 0x81, 0xE9}); d32(0x80000000); b({0x81, 0xF9}); d32(0x40000000);
-        u8* mapped = jcc(0x3);                                        // jae
-        b({0x89, 0xC2, 0x81, 0xE2}); d32(0x1FFFFFFF);
-        u8* have = jmp();
-        here(mapped);
+        Cold c{};
+        c.a = a; c.slot = slot; c.count = count;
+        m({0x8B}, 0, R(rs)); if (i & 0xFFFF) { b({0x05}); d32((u32)(s32)(s16)i); }   // eax = effective address
+        b({0x85, 0xC0}); c.high = jcc(0x8);                           // js: kernel segments and up
         b({0x89, 0xC1, 0xC1, 0xE9, 12, 0x41, 0x8B, 0x14, 0x8E, 0x83, 0xFA, 0xFF});   // edx = vmap[ea >> 12]
-        u8* slow1 = jcc(0x4);
-        b({0x89, 0xC1, 0x81, 0xE1}); d32(0xFFF); b({0x01, 0xCA});
-        here(have);
+        c.unmapped = jcc(0x4);
+        b({0x25}); d32(0xFFF); b({0x01, 0xC2});                       // edx = physical address
+        c.have = p;
         if (op == 0x1E || op == 0x1F || op == 0x36 || op == 0x3E) b({0x83, 0xE2, 0xF0});   // quadwords are forced into line
         b({0x81, 0xFA}); d32(RAM - 16);
-        u8* notram = jcc(0x7);                                        // ja
-        b({0x4D, 0x89, 0xE8, 0x49, 0x01, 0xD0});                      // r8 = ram + pa
-        u8* access = jmp();
-        here(notram);
-        b({0xF7, 0xC2}); d32(0x80000000);
-        u8* slow2 = jcc(0x4);                                         // not scratchpad: I/O
-        b({0x81, 0xE2}); d32(0x3FFF); b({0x49, 0xB8}); d64((u64)e->sys->spr); b({0x49, 0x01, 0xD0});
-        here(access);
+        c.notram = jcc(0x7);                                          // ja
+        b({0x4D, 0x8D, 0x44, 0x15, 0x00});                            // lea r8,[ram + pa]
+        c.access = p;
         auto value = [&] { m({0x48, 0x8B}, 1, R(rt)); };              // rcx = r[rt]
         switch (op) {
         case 0x20: b({0x49, 0x0F, 0xBE, 0x00}); store(rt); break;
@@ -323,10 +409,26 @@ struct Jit {
         case 0x1F: m({0xF3, 0x0F, 0x6F}, 0, R(rt)); b({0xF3, 0x41, 0x0F, 0x7F, 0x00}); break;
         case 0x3E: m({0xF3, 0x0F, 0x6F}, 0, off(&e->vf[rt])); b({0xF3, 0x41, 0x0F, 0x7F, 0x00}); break;
         }
-        u8* done = jmp();
-        here(slow1); here(slow2);
-        interpret(a, slot, count);
-        here(done);
+        c.done = p;
+        cold.push_back(c);
+    }
+    // The rare side of memory(), after the block
+    void out_of_line(const Cold& c) {
+        here(c.high);
+        b({0x89, 0xC1, 0x81, 0xE9}); d32(0x80000000); b({0x81, 0xF9}); d32(0x40000000);
+        u8* mapped = jcc(0x3);                                        // jae
+        b({0x89, 0xC2, 0x81, 0xE2}); d32(0x1FFFFFFF); jmp_to(c.have);
+        here(mapped);
+        b({0x89, 0xC1, 0xC1, 0xE9, 12, 0x41, 0x8B, 0x14, 0x8E, 0x83, 0xFA, 0xFF});
+        u8* none = jcc(0x4);
+        b({0x25}); d32(0xFFF); b({0x01, 0xC2}); jmp_to(c.have);
+        here(c.notram);
+        b({0xF7, 0xC2}); d32(0x80000000);
+        u8* io = jcc(0x4);                                            // not scratchpad: I/O
+        b({0x81, 0xE2}); d32(0x3FFF); b({0x49, 0xB8}); d64((u64)e->sys->spr); b({0x49, 0x01, 0xD0}); jmp_to(c.access);
+        here(c.unmapped); here(none); here(io);
+        interpret(c.a, c.slot, c.count);
+        if (!c.slot) jmp_to(c.done);                                  // (a delay slot has left the block)
     }
 
     // One instruction that is not a branch. count = instructions executed once this one has run.
@@ -396,7 +498,7 @@ struct Jit {
         case 0x0F: if (rt) { m({0x48, 0xC7}, 0, R(rt)); d32(uimm << 16); } return;
         case 0x18: case 0x19: if (rt) { load(rs); b({0x48, 0x05}); d32(simm); store(rt); } return;
         case 0x11: if (fpu(i)) return; imm32(&e->cur, a); call((const void*)&Jit::cop1, i); return;
-        case 0x12: imm32(&e->cur, a); call((const void*)&Jit::cop2, i); return;
+        case 0x12: if (macro(i)) return; imm32(&e->cur, a); call((const void*)&Jit::cop2, i); return;
         case 0x1C: if (simd(i)) return; imm32(&e->cur, a); call((const void*)&Jit::mmi, i); return;
         case 0x2F: case 0x33: return;
         case 0x23: if ((i & 0xFFE0FFFF) == 0x8C800040) break;         // the skip-video hook lives in step()
@@ -454,6 +556,7 @@ struct Jit {
         u32 n = 0; bool ends_in_branch = false;
         while (n < room) {
             if (n && va + n * 4 == 0x00082000) break;                 // EELOAD entry: the dispatcher patches there
+            if (n && System::tower_address(va + n * 4)) break;        // the dispatcher calls tower_hook() there
             const Kind k = kind(word(n));
             if (k == OTHER_BRANCH) break;
             if (k == BRANCH) {
@@ -466,6 +569,7 @@ struct Jit {
         if (!n) return nullptr;
         if ((size_t)(p - code) + BLOCK_ROOM > CODE_SIZE) flush();
         u8* const start = p;
+        cold.clear();
         if (va - 0x80000000u >= 0x40000000u) {                        // mapped address: still the same page?
             b({0x41, 0x81, 0xBE}); d32((va >> 12) * 4); d32(pa & ~0xFFFu);
             jcc_to(0x5, stale);
@@ -479,6 +583,7 @@ struct Jit {
         for (u32 k = 0; k < straight; k++) plain(word(k), va + k * 4, false, (s32)k + 1);
         if (ends_in_branch) branch(word(n - 2), word(n - 1), va + (n - 2) * 4, (s32)n);
         else exit_to(va + n * 4, (s32)n);
+        for (const Cold& c : cold) out_of_line(c);
         return start;
     }
 };
@@ -497,6 +602,7 @@ void Ee::run_jit(u32 n) {
     debt = 0;
     while (done < n) {
         if (pc == 0x00082000 && !sys->boot_patched) sys->patch_boot();
+        if (!branch && System::tower_address(pc)) sys->tower_hook(pc);
         trace();
         if (branch || npc != pc + 4 || (pc & 3)) { step(); done++; continue; }
         if (nop_loop_at(pc)) return;
@@ -511,7 +617,7 @@ void Ee::run_jit(u32 n) {
         jit_stale = 0;
         const s32 left = j.enter(this, sys->ram.data(), vmap.data(), s.fn);   // runs linked blocks until time is up
         done = n - (u32)left;
-        if (start == 0x00082000) s.va = 1;                            // never linked to: the patch comes first
+        if (start == 0x00082000 || System::tower_address(start)) s.va = 1;   // never linked to: the dispatcher comes first
         if (jit_stale) {                                              // the block at pc has to be compiled again
             Jit::Slot& old = j.slots[(pc >> 2) & (SLOTS - 1)];
             if (old.va == pc) old.va = 1;

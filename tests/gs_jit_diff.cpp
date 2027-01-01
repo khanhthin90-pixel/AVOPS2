@@ -36,9 +36,9 @@ static std::vector<Cmd> make_case() {
     const u32 prim = exact || pick(2) ? 6 : 3 + pick(3);
     const bool tme = exact || pick(4) != 0, uv = exact || pick(3) == 0;
     if (tme) {
-        static const u64 formats[] = {0x00, 0x01, 0x02, 0x0A, 0x13, 0x14, 0x1B, 0x24, 0x2C, 0x31};
+        static const u64 formats[] = {0x00, 0x01, 0x02, 0x0A, 0x13, 0x14, 0x1B, 0x24, 0x2C, 0x31, 0x30};
         const bool large = pick(6) == 0;   // big texture, small pieces: decoded only once enough add up
-        const u64 tpsm = formats[pick(10)], tw = large ? 10 : pick(9), th = large ? 8 : pick(9);
+        const u64 tpsm = formats[pick(11)], tw = large ? 10 : pick(9), th = large ? 8 : pick(9);
         const u64 tbp = pick(25) ? 0x2800 + 32 * pick(4) : pick(3) * 32;   // sometimes the frame itself (feedback)
         const u64 cpsm = pick(2) ? 0 : 2;
         ad(0x06, tbp | (u64)(2 + pick(3)) << 14 | tpsm << 20 | tw << 26 | th << 30 | (u64)pick(2) << 34 | (u64)pick(4) << 35
@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
     a->gs.set_threads(0); b->gs.set_threads(threads);
     const int min_area = 0;   // compare the generated code on small primitives too
     std::vector<u32> start(a->gs.vram.size());
-    for (auto& w : start) w = rnd();
+    for (auto& w : start) { w = rnd(); if (pick(4) == 0) w &= 0xFF000000u; }   // black texels: TEXA.AEM
     u64 generated = 0;
     for (int n = 0; n < cases; n++) {
         // fresh random memory now and then, otherwise the result of earlier cases is the background

@@ -1,283 +1,189 @@
 # AVOPS2
 
-**Version: 0.7 (Experiment)**
+Trình giả lập PlayStation 2 chúng tôi đang viết bằng C++17, giao diện Qt 6.
 
-**An experimental PlayStation 2 emulator developed from scratch in C++17, with a Qt 6 desktop interface.**
+v0.1 (EXPERIMENT) · In Development – Not Released
 
-- **Official website:** https://khanhthin90-pixel.github.io/AVOPS2/
-- **GitHub repository:** https://github.com/khanhthin90-pixel/AVOPS2
-- **Development status:** Experimental · In development · No stable release
+> **Lưu ý về mức độ kiểm chứng:** Đây là kết quả tự thử nghiệm do nhóm phát triển ghi nhận trên bản source được đăng trong repository GitHub này. AVOPS2 vẫn là phần mềm thử nghiệm, chưa phải bản phát hành ổn định; kết quả có thể thay đổi theo cảnh trong game và cấu hình máy.
 
-AVOPS2 is an independent PS2 emulation project. It is **not a PCSX2 fork**. Public hardware documentation and other emulator implementations may be consulted as technical references when investigating hardware behavior. See [License and source provenance](#license-and-source-provenance) and [LICENSE_AUDIT.md](LICENSE_AUDIT.md) for the current licensing review.
+## Đang tới đâu rồi
 
-> **Testing disclaimer:** Compatibility and performance figures in this README are developer-reported observations, not independent certification. Results vary with the game scene, build configuration, graphics backend, and host computer. Reaching a menu or gameplay does not mean that a game is fully playable or free of bugs.
+Trong lần kiểm thử trên Windows 11 với CPU Intel Core i3-N305 và đồ họa tích hợp Intel UHD, cả ba tựa game GTA III, GTA Vice City và GTA San Andreas đều đã vào được gameplay. Theo kết quả đo của nhà phát triển, tốc độ trung bình nằm khoảng **12–14 FPS**; ở những cảnh nhẹ, FPS có thể tăng lên khoảng **20 FPS**.
 
-## Compatibility
+| Game | Kết quả kiểm thử | Ghi chú |
+|---|---|---|
+| GTA III | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
+| GTA Vice City | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
+| GTA San Andreas | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
 
-Each tested title has its own report page with the observed status, known issues, and investigation notes.
+**Cấu hình kiểm thử:** Windows 11 · Intel Core i3-N305 · Intel UHD Graphics tích hợp.
 
-| Game | Current observed status | Known issues and notes | Detailed report |
-|---|---|---|---|
-| Grand Theft Auto III | **In-game** | Gameplay reached; performance and graphics are not yet consistent. | [GTA III report](https://khanhthin90-pixel.github.io/AVOPS2/games/gta-iii.html) |
-| Grand Theft Auto: Vice City | **In-game** | Gameplay reached; low/variable performance and remaining graphics issues. | [Vice City report](https://khanhthin90-pixel.github.io/AVOPS2/games/gta-vice-city.html) |
-| Grand Theft Auto: San Andreas | **In-game** | Gameplay demonstration available; performance and graphics remain experimental. | [San Andreas report](https://khanhthin90-pixel.github.io/AVOPS2/games/gta-san-andreas.html) |
-| FIFA 13 | **In-game** | Approximately 7–8 FPS in one observed test; unstable performance and severe visual corruption, especially in cutscenes. | [FIFA 13 report](https://khanhthin90-pixel.github.io/AVOPS2/games/fifa-13.html) |
-| Grand Theft Auto: Liberty City Stories | **In-game** | Approximately 1–2 FPS in one observed test; far too slow for practical play. | [Liberty City Stories report](https://khanhthin90-pixel.github.io/AVOPS2/games/gta-liberty-city-stories.html) |
-| Gran Turismo 4 | **Menu** | Reaches the car-selection menu; starting a race currently hangs. Visual artifacts remain. | [Gran Turismo 4 report](https://khanhthin90-pixel.github.io/AVOPS2/games/gran-turismo-4.html) |
+**Cách hiểu số liệu và chất lượng hình ảnh:** Đây là khoảng FPS được ghi nhận trong quá trình tự thử nghiệm, không phải kết quả benchmark độc lập hay cam kết FPS cố định. Tốc độ thay đổi theo khu vực, hiệu ứng, thiết lập và tình trạng tải của hệ thống. Dù cả ba game đã vào được gameplay, chất lượng hình ảnh vẫn chưa ổn định: còn hiện tượng rách/vỡ nét font chữ, lỗi hiển thị ký tự và nhiều lỗi đồ họa khác. Khung hình thấp cũng có thể khiến chuyển động khựng và âm thanh giật. Vì vậy, kết quả vào được gameplay không đồng nghĩa các game đã chạy hoàn chỉnh hoặc không còn lỗi.
 
-### Performance test notes
+### FIFA 13 (SLES-55665): sửa ngắt VIF1
 
-An earlier test of GTA III, Vice City, and San Andreas was performed on Windows 11 with an Intel Core i3-N305 CPU and integrated Intel UHD Graphics. The developer observed approximately **12–14 FPS** in the tested scenes, with lighter scenes reaching around **20 FPS**. These are historical observations, not guaranteed performance figures for the current build or other computers.
+**Trạng thái:** đã sửa trong mã nguồn, **chưa xác nhận với game**. Lần thử trước khi sửa chỉ thấy màn hình khởi động của Sony/EA, chưa vào được gameplay.
 
-The FIFA 13 and Liberty City Stories figures are separate observations and should not be compared as if they were measured under identical conditions. Gran Turismo 4 is explicitly listed as **Menu**, not In-game: reaching car selection is not the same as successfully entering a race.
+- **Triệu chứng:** game báo nội bộ `Texture DMA chain did not terminate`, rồi giả lập ghi lỗi EE `BadVAddr=24030013` và treo.
+- **Nguyên nhân:** AVOPS2 bỏ qua bit ngắt (bit 31) của VIFcode. FIFA 13 chờ đủ ngắt VIF1 và ngắt DMA kênh 2 mới chạy tiếp chuỗi nạp texture.
+- **Đã sửa:** phát ngắt VIF (`INTC 4/5`), tạm dừng VIF và DMA của nó, chạy tiếp khi game ghi `FBRST.STC`; thêm `VIF_STAT` (INT/VIS) và `VIF_ERR`.
+- **Đã kiểm tra:** build trên Linux (g++ 13, không Qt, không Vulkan); `ctest` 7 bài đạt, `gs_vulkan` bị bỏ qua.
+- **Chưa kiểm tra:** bản Windows, FIFA 13, và chạy lại GTA III, Vice City, San Andreas (dùng chung đường VIF/DMA này).
+- **Giới hạn:** DMA dừng ngay khi VIF dừng (chưa mô phỏng FIFO 16 qword); `STP` và `FBK` chưa hỗ trợ.
 
-## Implemented components
+### Gran Turismo 4: thêm bộ điều khiển USB (OHCI) của IOP
 
-The emulator core and Qt desktop front end are separate CMake targets. The core can also be built without Qt for headless tests and command-line tools.
+**Trạng thái:** đã sửa trong mã nguồn, **chưa xác nhận với game**. Lần thử trước khi sửa dừng ở màn hình đen sau dòng bản quyền.
 
-| Component | Current implementation |
-|---|---|
-| Emotion Engine (EE) | R5900 interpreter and x64 dynamic recompiler (JIT) |
-| I/O Processor (IOP) | R3000A interpreter |
-| Vector Units | VU0 interpreter; VU1 x64 JIT |
-| Graphics Synthesizer (GS) | Software rasterizer, AVX2 rasterizer JIT, and experimental Vulkan compute backend |
-| Image Processing Unit (IPU) | MPEG-1/2 decoding, IPU command handling, and DMA channels 3/4 |
-| Sound Processor Unit 2 (SPU2) | Audio synthesis and Qt audio output |
-| CD/DVD (CDVD) | Disc-image loading and ISO9660 file lookup |
-| System interconnect | DMA, SIF, timers, interrupts, and controller input |
-| Desktop interface | Qt 6 Widgets and Multimedia |
+- **Nguyên nhân (theo phân tích dump):** thanh ghi OHCI (`1F801600h`) chỉ được giả lập như ô nhớ, nên bit reset không tự xóa, `USBD.IRX` khởi tạo thất bại và để lại một thread chiếm CPU của IOP.
+- **Đã sửa:** mô phỏng các thanh ghi OHCI tối thiểu với 2 cổng trống; bit reset tự về 0.
+- **Đã kiểm tra:** unit test cho thanh ghi; `ctest` 7 bài đạt, `gs_vulkan` bị bỏ qua (Linux, không Qt, không Vulkan).
+- **Chưa kiểm tra:** bản Windows và GT4.
+- **Giới hạn:** không có thiết bị USB, ngắt USB hay bộ đếm khung.
 
-### CPU emulation and JIT
+### Phần đã làm được
 
-- The EE has an interpreter and an x64 JIT recompiler. The JIT can be disabled for comparison and troubleshooting.
-- VU0 currently uses the interpreter.
-- VU1 has an x64 recompiler. A differential test compares interpreter and JIT results across generated microprograms.
-- The software GS includes an AVX2 rasterizer JIT for supported operations. Systems without AVX2 use the C++ path.
-- JIT microbenchmark results measure individual workloads; they are not equivalent to whole-game FPS.
+EE và VU1 đều có JIT, GS phần mềm có thêm JIT AVX2, IPU giải mã được video MPEG-1/2, SPU2 đã phát tiếng, giao diện đã chuyển sang Qt 6. GS Vulkan cũng đã có nhưng mới ở mức thử nghiệm.
 
-### Graphics backends
+Đo bằng các bài test tổng hợp trên Linux (máy 1 nhân), JIT của EE nhanh hơn interpreter khoảng 4,5 đến 5,6 lần, JIT của VU1 khoảng 6 lần, còn JIT của GS nhanh hơn bản C++ từ 2 đến 4 lần ở nhiều kiểu vẽ. Đây là số đo từng phần, không phải FPS trong game.
 
-**Software GS**
-- CPU-based rendering with an AVX2 JIT path for supported raster operations.
-- The number of GS worker threads can be changed at runtime with F6.
-- Some drawing operations still use the C++ fallback.
+### Phần còn lỗi
 
-**Vulkan GS**
-- Experimental compute-based renderer, enabled at build time when the Vulkan SDK and glslangValidator are available.
-- Can be selected at runtime with chay_vulkan.bat or the AVOPS2_GS environment variable.
-- Vulkan is optional. Builds without Vulkan support use the software GS.
-- The Vulkan path is under development; it is not guaranteed to be faster or more accurate on every GPU.
+- Tốc độ giả lập còn hạn chế, đây là vấn đề lớn nhất.
+- Âm thanh giật, rè vì giả lập không chạy kịp.
+- **Lỗi font và hiển thị chữ:** chữ/ký tự có thể bị rách, vỡ nét hoặc hiển thị không chính xác. Nguyên nhân chưa được xác định; hiện mới là giả thuyết có thể liên quan đến bảng màu CLUT hoặc cách làm tròn tọa độ texture, chưa phải kết luận đã kiểm chứng.
+- **Các lỗi đồ họa khác:** vẫn còn nhiều lỗi hiển thị trong game và cần tiếp tục kiểm tra, sửa theo từng trường hợp.
 
-### IPU and video decoding
+Chưa có bản tải sẵn, muốn dùng thì bạn tự build từ mã nguồn.
 
-The IPU implementation includes the BCLR, IDEC, BDEC, VDEC, FDEC, SETIQ, SETVQ, CSC, PACK, and SETTH commands, IPU command/control/bit-pointer registers, input/output FIFOs, and DMA channels 3 and 4.
+## Cần có gì
 
-MPEG-1/2 video decoding is implemented, but hardware timing is simplified. If a game has problems during a movie sequence, the Skip video option may be useful as a diagnostic workaround; it is not a general compatibility fix.
+- CPU x86-64. Có SSE4.1 thì chạy được JIT của VU1, có AVX2 thì GS nhanh hơn.
+- Windows 64-bit, Visual Studio 2022, CMake, Ninja, Windows SDK.
+- Qt 6 (Widgets, Multimedia) bản MSVC 64-bit.
+- Vulkan SDK và card hỗ trợ Vulkan 1.1, nếu muốn thử GS Vulkan.
+- File BIOS PS2 4 MB lấy từ máy của bạn.
 
-### CD/DVD image support
+## Build
 
-The current file picker accepts:
-- ISO images
-- BIN images
-- CUE files
+Cài Visual Studio 2022 với mục "Desktop development with C++", rồi cài Qt 6 (nhớ chọn thêm Qt Multimedia). Vulkan SDK thì tùy.
 
-PS1 discs, CHD, and CSO are not currently supported.
+Tải mã nguồn:
 
-## Requirements
-
-The following describes the intended Windows desktop build environment:
-
-- 64-bit Windows and an x86-64 CPU.
-- Visual Studio 2022 with Desktop development with C++, MSVC x64 tools, and the Windows SDK.
-- CMake and Ninja.
-- Qt 6, 64-bit MSVC kit, including Widgets and Multimedia.
-- Vulkan SDK and a Vulkan-capable GPU, only if you want to build and test the experimental Vulkan backend.
-- A legally obtained 4 MB PlayStation 2 BIOS image. AVOPS2 does not distribute BIOS files or game images.
-
-AVX2 is used by the optimized software GS path when available. JIT and optimized paths depend on host CPU capabilities; unsupported systems should use the available fallback paths.
-
-## Build on Windows
-
-Install the prerequisites above, then clone the repository:
-
-~~~cmd
-git clone https://github.com/khanhthin90-pixel/AVOPS2.git
+```cmd
+git clone https://github.com/khanhthin90-pixel/AVOPS2.git AVOPS2
 cd AVOPS2
-~~~
+```
 
-### Automatic build
+Nhanh nhất là chạy `chay.bat`. Nó tự tìm công cụ có sẵn trên máy, build rồi mở giả lập. Nếu lỗi thì xem `chay_log.txt`.
 
-Run:
+Muốn build tay thì mở "x64 Native Tools Command Prompt for VS 2022", sửa đường dẫn Qt cho đúng máy bạn:
 
-~~~cmd
-chay.bat
-~~~
-
-The script searches for supported tools already installed on the computer, configures CMake, builds AVOPS2, deploys the Qt runtime files, and launches the application. It does not download or install development tools. If the build fails, check chay_log.txt.
-
-To request the experimental Vulkan build, run:
-
-~~~cmd
-chay_vulkan.bat
-~~~
-
-### Manual MSVC build
-
-Open **x64 Native Tools Command Prompt for VS 2022**. Adjust the Qt path and version to match your installation:
-
-~~~cmd
+```cmd
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\6.x.x\msvc2022_64
 cmake --build build --parallel
+set PATH=C:\Qt\6.x.x\msvc2022_64\bin;%PATH%
 ctest --test-dir build --output-on-failure
 windeployqt --release --compiler-runtime build\AVOPS2.exe
 build\AVOPS2.exe
-~~~
+```
 
-If CMake does not find Qt, verify CMAKE_PREFIX_PATH and make sure the Qt kit matches the selected compiler. The executable is not produced when the Qt front end is unavailable; the core and headless test targets can still be configured separately.
+Không thấy file `AVOPS2.exe` thì thường là do CMake không tìm ra Qt. `build_pgo.bat` dùng để build bản tối ưu theo cách bạn chơi.
 
-### Profile-Guided Optimization (PGO)
+## Chạy game
 
-build_pgo.bat requests the PGO build mode supported by the build script. PGO is experimental and requires a supported MSVC/Ninja/Qt setup. A useful profile must be generated by running representative workloads with the instrumented build before using it for the optimized build. Synthetic microbenchmarks alone do not establish that a game will run faster.
+Để file BIOS cạnh `AVOPS2.exe`, hoặc vào menu chọn BIOS. Sau đó bấm Ctrl+O hay kéo thả file `.iso`, `.bin`, `.cue` vào cửa sổ. File `.cue` có thể gồm nhiều file và nhiều track; mọi file ghi trong đó phải có đủ. Mặc định máy boot đầy đủ: BIOS PS2 tự nhận đĩa và tự chạy. Nếu một game không lên, thử bật "Khởi động nhanh đĩa" trong menu. Cài đặt hệ thống đổi trong BIOS chưa được lưu ra file. Đĩa PS1 mới ở giai đoạn thử nghiệm (cần BIOS của máy SCPH-75000 trở lên): BIOS gọi được trình chạy PS1 và chip hình đã vẽ được, nhưng **chưa có ổ đĩa kiểu PS1 nên game chưa chạy**. CHD, CSO chưa đọc được. Nếu game đứng ở đoạn phim, bật "Bỏ qua video".
 
-## Running games
+Muốn dùng Vulkan thì chạy `chay_vulkan.bat`.
 
-1. Start AVOPS2.
-2. Select a PS2 BIOS image from the BIOS menu, or place a compatible BIOS file next to the executable.
-3. Press **Ctrl+O** or use the menu to select a supported ISO, BIN, or CUE disc image.
-4. Use the game screen to control the emulated console.
+## Tháp ở màn hình khởi động
 
-The BIOS is not included. You must provide your own legally obtained BIOS image. Do not upload BIOS files, game images, or memory-card dumps to the repository or issue tracker.
+BIOS PS2 chỉ dựng các khối tháp khi máy đã có lịch sử chơi game. Bật "Đủ tháp khi khởi động" trong menu Giả lập rồi bấm F5 để BIOS dựng đủ trường tháp. Hiện chỉ hỗ trợ BIOS v2.30. Thuật toán tham khảo [aap/osdbits](https://github.com/aap/osdbits).
 
-If a game stalls during a video sequence, **Emulation → Skip video** can be tried as a diagnostic workaround. Some games may require fast boot to be disabled to test the normal BIOS boot path.
+## Phím
 
-## Controls
-
-| PS2 controller | Keyboard |
+| Tay cầm PS2 | Bàn phím |
 |---|---|
-| D-pad | Arrow keys |
-| Cross, Circle, Square, Triangle | Z, X, A, S |
+| D-pad | Mũi tên |
+| X, O, Vuông, Tam giác | Z, X, A, S |
 | L1, R1, L2, R2 | Q, W, E, R |
 | L3, R3 | C, V |
 | Start, Select | Enter, Backspace |
-| Left analog stick | I, J, K, L |
-| Right analog stick | Numpad 8, 4, 5, 6 |
+| Cần trái | I J K L |
+| Cần phải | Numpad 8 4 5 6 |
 
-XInput controllers are supported on Windows.
+Tay cầm XInput cắm vào là dùng được.
 
-### Keyboard shortcuts
+F2 tạm dừng, F3 xem log, F4 giới hạn tốc độ, F5 khởi động lại, F6 đổi số luồng GS, F7 flag hack VU1, F8 và Shift+F8 bật tắt JIT của EE và VU1, F9 ghi lại khung hình để soi lỗi, F11 toàn màn hình, F12 chụp ảnh, Ctrl+M bật tắt tiếng.
 
-| Key | Action |
-|---|---|
-| F2 | Pause/resume emulation |
-| F3 | Show/hide debug console |
-| F4 | Toggle speed limiter |
-| F5 | Reset emulation |
-| F6 | Cycle GS worker-thread count |
-| F7 | Toggle VU1 flag hack |
-| F8 | Toggle EE JIT |
-| Shift+F8 | Toggle VU1 JIT |
-| F9 | Capture the current GS state for debugging |
-| F11 | Toggle fullscreen |
-| F12 | Save screenshot |
-| Ctrl+O | Open a disc image |
+Game chậm thì thử bấm F6, mặc định luồng GS đang tắt.
 
-The GS thread count and JIT switches are diagnostic/performance controls. Changing them may affect speed or compatibility.
+## Bên trong
 
-## Tests and benchmarks
+- EE: interpreter và JIT x64 (`ee.cpp`, `jit.cpp`).
+- IOP: interpreter R3000A (`iop.cpp`).
+- DMA, SIF, timer, tay cầm: `bus.cpp`.
+- GS: vẽ bằng CPU, có JIT AVX2, thêm bản Vulkan thử nghiệm (`gs.cpp`, `gs_jit.cpp`, `vk/`).
+- VU0 chạy interpreter, VU1 có JIT (`vu.cpp`, `vu_jit.inl`).
+- IPU giải mã MPEG-1/2 (`ipu.cpp`).
+- SPU2 (`spu2.cpp`), CDVD (`cdvd.cpp`).
+- Giao diện: `src/qt` và `src/app`.
 
-The CMake project defines tests for:
-- Core unit behavior
-- EE JIT differential behavior
-- VU interpreter/JIT differential behavior
-- Session behavior
-- GS JIT differential behavior
-- IPU behavior
-- Image stretching
-- Vulkan GS comparison and asynchronous Vulkan rendering
+Gặp lỗi lạ, thử tắt JIT (F8, Shift+F8) xem còn bị không.
 
-Run the available tests with:
+## Dự kiến sẽ sửa
 
-~~~cmd
-ctest --test-dir build --output-on-failure
-~~~
+### Tăng hiệu năng
 
-The Vulkan tests use CTest's skip return code when a usable Vulkan environment is unavailable. A skipped Vulkan test is not a passing Vulkan rendering comparison.
+Đây là việc chúng tôi ưu tiên trước.
 
-Benchmarks such as ee_bench and gs_vk_bench measure selected synthetic workloads. They should not be presented as game performance results. For meaningful comparisons, use the same build configuration, hardware, game scene, and settings; repeat runs and compare medians.
+**GS** đang là phần ngốn thời gian nhất, nên làm trước:
 
-## Repository layout
+- Cho JIT vẽ được cả khung hình và Z 16-bit, hiện hai loại này vẫn chạy bằng C++.
+- Tối ưu các hình nhỏ. Hình dưới 40 pixel chưa được hưởng gì từ JIT.
+- Đo lại vẽ đa luồng trên máy nhiều nhân, nếu có lợi thì bật mặc định thay vì phải bấm F6.
+- Cải thiện texture cache để đỡ phải giải mã lại.
+- Làm tiếp Vulkan, chuyển bớt những thứ CPU còn phải vẽ sang GPU và thử trên card thật.
 
-- src/ee.cpp, src/jit.cpp — EE interpreter and JIT.
-- src/iop.cpp — IOP R3000A interpreter.
-- src/bus.cpp — DMA, SIF, timers, interrupts, and controller-related system behavior.
-- src/vu.cpp, src/vu_jit.inl — VU execution and VU1 JIT.
-- src/gs.cpp, src/gs_jit.cpp — software GS and rasterizer JIT.
-- src/vk/ — experimental Vulkan GS backend.
-- src/ipu.cpp — IPU and MPEG-1/2 decoding.
-- src/spu2.cpp — SPU2 audio.
-- src/cdvd.cpp — CD/DVD image handling.
-- src/app/ — front-end-independent emulation session.
-- src/qt/ — Qt desktop interface.
-- tests/ — unit, differential, rendering, and subsystem tests.
+**VU** là việc kế tiếp:
 
-## Known limitations
+- Viết JIT cho VU0, giờ vẫn chạy interpreter.
+- Tối ưu thêm mã sinh ra của VU1 và phần gửi dữ liệu qua XGKICK.
 
-AVOPS2 is early-stage software. Current limitations include:
+**EE và phần còn lại:**
 
-- Performance is too low or inconsistent for many games.
-- Audio may stutter or sound distorted when emulation cannot maintain real-time speed.
-- Text and font rendering may show broken glyphs, missing details, or other inaccuracies. The exact causes are still under investigation; CLUT handling and texture-coordinate rounding have been considered as hypotheses, not confirmed root causes.
-- Other graphics inaccuracies remain and are being investigated title by title.
-- Hardware timing is incomplete or simplified in several subsystems, including DMA, CDVD, and IPU.
-- Memory cards, controller vibration, a second controller, and other console features are not yet fully implemented.
+- Dịch thẳng thêm nhiều lệnh trong JIT, bớt gọi ngược về C++.
+- Giảm chi phí đọc ghi bộ nhớ và DMA.
+- Dùng build PGO để ép thêm tốc độ từ trình biên dịch.
 
-## Development priorities
+Sau mỗi đợt tối ưu chúng tôi sẽ đo lại cả ba game ở cùng một đoạn để biết có nhanh hơn thật không. F9 có ghi thời gian của VU0, VU1 và XGKICK, dùng để tìm chỗ nghẽn.
 
-The main priority is improving accuracy and performance without introducing regressions.
+### Sửa lỗi
 
-**Graphics Synthesizer**
-- Expand JIT coverage for rendering operations that still use the C++ fallback.
-- Optimize small primitives and texture handling.
-- Measure multithreaded rendering on multi-core systems before changing defaults.
-- Continue Vulkan development and compare it against the software renderer on real hardware.
+- Lỗi rách chữ: chụp F9 đúng khung bị lỗi rồi phát lại để tìm lệnh vẽ sai.
+- Âm thanh: đã thêm phần kéo giãn tiếng để đỡ đứt khi game chạy chậm, còn phải build và thử với game. Sau đó làm reverb.
+- Các lỗi đồ họa còn lại: xử lý dần theo từng game, bổ sung mipmap.
 
-**Vector Units**
-- Investigate a VU0 JIT.
-- Improve VU1 generated code and XGKICK data transfer.
-- Expand differential testing with real-game workloads.
+### Tính năng còn thiếu
 
-**EE and system components**
-- Translate more EE instructions directly in the JIT.
-- Reduce memory access and DMA overhead.
-- Validate PGO with representative gameplay, not only synthetic benchmarks.
-- Improve timing accuracy and subsystem synchronization.
+Thẻ nhớ (để lưu game), rung, tay cầm thứ hai, timing sát máy thật hơn cho DMA, CDVD và IPU.
 
-Changes should be evaluated with repeatable tests and comparable game scenes. An optimization is not considered successful solely because a microbenchmark improves.
+## Báo lỗi
 
-## Reporting bugs
+Mở Issue, ghi tên game, máy của bạn (CPU, GPU, Windows), làm gì thì bị, có bật Vulkan hay không, kèm ảnh chụp. Đừng gửi BIOS, ISO hay các file `avops2_*.bin` lên.
 
-Open a [GitHub Issue](https://github.com/khanhthin90-pixel/AVOPS2/issues) and include:
+## Giấy phép và nguồn gốc mã
 
-- Game title and region/serial, if known.
-- CPU, GPU, Windows version, and build configuration.
-- Graphics backend (software or Vulkan).
-- Steps to reproduce the issue.
-- Relevant logs and screenshots.
+Repository hiện có file [LICENSE](LICENSE) chứa văn bản MIT. **Tuy nhiên, MIT chưa được xác nhận là giấy phép phù hợp cho toàn bộ nội dung repository.** Việc kiểm tra nguồn gốc mã, bảng dữ liệu và thành phần tham khảo vẫn đang tiến hành.
 
-**Do not attach BIOS files, ISO/BIN/CUE game images, copyrighted game data, or private memory-card data.**
+Đợt rà soát ngày 26-12-2026 đã bổ sung đối chiếu văn bản/token giữa các tệp EE, VU/VIF, VU JIT, GS, SPU2 và IPU với PCSX2. Chưa phát hiện đoạn triển khai dài trùng nguyên văn trong các cặp đã thử; có các bảng/hằng số chung như Zig-zag MPEG và VIF UNPACK cần ghi nguồn. Đây chỉ là sàng lọc văn bản, không loại trừ mã được viết lại hoặc tác phẩm phái sinh. Nguồn gốc từng bảng VLC vẫn cần truy nguyên.
 
-## License and source provenance
+Xem **[LICENSE_AUDIT.md](LICENSE_AUDIT.md)** để biết phạm vi đã kiểm tra, các điểm cần truy nguyên và việc còn phải làm. Lưu ý: việc repository được công khai không đồng nghĩa toàn bộ nội dung đã được xác nhận có thể phát hành theo MIT.
 
-The repository currently contains a [LICENSE](LICENSE) file with the MIT License text. However, **the applicability of that license to every file and asset in the repository has not yet been fully verified**. Source provenance, shared hardware tables, and referenced components are still being reviewed.
+## Tham khảo
 
-A source-text/token comparison was previously performed on selected EE, VU/VIF, VU JIT, GS, SPU2, and IPU files against PCSX2. That limited screening did not identify long verbatim implementation passages in the checked pairs, but it is not proof that every implementation is independently authored or free of derivative-work concerns. Shared constants and tables require attribution and provenance review; some VLC table origins still need investigation.
+- [ps2tek](https://israpps.github.io/ps2tek/)
+- [PCSX2](https://github.com/PCSX2/pcsx2), xem để hiểu phần cứng hoạt động ra sao
+- ISO/IEC 13818-2 cho phần MPEG-2
 
-See [LICENSE_AUDIT.md](LICENSE_AUDIT.md) for the scope and status of that review. Public availability of this repository should not be interpreted as confirmation that every file is cleared for redistribution under MIT.
-
-## References
-
-- [PS2Tek hardware documentation](https://israpps.github.io/ps2tek/)
-- [PCSX2](https://github.com/PCSX2/pcsx2) — consulted as a technical reference for understanding PS2 hardware behavior; AVOPS2 is not based on the PCSX2 codebase.
-- ISO/IEC 13818-2 — MPEG-2 video standard.
-
-See [CHANGELOG.md](CHANGELOG.md) for development history.
+Lịch sử thay đổi nằm trong [CHANGELOG.md](CHANGELOG.md).

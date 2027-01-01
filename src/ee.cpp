@@ -233,6 +233,7 @@ void Ee::run(u32 n) {
     if (!idle && use_jit) run_jit(n);
     else if (!idle) for (u32 k = 0; k < n; k++) {
         if (pc == 0x00082000 && !sys->boot_patched) sys->patch_boot();   // EELOAD entry
+        if (!branch && System::tower_address(pc)) sys->tower_hook(pc);
         if (!branch && nop_loop_at(pc)) break;
         trace();
         step();

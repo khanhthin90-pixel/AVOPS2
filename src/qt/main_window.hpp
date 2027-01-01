@@ -3,18 +3,15 @@
 #include "../app/session.hpp"
 #include "../app/stretch.hpp"
 #include <QAudioSink>
-#include <QColor>
 #include <QElapsedTimer>
 #include <QImage>
 #include <QMainWindow>
 #include <QSet>
-#include <QStringList>
 #include <memory>
 
 class QAction;
 class QLabel;
 class QListWidget;
-class QPainter;
 class QPlainTextEdit;
 class QStackedWidget;
 class QTimer;
@@ -24,21 +21,10 @@ public:
     using QWidget::QWidget;
     void show_frame(const std::vector<ps2::u32>& pixels, int w, int h);
     const QImage& image() const { return img; }
-    // Performance overlay (OSD) in the top left corner: text lines and a graph of the last frame times
-    void set_osd(bool on) { osd = on; update(); }
-    void set_osd_text(const QStringList& lines, const QColor& first) { osd_lines = lines; osd_first = first; if (osd) update(); }
-    void add_frame_times(const std::vector<float>& ms);
-    float worst_ms() const;   // the longest of the frames on the graph
 protected:
     void paintEvent(QPaintEvent*) override;
 private:
-    void draw_osd(QPainter& p);
-    static constexpr int GRAPH_FRAMES = 150;
     QImage img;
-    bool osd{};
-    QStringList osd_lines;
-    QColor osd_first;
-    std::vector<float> times;
 };
 
 class Graph : public QWidget {   // the last 120 one-second samples of one measured value
@@ -89,7 +75,6 @@ private:
     void next_gs_threads();   // F6
     void poll();
     void update_status();
-    void update_osd(const app::Status& s);
     app::Input read_input();
 
     app::Session session;
@@ -109,7 +94,5 @@ private:
     std::string extra_log, core_log;
     bool sound_on{true}, minimized_pause{};
     ps2::u64 seen_samples{};
-    QElapsedTimer usage_clock;          // how much processor time and memory the program itself takes
-    double usage_cpu_s{}, cpu_pct{}, ram_mb{};
     QElapsedTimer status_clock;
 };

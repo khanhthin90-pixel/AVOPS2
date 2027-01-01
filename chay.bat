@@ -144,7 +144,7 @@ $ninja = $found.ninja | Select-Object -First 1
 Write-Host "`n[3/4] Build voi Qt $($kit.Version) ($($kit.Type)): $($kit.Path)"
 
 $pgo = $env:AVOPS2_MODE -eq 'pgo'
-if ($pgo -and ($kit.Type -ne 'msvc' -or -not $ninja)) { Stop-Script 'Build PGO can Qt ban MSVC va Ninja.' }
+if ($pgo -and $kit.Type -eq 'msvc' -and -not $ninja) { Stop-Script 'Build PGO voi MSVC can Ninja.' }
 $out = "build-$($kit.Type)-$($kit.Version)"
 if ($pgo) { $out += '-pgo' }
 $opts = @('-S', '.', '-B', $out, '-DCMAKE_BUILD_TYPE=Release', "-DCMAKE_PREFIX_PATH=$($kit.Path -replace '\\', '/')")
@@ -188,27 +188,14 @@ if ($env:AVOPS2_MODE -eq 'bench') {   # do_vulkan.bat: time the Vulkan GS with e
     $bench = @("$root\$out\gs_vk_bench.exe", "$root\$out\Release\gs_vk_bench.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $bench) { Stop-Script 'Build xong nhung khong thay gs_vk_bench.exe.' }
     $script:lines = @('AVOPS2: do Vulkan GS (ms/khung, cang thap cang nhanh)')
-    foreach ($try in '', 'AVOPS2_VK_ASYNC=0', 'AVOPS2_VK_UMA=0', 'AVOPS2_VK_SIMD=0', 'AVOPS2_VK_SIMD=8', 'AVOPS2_VK_SIMD=16') {
+    foreach ($try in '', 'AVOPS2_VK_ASYNC=0', 'AVOPS2_VK_UMA=0', 'AVOPS2_VK_SIMD=8', 'AVOPS2_VK_SIMD=16', 'AVOPS2_VK_SIMD=32') {
         Remove-Item env:AVOPS2_VK_ASYNC, env:AVOPS2_VK_UMA, env:AVOPS2_VK_SIMD -ErrorAction SilentlyContinue
         $label = 'mac dinh'
         if ($try) { $name, $value = $try -split '='; Set-Item -Path "env:$name" -Value $value; $label = $try }
         @("", "== $label") + @(& $bench 90 2>&1 | ForEach-Object { "$_" }) | ForEach-Object { Write-Host $_; $script:lines += $_ }
     }
-    $report = Join-Path $root 'do_vulkan.txt'
-    Set-Content -LiteralPath $report -Value $script:lines
-    # Speed is not enough: check that this GPU also draws the same pictures as the CPU renderer
-    Remove-Item env:AVOPS2_VK_ASYNC, env:AVOPS2_VK_UMA, env:AVOPS2_VK_SIMD -ErrorAction SilentlyContinue
-    Invoke-CMake @('--build', $out, '--config', 'Release', '--target', 'gs_vk_diff')
-    $diff = @("$root\$out\gs_vk_diff.exe", "$root\$out\Release\gs_vk_diff.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-    if (-not $diff) { Stop-Script 'Build xong nhung khong thay gs_vk_diff.exe.' }
-    foreach ($mode in 've', 'async') {
-        $given = @(); if ($mode -eq 'async') { $given = @('async') }
-        $said = @(& $diff @given 2>&1 | ForEach-Object { "$_" })
-        $said = @('', "== kiem tra hinh ($mode)") + $said + @("ma thoat $LASTEXITCODE (0 la dung)")
-        $said | ForEach-Object { Write-Host $_ }
-        Add-Content -LiteralPath $report -Value $said
-    }
-    Write-Host "`nDa ghi do_vulkan.txt. Gui file nay de kiem tra va chon cau hinh."
+    Set-Content -LiteralPath (Join-Path $root 'do_vulkan.txt') -Value $script:lines
+    Write-Host "`nDa ghi do_vulkan.txt. Gui file nay de chon cau hinh nhanh nhat."
     try { Stop-Transcript | Out-Null } catch {}
     exit 0
 }

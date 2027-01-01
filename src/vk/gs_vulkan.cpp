@@ -103,19 +103,16 @@ public:
         qc.queueFamilyIndex = family; qc.queueCount = 1; qc.pQueuePriorities = &prio;
         VkDeviceCreateInfo dc{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
         dc.queueCreateInfoCount = 1; dc.pQueueCreateInfos = &qc;
-        // Shader SIMD width: 32 on Intel, where it measured 24-36% faster than the driver's own choice on heavy
-        // drawing (UHD of an i3-N305). AVOPS2_VK_SIMD=8/16/32 forces one, =0 leaves it to the driver.
+        // AVOPS2_VK_SIMD=8/16/32 forces the shader's SIMD width (Intel picks one itself), to find the fastest on a machine
         VkPhysicalDeviceSubgroupSizeControlFeaturesEXT sized{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES_EXT};
         const char* const extension = VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME;
-        const char* want_simd = std::getenv("AVOPS2_VK_SIMD");
-        VkPhysicalDeviceProperties chosen; vkGetPhysicalDeviceProperties(phys, &chosen);
-        const u32 width = want_simd ? (u32)std::atoi(want_simd) : chosen.vendorID == 0x8086 ? 32 : 0;
-        if (width) {
+        if (const char* want_simd = std::getenv("AVOPS2_VK_SIMD")) {
+            const u32 width = (u32)std::atoi(want_simd);
             u32 count_ext = 0; vkEnumerateDeviceExtensionProperties(phys, nullptr, &count_ext, nullptr);
             std::vector<VkExtensionProperties> ext(count_ext); vkEnumerateDeviceExtensionProperties(phys, nullptr, &count_ext, ext.data());
             bool has = false;
             for (const auto& e : ext) has |= !std::strcmp(e.extensionName, extension);
-            if (has) {
+            if (has && width) {
                 VkPhysicalDeviceSubgroupSizeControlPropertiesEXT range{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_PROPERTIES_EXT};
                 VkPhysicalDeviceProperties2 props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &range};
                 vkGetPhysicalDeviceProperties2(phys, &props);
@@ -128,7 +125,8 @@ public:
             if (simd) {
                 sized.computeFullSubgroups = VK_FALSE;
                 dc.pNext = &sized; dc.enabledExtensionCount = 1; dc.ppEnabledExtensionNames = &extension;
-            } else if (want_simd) msg += std::string(" (cannot force SIMD ") + want_simd + ")";
+                msg += " (SIMD" + std::to_string(simd) + ")";
+            } else msg += std::string(" (khong ep duoc SIMD ") + want_simd + ")";
         }
         if (vkCreateDevice(phys, &dc, nullptr, &dev)) return bad("vkCreateDevice failed");
         vkGetDeviceQueue(dev, family, 0, &queue);
@@ -169,10 +167,8 @@ public:
         sm.codeSize = sizeof gs_raster_spv; sm.pCode = gs_raster_spv;
         if (vkCreateShaderModule(dev, &sm, nullptr, &mod)) return bad("shader module failed");
         // Only the all-features variant is built now; the others on first use, so start-up stays short
-        VkResult made = make_pipeline(VARIANTS - 1);
-        if (made && simd && !want_simd) { simd = 0; pipes[VARIANTS - 1] = VK_NULL_HANDLE; made = make_pipeline(VARIANTS - 1); }
+        const VkResult made = make_pipeline(VARIANTS - 1);
         if (made) return bad("compute pipeline failed");
-        if (simd) msg += " (SIMD" + std::to_string(simd) + ")";
 
         const VkDescriptorPoolSize ps{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 7 * SLOTS};
         VkDescriptorPoolCreateInfo dp{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
@@ -430,7 +426,12 @@ private:
         u32 ntile = 0, nbin = 0;
         for (size_t k = 0; k < passes_.size(); k++) {
             const Pass& pass = passes_[k];
-            if (k) barrier(work, writes, work, access);
+            // Between passes only what the next one does has to wait: its dispatch, and for feedback the copy first.
+            // Integrated Intel GPUs flush caches on every barrier, and a transfer stage that is not used costs more.
+            if (k) barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT,
+                           VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | (pass.feedback ? VK_PIPELINE_STAGE_TRANSFER_BIT : 0),
+                           VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT |
+                           (pass.feedback ? VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT : 0));
             if (pass.feedback) {   // the texture as it is now, before the draw writes over it
                 const auto r = regions(pass.shadow);
                 vkCmdCopyBuffer(cmd, vram_.b, shadow.b, (u32)r.size(), r.data());

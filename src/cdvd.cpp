@@ -1,93 +1,6 @@
-// CDVD drive: disc images, ISO9660 lookup, N/S commands and IOP DMA channel 3. Reference: ps2tek "CDVD".
+// CDVD drive: N/S commands and IOP DMA channel 3 (disc images are in disc.cpp). Reference: ps2tek "CDVD".
 #include "ps2.hpp"
-#include <cctype>
 namespace ps2 {
-
-bool Disc::load(const std::filesystem::path& path, std::string& error) {
-    namespace fs = std::filesystem;
-    eject();
-    fs::path p = path;
-    auto lower = [](std::string s) { for (auto& c : s) c = (char)std::tolower((unsigned char)c); return s; };
-    if (lower(p.extension().string()) == ".cue") {   // single-track images: follow the first FILE line
-        std::ifstream cue(p);
-        std::string line;
-        bool found = false;
-        while (!found && std::getline(cue, line)) {
-            const size_t a = line.find('"'), b = line.rfind('"');
-            if (a != std::string::npos && b > a) { p = p.parent_path() / fs::u8path(line.substr(a + 1, b - a - 1)); found = true; }
-        }
-        if (!found) { error = "The .cue file has no FILE line"; return false; }
-    }
-    std::error_code ec;
-    const u64 size = fs::file_size(p, ec);
-    file = std::make_shared<std::ifstream>(p, std::ios::binary);
-    if (ec || !*file) { eject(); error = "Cannot open the file"; return false; }
-    u8 head[16]{};
-    file->read((char*)head, 16);
-    static const u8 sync[12] = {0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0};
-    const bool raw = !std::memcmp(head, sync, 12);
-    sector_size = raw ? 2352 : 2048;
-    data_offset = raw ? (head[15] == 2 ? 24 : 16) : 0;
-    sectors = (u32)(size / sector_size);
-    // Dual-layer image: layer 1 starts where layer 0's volume ends, with its volume descriptor there.
-    // cdvdman subtracts 16 from layer 1 sector numbers itself, so layer1_start + 16 reaches that descriptor.
-    u8 pvd[2048];
-    if (read(16, pvd) && !std::memcmp(pvd, "\x01" "CD001", 6)) {
-        u32 volume;
-        std::memcpy(&volume, pvd + 80, 4);
-        if (volume > 16 && volume < sectors && read(volume, pvd) && !std::memcmp(pvd, "\x01" "CD001", 6)) layer1 = volume;
-    }
-    std::vector<u8> cnf;
-    if (!find("SYSTEM.CNF", cnf, 4096)) { eject(); error = "Not a PlayStation disc (no SYSTEM.CNF)"; return false; }
-    const std::string text(cnf.begin(), cnf.end());
-    const size_t key = text.find("BOOT2");
-    if (key == std::string::npos) { eject(); error = "This is a PS1 disc, which is not supported"; return false; }
-    size_t a = text.find('=', key);
-    if (a == std::string::npos) { eject(); error = "SYSTEM.CNF hong"; return false; }
-    a = text.find_first_not_of(" \t", a + 1);
-    const size_t b = text.find_first_of("\r\n \t", a);
-    boot = text.substr(a, b == std::string::npos ? std::string::npos : b - a);
-    type = (u64)sectors * 2048 > 700ull << 20 ? 0x14 : 0x12;   // DVD or CD
-    return true;
-}
-
-bool Disc::read(u32 lbn, u8* out) {
-    std::memset(out, 0, 2048);
-    if (!file || lbn >= sectors) return false;
-    file->clear();
-    file->seekg((std::streamoff)((u64)lbn * sector_size + data_offset));
-    file->read((char*)out, 2048);
-    return file->gcount() == 2048;
-}
-
-// Looks up a file in the root directory
-bool Disc::find(const std::string& name, std::vector<u8>& out, size_t limit) {
-    u8 pvd[2048], dir[2048];
-    if (!read(16, pvd) || std::memcmp(pvd + 1, "CD001", 5)) return false;
-    auto le32 = [](const u8* p) { u32 v; std::memcpy(&v, p, 4); return v; };
-    const u32 root = le32(pvd + 158), length = le32(pvd + 166);
-    for (u32 s = 0; s < (length + 2047) / 2048 && s < 64; s++) {
-        if (!read(root + s, dir)) return false;
-        for (u32 p = 0; p + 34 < 2048 && dir[p]; p += dir[p]) {
-            const u32 n = dir[p + 32];
-            if (p + 33 + n > 2048) break;
-            std::string entry((const char*)dir + p + 33, n);
-            entry = entry.substr(0, entry.find(';'));
-            for (auto& c : entry) c = (char)std::toupper((unsigned char)c);
-            if (entry != name) continue;
-            const u32 lbn = le32(dir + p + 2);
-            const size_t size = std::min<size_t>(le32(dir + p + 10), limit);
-            out.resize(size);
-            u8 sec[2048];
-            for (size_t at = 0; at < size; at += 2048) {
-                if (!read(lbn + (u32)(at / 2048), sec)) return false;
-                std::memcpy(&out[at], sec, std::min<size_t>(2048, size - at));
-            }
-            return true;
-        }
-    }
-    return false;
-}
 
 u8 System::cd_read(u32 reg) {
     const bool disc = cd.disc.type != 0;
@@ -102,6 +15,10 @@ u8 System::cd_read(u32 reg) {
     case 0x13: return 4;
     case 0x16: return cd_scmd;
     case 0x17: return cd_sres.empty() ? 0x40 : 0;
+    case 0x20: case 0x21: case 0x22: case 0x23: case 0x24: return cd.key[reg - 0x20];
+    case 0x28: case 0x29: case 0x2A: case 0x2B: case 0x2C: return cd.key[reg - 0x23];
+    case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: return cd.key[reg - 0x26];
+    case 0x38: return cd.key[15];   // which parts of the key are valid
     case 0x18: { if (cd_sres.empty()) return 0; const u8 r = cd_sres.front(); cd_sres.pop_front(); return r; }
     default: return 0;
     }
@@ -136,9 +53,56 @@ void System::cd_command(u8 c) {
         cd.delay = 20000;
         break;
     case 0x09: cd.left = 1; cd.blk = 2064; cd.delay = 20000; break;
+    case 0x0C: cd_read_key(word(3)); break;
     }
     cd_sticky_update();
     cd.params.clear();
+}
+
+// A console asks for language, clock and screen settings once and keeps them in its settings memory. Start from a
+// console where that is already done, so that a full boot goes on to the disc instead of waiting at the setup screens.
+void System::nvram_defaults() {
+    if (nvram_ready) return;
+    nvram_ready = true;
+    nvram.fill(0);
+    const std::string v = romver();   // "0230AC20080220": version, region, type, date
+    const char region = v.size() > 4 ? v[4] : 'A';
+    u8 b[16]{};
+    b[0] = 0x30; b[1] = 0x21;                               // English
+    if (region == 'J') b[0] = b[1] = 0x20;                  // Japanese
+    if (region == 'C') b[1] = 0x2B;                         // simplified Chinese
+    b[2] = 0x80;                                            // first-time setup done
+    b[5] = 0x70;
+    for (int k = 0; k < 15; k++) b[15] = (u8)(b[15] + b[k]);   // checksum
+    std::copy_n(b, 16, nvram.begin() + nvram_area(1) + 16);
+}
+
+// Byte offset of configuration area 0, 1 or 2; BIOS 1.70 moved the first two
+u32 System::nvram_area(u8 area) const {
+    const std::string v = romver();
+    const bool newer = v.size() >= 4 && v.compare(0, 4, "0170") >= 0;
+    if (area == 0) return newer ? 0x270 : 0x280;
+    if (area == 1) return newer ? 0x2B0 : 0x300;
+    return 0x200;
+}
+
+// The disc key, which the BIOS asks for before starting a PlayStation 2 disc. A pressed disc carries it in an area that
+// images do not keep, but it follows from the serial number that names the boot program (for example SLUS_200.02).
+void System::cd_read_key(u32 arg) {
+    std::fill(std::begin(cd.key), std::end(cd.key), (u8)0);
+    std::string name = cd.disc.boot.substr(cd.disc.boot.find_last_of("\\/:") + 1);
+    name = name.substr(0, name.find(';'));
+    u32 letters = 0, numbers = 0;
+    if (name.size() >= 5) {
+        for (int k = 0; k < 4; k++) letters |= (u32)(name[k] & 0x7F) << (21 - 7 * k);
+        for (size_t k = 5; k < name.size(); k++) if (name[k] >= '0' && name[k] <= '9') numbers = numbers * 10 + (name[k] - '0');
+    }
+    const u32 low = ((numbers & 0x1FC00) >> 10) | ((letters & 0x01FFFFFF) << 7);
+    for (int k = 0; k < 4; k++) cd.key[k] = (u8)(low >> (8 * k));
+    cd.key[4] = (u8)(((numbers & 0x1F) << 3) | ((letters & 0x0E000000) >> 25));
+    cd.key[15] = 0x01;
+    if (arg == 75) { cd.key[14] = (u8)(((numbers & 0x3E0) >> 2) | 0x04); cd.key[15] = 0x05; }
+    if (arg == 4246) { const u8 fixed[5] = {0x07, 0xF7, 0xF2, 0x01, 0x00}; std::copy_n(fixed, 5, cd.key); }
 }
 
 void System::cd_s_command(u8 c) {
@@ -151,6 +115,20 @@ void System::cd_s_command(u8 c) {
     if (c == 0x08) cd_sres = {0, 0, 0, 0x12, 0, 0x23, 0x12, 0x26};   // RTC in BCD: 2026-12-23 12:00
     if (c == 0x15) cd_sres = {5};
     if (c == 0x1A) cd_sres = {1};
+    auto param = [&](size_t k) -> u8 { return k < cd.sparams.size() ? cd.sparams[k] : 0; };
+    if (c == 0x40) { cd.cfg_write = param(0); cd.cfg_area = param(1); cd.cfg_blocks = param(2); cd.cfg_at = 0; }   // open configuration
+    if (c == 0x41 || c == 0x42) {   // read or write the next 16-byte block
+        const u8 limit = cd.cfg_area == 0 ? 4 : cd.cfg_area == 1 ? 2 : 7;
+        if (cd.cfg_at < cd.cfg_blocks && cd.cfg_at < limit && (cd.cfg_write != 0) == (c == 0x42)) {
+            nvram_defaults();
+            const u32 at = nvram_area(cd.cfg_area) + 16u * cd.cfg_at++;
+            for (u32 k = 0; k < 16; k++) {
+                if (c == 0x41) cd_sres[k] = nvram[at + k];
+                else nvram[at + k] = param(k);
+            }
+        }
+    }
+    if (c == 0x43) cd.cfg_write = cd.cfg_area = cd.cfg_blocks = cd.cfg_at = 0;   // close
     cd.sparams.clear();
 }
 
@@ -214,18 +192,20 @@ void System::cd_sticky_update() { cd.sticky |= cd.status; }
 
 bool System::insert_disc(const std::filesystem::path& p, std::string& error) {
     const bool ok = cd.disc.load(p, error);
+    if (ok && cd.disc.ps1())   // success with a warning the front end shows
+        error = "Dia PS1 moi o giai doan thu nghiem: BIOS PS1 khoi dong duoc, nhung chua co o dia kieu PS1 nen game chua chay.";
     reset();
     return ok;
 }
 
 void System::eject_disc() { cd.disc.eject(); reset(); }
 
-// Fast boot: when EELOAD starts, make it load the disc's program instead of the system menu
+// Fast boot (optional): when EELOAD starts, make it load the disc's program instead of the system menu
 void System::patch_boot() {
     boot_patched = true;
     if (!fast_boot || !cd.disc.type) return;
     static const char key[] = "rom0:OSDSYS";
-    const std::string& path = cd.disc.boot;
+    const std::string path = cd.disc.ps1() ? "rom0:PS1DRV" : cd.disc.boot;
     int hits = 0;
     for (u32 a = 0x82000; a < 0x92000; a += 8) {
         if (std::memcmp(&ram[a], key, sizeof key)) continue;

@@ -1,4 +1,4 @@
-// headless BIOS FRAMES [sFRAME (screenshot)] [FRAME:MASK (press for 8 frames)] [wav=FILE (record the sound)] [vk | vk=FRAME]
+// headless BIOS FRAMES [sFRAME (screenshot)] [FRAME:MASK (press for 8 frames)] [wav=FILE (record the sound)] [vk | vk=FRAME] [towers]
 #include "../src/ps2.hpp"
 #include "../src/vk/gs_vulkan.hpp"
 #include <chrono>
@@ -31,6 +31,8 @@ int main(int argc, char** argv) {
     for (int i = 3; i < argc; i++) {
         const std::string a = argv[i];
         if (a == "slow") { s->fast_boot = false; continue; }
+        if (a == "fast") { s->fast_boot = true; continue; }
+        if (a == "towers") { s->full_towers = true; continue; }
         if (a == "vk") { vk_from = 1; continue; }                                  // Vulkan GS from the start
         if (a.rfind("vk=", 0) == 0) { vk_from = std::stoi(a.substr(3)); continue; }   // or from a given frame
         if (a.rfind("disc=", 0) == 0) {
@@ -40,6 +42,12 @@ int main(int argc, char** argv) {
             continue;
         }
         if (a.rfind("wav=", 0) == 0) { wav = a.substr(4); continue; }
+        if (a.rfind("exe=", 0) == 0) {   // a PS-X EXE to start in place of the PlayStation BIOS shell
+            std::ifstream f(a.substr(4), std::ios::binary);
+            s->ps1_exe.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+            if (s->ps1_exe.empty()) { std::puts("cannot read the PS-X EXE"); return 1; }
+            continue;
+        }
         if (a[0] == 's') shots.insert(std::stoi(a.substr(1)));
         else press[std::stoi(a)] = std::stoul(a.substr(a.find(':') + 1), nullptr, 0);
     }

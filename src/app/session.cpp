@@ -12,7 +12,7 @@ Session::Session() : sys(std::make_unique<ps2::System>()) {
     if (want && std::string(want) == "vulkan") {
         std::string msg;
         const bool ok = sys->gs.set_vulkan(true, msg);
-        gs_note = (ok ? "[EMU] GS: Vulkan, " : "[EMU] Software GS, Vulkan could not start: ") + msg + "\n";
+        gs_note = (ok ? "[EMU] GS: Vulkan, " : "[EMU] GS phan mem, khong bat duoc Vulkan: ") + msg + "\n";
     }
     thread = std::thread(&Session::loop, this);
 }
@@ -35,7 +35,7 @@ void Session::clear_output() {   // emulation thread, after a reset
     std::fill(sys->frame.begin(), sys->frame.end(), 0);
     sys->spu.out.clear();
     std::lock_guard<std::mutex> l(m);
-    audio.clear(); times.clear();
+    audio.clear();
     st.paused = false; st.error.clear();
     frame.assign((size_t)sys->frame_w * sys->frame_h, 0); fw = sys->frame_w; fh = sys->frame_h; frame_new = true;
 }
@@ -76,6 +76,7 @@ void Session::set_fast_boot(bool on) {
         if (bios) { s.reset(); clear_output(); }
     });
 }
+void Session::set_full_towers(bool on) { call([&](ps2::System& s) { s.full_towers = on; }); }
 void Session::set_ee_jit(bool on) { call([&](ps2::System& s) { s.ee.use_jit = on; }); }
 void Session::set_vu_jit(bool on) { call([&](ps2::System& s) { s.vu_jit = on; }); }
 void Session::set_vu_flag_hack(bool on) { call([&](ps2::System& s) { s.vu_flag_hack = on; }); }
@@ -114,11 +115,6 @@ void Session::take_audio(std::vector<ps2::s16>& out) {
     out.insert(out.end(), audio.begin(), audio.end());
     audio.clear();
 }
-void Session::take_frame_times(std::vector<float>& out) {
-    std::lock_guard<std::mutex> l(m);
-    out.insert(out.end(), times.begin(), times.end());
-    times.clear();
-}
 bool Session::take_capture(Capture& out) {
     std::lock_guard<std::mutex> l(m);
     if (!cap_ready) return false;
@@ -133,7 +129,7 @@ void Session::publish() {
     st.frames = sys->frames; st.cd_sectors = sys->cd.sectors_read;
     st.ee_pc = sys->ee.pc; st.iop_pc = sys->iop.pc;
     st.vulkan = sys->gs.vk && !sys->gs.vk->failed;
-    if (sys->gs.vk && sys->gs.vk->failed && !vk_failed) { vk_failed = true; gs_note += "[EMU] GS Vulkan lost the device, switched to the CPU\n"; log_new = true; }
+    if (sys->gs.vk && sys->gs.vk->failed && !vk_failed) { vk_failed = true; gs_note += "[EMU] GS Vulkan bi loi thiet bi, da chuyen ve CPU\n"; log_new = true; }
     if (sys->tty != tty_seen || log_new) { tty_seen = sys->tty; log = gs_note + sys->tty; log_new = true; }
 }
 
@@ -175,14 +171,12 @@ void Session::loop() {
             st.paused = true; st.error = e.what();
             continue;
         }
-        const double took = std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
-        busy_ms += took;
+        busy_ms += std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
         count++;
         {
             std::lock_guard<std::mutex> l(m);
             frame.assign(sys->frame.begin(), sys->frame.begin() + (size_t)sys->frame_w * sys->frame_h);
             fw = sys->frame_w; fh = sys->frame_h; frame_new = true;
-            if (times.size() < 600) times.push_back((float)took);
             // at most half a second waits for a front end that has stopped reading
             if (audio.size() < 48000) audio.insert(audio.end(), sys->spu.out.begin(), sys->spu.out.end());
             if (sys->gs.report_ready) {
@@ -190,7 +184,7 @@ void Session::loop() {
                 cap.dump = sys->gs.take_dump();
                 cap.image = frame; cap.w = fw; cap.h = fh;
                 cap_ready = true;
-                sys->tty += "[EMU] wrote avops2_gs.txt, avops2_dump.bin and a screenshot next to the exe\n";
+                sys->tty += "[EMU] da ghi avops2_gs.txt, avops2_dump.bin va anh chup canh file exe\n";
             }
         }
         sys->spu.out.clear();
@@ -203,13 +197,15 @@ void Session::loop() {
             std::lock_guard<std::mutex> l(m);
             st.fps = count / span; st.frame_ms = busy_ms / count;
             st.gs_pct = 100.0 * sys->prof_gs / all; st.vu_pct = 100.0 * sys->prof_vu / all;
+            auto share = [&](auto v) { return std::clamp(100.0 * v / all, 0.0, 100.0); };
+            st.ee_pct = share(sys->prof_ee); st.iop_pct = share(sys->prof_iop); st.spu_pct = share(sys->prof_spu);
             st.samples++;
             if (sys->gs.vk) {
                 st.vk_wait_pct = 100.0 * (sys->gs.vk->wait_seconds - vk_wait) / span;
                 st.vk_cpu_draws = count ? (double)(sys->gs.vk->cpu_prims - vk_cpu) / count : 0;
                 vk_wait = sys->gs.vk->wait_seconds; vk_cpu = sys->gs.vk->cpu_prims;
             }
-            sys->prof_gs = sys->prof_vu = sys->prof_frame = 0;
+            sys->prof_gs = sys->prof_vu = sys->prof_frame = sys->prof_ee = sys->prof_iop = sys->prof_spu = 0;
             mark = now; count = 0; busy_ms = 0;
         }
         bool limit; { std::lock_guard<std::mutex> l(m); limit = st.limiter; }

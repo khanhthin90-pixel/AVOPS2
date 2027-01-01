@@ -25,6 +25,8 @@ int main(int argc, char** argv) {
         {"FPU", {I(0x31, s0, 1, 0), I(0x31, s0, 2, 4), F(2, 1, 3, 2), F(3, 1, 4, 0), F(2, 4, 5, 1), F(0, 5, 6, 6), F(6, 1, 0, 0x1A), F(3, 2, 7, 0x1C), I(0x39, s0, 7, 8)}, {}},
         {"MMI", {0x70000000u | R(t0, t1, t2, 0x00, 0x08), 0x70000000u | R(t2, t1, t3, 0x01, 0x08), 0x70000000u | R(t3, t0, t4, 0x12, 0x09),
                  0x70000000u | R(t4, t2, t5, 0x13, 0x09), 0x70000000u | R(t5, t1, t0, 0x12, 0x09), I(9, t1, t1, 1)}, {}},
+        // matrix * vector as games and the BIOS do it: lqc2, vmulax, vmadday, vmaddaz, vmaddw, sqc2
+        {"VU0 macro", {I(0x36, s0, 1, 0), 0x4BE821BCu, 0x4BE828BDu, 0x4BE830BEu, 0x4BE83A4Bu, 0x48280000u | t0 << 16 | 9 << 11, I(0x3E, s0, 9, 64)}, {}},
     };
     for (auto& x : w) {
         double mips[2]; u64 sum[2];

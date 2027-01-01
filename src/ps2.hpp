@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <array>
 #include <deque>
 #include <filesystem>
 #include <fstream>
@@ -119,6 +120,10 @@ struct Gs {
     std::vector<u32> vram = std::vector<u32>(1024 * 1024);
     u64 reg[0x64]{}, pmode{}, smode2{}, dispfb1{}, display1{}, dispfb2{}, display2{}, bgcolor{}, csr{}, imr{0x7F00};
     u64 prims{}, packets{}, uploads{};
+    // VRAM on its way to the EE (TRXDIR = 1), only kept while the machine is a PlayStation: PS1DRV reads its VRAM this way
+    std::vector<u8> down; size_t down_at{}; bool fdr{};   // fdr: VIF1_STAT bit 23, the FIFO runs towards the EE
+    bool down_pop(Q& q);
+    u32 down_left() const { return (u32)((down.size() - down_at) / 16); }   // quadwords
     int nloop{}, nreg{}, ridx{}, flg{}; u64 regs{};
     struct V { int x, y; u32 z, rgba; float s, t, q; u8 fog; } vq[3]{}; int vn{};   // x, y in 1/16 pixel
     float qreg{1.0f}; u32 pack{}; int packed_bits{};
@@ -143,7 +148,6 @@ struct Gs {
     u64 votes[512][2]{}; u8 last_field[512]{};   // which interlace field each frame buffer was drawn for
     // The last interlaced picture shown, and whether the other field's lines in the output are the picture before it
     int shown_field = -1, shown_fbp = -1, shown_w = 0, shown_h = 0; bool weave = false;
-    std::vector<u32> field_lines[2];   // each field's own lines as last read, to tell motion from interpolation
     void reset();
     void gif(const Q& q);
     void write(u32 r, u64 v);
@@ -181,9 +185,11 @@ private:
     bool setup(GsDraw& d) const;
     u32 sample(const GsDraw& d, float u, float v) const;
     void copy_local();
+    void read_local();
+    u32 get(u32 psm, u32 base, u32 width, u32 x, u32 y) const;
     void guard_upload();   // wait if queued drawing uses the pages being uploaded to
     template <int TK> void pixel(const GsDraw& d, u32 frow, u32 zrow, int x, u32 z, u32 c, float u, float v, int cover, int fg = 255);
-    std::shared_ptr<GsTexture> cached_texture(const GsDraw& d, int w, int h, const GsPages& in, size_t covered);
+    std::shared_ptr<GsTexture> cached_texture(const GsDraw& d, int w, int h, const GsPages& in, size_t covered, int type, bool uv);
     void prepare_jit(GsDraw& d, int type, bool uv, std::shared_ptr<GsTexture>& hold);
     void* span_fn(const GsDraw& d, int type, bool uv);   // nullptr: draw with the C++ path
     bool use_jit = true;
@@ -191,17 +197,30 @@ private:
     std::shared_ptr<GsRaster> raster;   // keep last: its threads must stop before vram is destroyed
 };
 
-// A PS2 disc image (.iso, raw .bin or a one-file .cue)
+// A disc image: .iso, raw .bin or a .cue with any number of files and tracks (disc.cpp)
 struct Disc {
-    std::shared_ptr<std::ifstream> file;
-    u32 sector_size{2048}, data_offset{}, sectors{};
-    u8 type{};            // 0 none, 0x12 PS2 CD, 0x14 PS2 DVD
+    struct Span {   // consecutive sectors stored the same way
+        u32 lba, count;
+        std::shared_ptr<std::ifstream> file;   // null: a PREGAP / POSTGAP that no file holds
+        u64 offset;                            // byte position of the first sector
+        u16 size;                              // bytes per sector in the file: 2048, 2336 or 2352
+        bool audio;
+    };
+    struct Track { u8 number; bool audio; u32 pregap, start; };   // LBAs where the pregap and INDEX 01 begin
+    std::vector<Span> spans;    // in LBA order
+    std::vector<Track> tracks;
+    u32 sectors{};
+    u8 type{};            // 0 none, 0x10 PS1 CD, 0x11 PS1 CD with audio, 0x12 PS2 CD, 0x14 PS2 DVD
     u32 layer1{};         // start LSN of layer 1 on a dual-layer DVD, 0 = single layer
-    std::string boot;     // BOOT2 path from SYSTEM.CNF
-    bool load(const std::filesystem::path& p, std::string& error);
-    void eject() { file.reset(); sectors = 0; type = 0; layer1 = 0; boot.clear(); }
-    bool read(u32 lbn, u8* out);
+    std::string boot;     // BOOT2 (PS2) or BOOT (PS1) path from SYSTEM.CNF
+    bool load(const std::filesystem::path& p, std::string& error);    // mount and recognise the disc
+    bool mount(const std::filesystem::path& p, std::string& error);   // lay out the tracks only
+    void eject() { spans.clear(); tracks.clear(); sectors = 0; type = 0; layer1 = 0; boot.clear(); }
+    bool ps1() const { return type == 0x10 || type == 0x11; }
+    bool read(u32 lbn, u8* out);       // 2048 bytes of user data; false past the end or on an audio sector
+    bool read_raw(u32 lbn, u8* out);   // the whole 2352-byte sector
     bool find(const std::string& name, std::vector<u8>& out, size_t limit);
+    const Span* span_of(u32 lbn) const;
 };
 struct Cdvd {
     Disc disc;
@@ -211,6 +230,8 @@ struct Cdvd {
     s32 delay{};
     u32 lbn{}, left{}, blk{2048};
     u64 sectors_read{};
+    u8 cfg_write{}, cfg_area{}, cfg_blocks{}, cfg_at{};   // open configuration area (S commands 0x40-0x43)
+    u8 key[16]{};   // disc key (N command 0x0C), read at registers 0x20-0x38
 };
 
 // One VIF unit (command decoder state and its registers)
@@ -257,8 +278,29 @@ struct Spu2 {
     u32 nlog{};
 };
 
+// The PlayStation GPU ports of a console that has no PlayStation GPU (pgpu.cpp): commands go to PS1DRV on the EE
+struct Pgpu {
+    enum : u8 { GP0 = 1, GP1, DMA };   // IOP writes that may have to wait
+    u8 ram[0x1000]{};                  // the EE sees it at 1CB40000h: the command ring, PS1DRV's settings at 400h
+    u32 wr{}, unread{};                // next ring slot; commands sent since PS1DRV last wrote MSCOM
+    u32 dir{}, last[5]{};              // GP1(04h) as GPUSTAT bits 29-30; latest GP1(03h, 05h-08h)
+    s32 info{-1};                      // GP1(10h): what the next GPUREAD answers
+    u32 buf[32]{}, buf_at{}, buf_left{};   // VRAM words from the EE, waiting for GPUREAD
+    u32 ee_word{};                     // word inside the quadword that EE DMA 7 is sending
+    struct Xfer {                      // IOP DMA 2 in progress
+        enum : u8 { IDLE, BLOCK, LIST, FROM_GPU, DONE };   // DONE: moved, the IOP is told a little later
+        s32 delay{}; u32 total{};                          // IOP clocks until then; words moved
+        u8 kind{};
+        u32 addr{}, left{}, end_madr{};           // left: words still to move (LIST: of the current piece)
+        u32 next{}, header{}, data{}, now{};      // LIST: next node, piece header, data words of the node / piece
+        bool first{}, last{}, term{};
+    } xfer;
+    u8 held{}; u32 held_value{};       // an IOP write that is waiting; the IOP stands still until it goes through
+    u64 gp0{}, gp1{}, dmas{};          // for the stall report
+};
+
 struct System {
-    Ee ee; Iop iop; Gs gs;
+    Ee ee; Iop iop; Gs gs; Pgpu pg;
     std::vector<u8> ram = std::vector<u8>(32u << 20), iram = std::vector<u8>(2u << 20), bios = std::vector<u8>(4u << 20),
                     vu = std::vector<u8>(0x10000);
     u8 spr[0x4000]{}, iscratch[0x400]{};
@@ -276,6 +318,8 @@ struct System {
     // Code that pokes vu[] directly (tests, tools) has to set it too.
     bool vu_micro_written{true};
     std::shared_ptr<VuCache> vucache;
+    s64 prof_ee{}, prof_iop{}, prof_spu{}; u32 prof_slice{};   // signed: noise around the clock overhead cancels   // estimated from one 64-cycle slice in kProfStride
+    static constexpr u32 kProfStride = 61;   // prime: SPU2 samples fall every 96 slices and must not beat with it
     u64 prof_gs{}, prof_vu{}, prof_frame{};   // ticks spent drawing, in VU programs (drawing excluded), in all
     u64 vu0_runs{}, vu1_runs{}, xgkicks{};
     // only filled during an F9 capture: microseconds in XGKICK and in draw(), the VU1 program running
@@ -307,10 +351,30 @@ struct System {
     Spu2 spu;
     std::map<u32, u32> rpc_clients;              // EE client struct -> server id
     std::map<std::pair<u32, u32>, u64> rpc_calls;   // (server id, function), counted while a stall is sampled
-    bool fast_boot{true}, boot_patched{};
-    bool insert_disc(const std::filesystem::path& p, std::string& error);
+    bool fast_boot{false}, boot_patched{};   // off: the BIOS detects and starts the disc by itself
+    std::array<u8, 0x400> nvram{}; bool nvram_ready{};   // the console's settings memory; survives reset()
+    bool insert_disc(const std::filesystem::path& p, std::string& error);   // on success error may hold a warning
     void eject_disc();
+    bool ps1_mode{}; u32 ps1_frac{};   // IOP restarted as a PlayStation by PS1DRV
+    std::vector<u8> ps1_exe;   // a PS-X EXE to start in place of the PlayStation BIOS shell (tests and homebrew)
+    bool ps1_exe_started{}; u64 ps1_since{};
+    void ps1_reset();
+    void ps1_hook();
+    void gpu_reset();
+    void gpu_write(u8 port, u32 v);    // port: Pgpu::GP0, GP1 or DMA
+    void gpu_retry();
+    u32 gpu_stat() const;
+    u32 gpu_read();
+    void sif2_pump();
+    void gpu_tick(u32 iop_cycles);
     void patch_boot();
+    // Forced tower field of the start-up screen (towers.cpp). The EE calls tower_hook() when it reaches these two
+    // addresses, so the recompiler keeps both at the start of a block and never links to them.
+    static constexpr u32 kTowerEntry = 0x0021D428, kTowerReturn = 0x0021629C;
+    static bool tower_address(u32 va) { return va == kTowerEntry || va == kTowerReturn; }
+    bool full_towers{false};   // takes effect at the next boot
+    bool towers_lent{}; std::array<u8, 21 * 22> towers_saved{};   // the boot history OSDSYS had before
+    void tower_hook(u32 pc);
     u8 cd_read(u32 reg); void cd_write(u32 reg, u8 v);
     void cd_tick(s32 iop_cycles);
     // SIO2 with one DualShock in port 1 (digital until software switches it to analog)
@@ -395,14 +459,22 @@ private:
     void sio2_run();
     void cd_command(u8 c);
     void cd_s_command(u8 c);
+    void nvram_defaults(); u32 nvram_area(u8 area) const;
+    void cd_read_key(u32 arg);
     void cd_finish();
     void cd_dma();
     void cd_sticky_update();
     void sio2_deliver();
     void pad(const std::vector<u8>& cmd, std::vector<u8>& res);
     void iop_dma_done(int ch);
+    void gpu_push(u32 type, u32 value);
+    bool gpu_try(u8 port, u32 v);
+    bool gpu_take(u32& word);
+    bool gpu_stream(u32& word);
+    bool gpu_dma();
+    void gpu_dma_end();
     void iop_hook();
-    void timers(u32 ee_cycles);
+    void timers(u32 ee_cycles, u32 iop_cycles);
     void stall_check();
     bool screen_changed();
     void stall_report(bool asked = false);

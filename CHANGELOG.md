@@ -2,26 +2,88 @@
 
 Các mục cũ giữ nguyên như ghi chép lúc làm.
 
-## OSD hiệu năng (2026-12-28)
+## Đủ tháp ở màn hình khởi động BIOS (2027-01-01)
 
-- Giao diện (menu, các trang, hộp thoại, OSD, lỗi mở đĩa) chuyển sang tiếng Anh. Nhật ký lõi trong Debug Console giữ nguyên.
-- Góc trên trái màn hình game: FPS và tốc độ (đổi màu), thời gian mỗi khung, tỉ lệ VU / GS / phần còn lại, Vulkan hay CPU và % chờ GPU, CPU và RAM của chương trình, đồ thị 150 khung gần nhất.
-- Bật/tắt bằng F1 hoặc menu Hiển thị; nhớ trong `avops2.ini`. Chữ báo đổi số luồng GS (F6) chuyển xuống góc dưới trái.
-- Chưa kiểm tra trên Windows.
+- Mục mới trong menu Giả lập: "Đủ tháp khi khởi động" (mặc định tắt, lưu trong `avops2.ini`, áp dụng từ lần boot sau); `headless` thêm tham số `towers`.
+- Các tháp là lịch sử khởi động (21 bản ghi 22 byte ở `001F0138`). Khi OSDSYS vào hàm dựng tháp (`0021D428`), AVOPS2 cho nó mượn một lịch sử đủ 126 ô; khi hàm trả về (`0021629C`) thì đặt lại byte cũ. BIOS tự dựng và vẽ tháp, mã BIOS không bị sửa.
+- Bản ghi có sẵn giữ tên, số lần chạy và ô mới nhất, chỉ được bật thêm đủ 6 ô.
+- Chỉ nhận đúng OSDSYS của BIOS v2.30: sai một trong các lệnh đối chiếu thì không đụng vào RAM.
+- Đã kiểm tra với BIOS v2.30 (20080220), Linux: 126/126 ô với JIT, interpreter và sau reset; lịch sử trong RAM trở về như cũ; khung 720 (menu) và VRAM giống hệt khi tắt; đĩa PS2 thử vẫn boot. Test mới `towers` (không cần BIOS).
+- Đoạn mở đầu nặng hơn: 300 khung đầu, GS vẽ bằng CPU, 1 nhân, 28,9 -> 24,1 FPS.
+- Chưa kiểm tra: BIOS đời khác, bản Windows, GS Vulkan, so với máy thật. AVOPS2 chưa giả lập thẻ nhớ nên trường hợp có lịch sử thật mới chỉ thử bằng unit test.
 
-## Vulkan GS: bớt chờ GPU, SIMD32 trên Intel (2026-12-28)
+## JIT EE: lệnh VU0 phát thẳng ra x64, đường chậm của đọc/ghi RAM tách khỏi block (2027-01-01)
 
-- Cuối khung ở chế độ interlace, `render()` chờ GPU cho vùng cao bằng cả màn hình (448 dòng) dù chỉ đọc 224 dòng của buffer. Vùng thừa lấn sang buffer sau và Z buffer đang được vẽ, nên khung nào cũng phải chờ. Nay chỉ chờ đúng số dòng được đọc (cả đường CPU nhiều luồng).
-- GPU Intel dùng SIMD32 mặc định (nhanh hơn 24–36% ở tải vẽ nặng theo `do_vulkan.txt` trên i3-N305). `AVOPS2_VK_SIMD=0` để driver tự chọn.
-- `do_vulkan.bat` kiểm tra thêm hình vẽ của GPU so với CPU.
-- Chưa kiểm tra: game thật, và tính đúng của hình ở SIMD32 trên GPU Intel.
+- Lệnh VU0 macro add/sub/mul/madd/msub/max/min (kèm cờ MAC/status) và QMFC2/QMTC2 được JIT phát bằng SSE2, không còn gọi `cop2_op`. Chỉ dùng xmm0-xmm5.
+- Nhánh hiếm của lệnh đọc/ghi (kernel segment, scratchpad, I/O) nằm sau block; đường thường chạy thẳng.
+- `jit_diff` sinh thêm lệnh COP2 và so thêm ACC, thanh ghi điều khiển VU0. `ee_bench` thêm bài "VU0 macro".
+- Đã kiểm tra trên Linux (g++ 13): `jit_diff` 15000 chương trình; bản ABI Windows (`AVOPS2_TEST_MSABI`) 10000; `ctest` 10 bài đạt, 3 bài Vulkan bỏ qua.
+- `ee_bench`, trung vị 5 lần (MIPS): VU0 209 -> 399, đọc/ghi RAM 879 -> 1318, FPU 833 -> 1021.
+- System Configuration (BIOS v2.30, GS vẽ bằng CPU, 600 khung, 8 lần mỗi bản): thời gian EE giảm khoảng 9%, FPS trung vị 32,6 -> 33,4 (nằm trong độ nhiễu). Hash hình, RAM, VRAM giống bản trước. GS chiếm khoảng 71% thời gian ở màn hình này.
+- Chưa kiểm tra: build MSVC, Windows thật, GS Vulkan, game thật.
 
-## Hình đứng yên vẫn rung (menu BIOS, 2026-12-27)
+## GS Vulkan: đỡ giật ở đoạn logo PlayStation 2 (2027-01-01)
 
-- Triệu chứng: menu BIOS bị rung.
-- Nguyên nhân tái hiện được (`Gs::render`): chuyển động được đo bằng cách so field mới với hình đang hiển thị, gồm cả dòng nội suy. Mép sắc nét bị coi là chuyển động mãi, nên hình đứng yên vẫn đổi ở mỗi khung.
-- Sửa: giữ riêng dòng thật của từng field; chỉ coi là chuyển động khi khác cả field đó lần trước lẫn hình đang hiển thị. Dòng ghép lấy từ field thật.
-- Chưa kiểm tra: menu BIOS thật trên Windows.
+- **Nguyên nhân:** ở logo PS2, BIOS chép màn hình bằng sprite khai báo texture 1024x1024. GS Vulkan tính cả texture khai báo nên tưởng texture trùng vùng đang vẽ, đẩy các sprite này về CPU (trong một đoạn 10 khung đo được 668 lần, khoảng 67 mỗi khung); mỗi lần như vậy CPU phải chờ GPU.
+- Nay sprite chỉ tính đúng các texel được lấy mẫu; hình khác dùng khung bao tọa độ texture. Đường vẽ bù bằng CPU dùng cùng cách tính.
+- Rào chắn (barrier) giữa các pass trong compute shader chỉ còn chờ đúng phần cần, đỡ xả cache trên GPU Intel tích hợp.
+- `gs_vk_diff copy` (test `gs_vulkan_copy`): so sprite chép màn hình ngẫu nhiên giữa CPU và Vulkan.
+- Đã kiểm tra trên Linux với Vulkan phần mềm (lavapipe): `ctest` 13 bài đạt; boot BIOS v2.30 với đĩa thử 520 khung: 1393 hình vẽ bù bằng CPU còn 0, số batch 839 còn 546, 14 ảnh chụp và VRAM cuối giống hệt trước khi sửa.
+- **Chưa đo FPS trên GPU thật** (i3-N305 / Intel UHD).
+- Đã biết, chưa sửa (có từ trước): bộ vẽ CPU có thể cho hình khác nhau giữa các lần chạy khi một sprite lấy mẫu vượt kích thước texture khai báo, lấn vào chính vùng đang vẽ.
+
+## Boot đầy đủ mặc định: BIOS tự nhận đĩa và tự chạy (2027-01-01)
+
+- **Fast boot tắt mặc định** (lõi, giao diện Qt, `headless`). BIOS chạy như máy thật: menu hệ thống tự dò đĩa, PS2 đi qua `PS2LOGO`, PS1 đi vào `PS1DRV` với tham số do BIOS truyền. Mục "Khởi động nhanh đĩa" vẫn còn trong menu; `headless` thêm tham số `fast`.
+- Bộ nhớ cài đặt (NVRAM, lệnh S `0x40`–`0x43`): khởi đầu là máy đã cài đặt xong (ngôn ngữ theo vùng BIOS) nên BIOS không dừng ở màn hình chọn ngôn ngữ. Thay đổi trong System Configuration giữ qua reset và đổi đĩa, **chưa lưu ra file**: tắt chương trình là mất.
+- Khóa đĩa (lệnh N `0x0C`, thanh ghi `0x1F402020`–`0x38`) tính từ số serial trong tên file boot. Thiếu nó BIOS báo "Please insert a PlayStation or PlayStation 2 format disc". Định dạng vùng cài đặt và công thức khóa theo hành vi được ghi lại trong PCSX2, viết lại.
+- `tests/make_test_disc.py dvd` tạo đĩa thử bố cục DVD (bảng đường dẫn ở sector 257). Đĩa bố cục CD kéo dài quá 700 MB không mở được file, kể cả ở bản gốc với fast boot.
+- Đã kiểm tra với BIOS v2.30 (20080220), Linux: đĩa thử PS2 dạng CD và DVD tự chạy không cần bấm nút; đĩa thử PS1 được BIOS đưa vào `PS1DRV`; không có đĩa thì vào menu Browser.
+- Xóa các file trang web (`index.html`, `games/`, `robots.txt`, `sitemap.xml`) khỏi mã nguồn.
+- Chưa kiểm tra: đĩa và game thật (game lạ có thể bị `PS2LOGO` hoặc khóa đĩa chặn; khi đó bật lại khởi động nhanh), BIOS đời khác, Windows.
+
+## Tương thích PS1, giai đoạn 3: hình (GPU qua PS1DRV) (2026-12-31)
+
+- `src/pgpu.cpp` làm phần việc của Deckard ở phía GPU: hàng đợi GP0/GP1 ở EE `0x1CB40000`, GPUSTAT, IOP DMA kênh 2 (block và linked list), chuyển dữ liệu qua SIF2.
+- GS đọc ngược VRAM về bộ nhớ (chỉ ở chế độ PS1).
+- `headless exe=FILE` nạp một PS-X EXE thay cho shell của BIOS PS1. `tests/make_ps1_gpu_test.py` tạo chương trình thử GPU.
+- Đã kiểm tra với BIOS v2.30 và chương trình thử tự viết: hình đúng, đọc ngược VRAM khớp.
+- **Chưa có:** ổ CD kiểu PS1 (logo khởi động và game chưa chạy), GTE, tay cầm, thẻ nhớ, âm thanh PS1.
+
+## Tương thích PS1, giai đoạn 2: BIOS PS1 (TBIN) khởi động được (2026-12-30)
+
+- Khi PS1DRV bật bit 19 của SBUS `F240`, IOP khởi động lại ở chế độ PS1: `0x1F801450` có bit 3, xung 33,8688 MHz (147 chu kỳ IOP cho 1280 chu kỳ EE), timer đếm dòng quét theo xung mới, lệnh ổ đĩa PS2 đang dở bị hủy, SPU2 bị reset. Mã reset trong BIOS thấy bit này và nhảy vào TBIN.
+- Chữ mà kernel PS1 in ra hiện trong log với tiền tố `[PS1]`.
+- Fast boot với đĩa PS1 chạy `rom0:PS1DRV`. Giao diện hiện cảnh báo khi mở đĩa PS1.
+- Đã kiểm tra với BIOS v2.30 (20080220) và đĩa PS1 tự tạo (`tests/make_ps1_disc.py`), cả fast boot lẫn qua menu BIOS: TBIN in `System ROM Version 5.0` rồi chờ ổ CD kiểu PS1.
+- Đã kiểm tra: `ctest` 10 bài đạt (thêm bài `ps1`, không cần BIOS), 2 bài Vulkan bị bỏ qua. Ba lần chạy đường PS2 với BIOS cho log và khung hình cuối giống hệt bản gốc.
+- **Chưa có:** hình (hàng đợi GPU, GPUSTAT, DMA, SIF2), ổ CD kiểu PS1, GTE, tay cầm và thẻ nhớ, âm thanh PS1. Fast boot chưa truyền tham số cho PS1DRV, nên cờ tương thích theo game chưa được chọn.
+- Chưa kiểm tra: đĩa và game thật, BIOS đời khác, chạy trên Windows.
+
+## Tương thích PS1, giai đoạn 1: nhận đĩa và đọc sector thô (2026-12-30)
+
+- Phần đọc ảnh đĩa chuyển sang `src/disc.cpp`. `.cue` đọc đủ nhiều `FILE` và `TRACK` (MODE1/2048, MODE1/2352, MODE2/2336, MODE2/2352, AUDIO), `INDEX 00/01`, `PREGAP`, `POSTGAP`; LBA 0 là `INDEX 01` của track 1.
+- `Disc::read_raw` trả về cả sector 2352 byte. Với `.iso` hoặc MODE2/2336, sync, header (và subheader) được dựng lại, EDC/ECC để bằng 0.
+- Nhận diện PS1: `SYSTEM.CNF` có `BOOT =`, hoặc không có dòng đó nhưng có `PSX.EXE`. Loại đĩa 0x10, có track audio là 0x11. Khi mở đĩa PS1, AVOPS2 báo đã nhận diện và **chưa chạy** game.
+- Thay đổi cần lưu ý: trước đây `.cue` chỉ đọc file đầu tiên; nay thiếu một file trong `.cue` hoặc file âm thanh không phải `BINARY` (WAVE, MP3) sẽ báo lỗi.
+- Đã kiểm tra: test `disc` mới với đĩa tự tạo; `ctest` 9 bài đạt, 2 bài Vulkan bị bỏ qua (Linux, không Qt); ảnh đĩa PS2 tự tạo cho kết quả giống hệt mã cũ.
+- Chưa kiểm tra: đĩa PS1 hoặc PS2 thật, đĩa do công cụ khác tạo ra, chạy trên Windows.
+
+## GS vẽ bằng CPU: giải mã texture nhanh hơn (2026-12-29)
+
+- Texture trong cache chia thành ô 32×32, chỉ giải mã ô mà hình đang vẽ có thể đọc. BIOS vẽ hiệu ứng bằng nhiều dải nhỏ nên trước đây giải mã cả texture lặp đi lặp lại.
+- PSMCT32/24 và PSMZ32/24 giải mã theo khối 8×8 bằng SSE2.
+- Sửa lỗi có sẵn trong phép tính vùng texture: khi tọa độ vượt giới hạn và đang dùng region clamp lớn hơn kích thước texture, vùng bị cắt theo kích thước khai báo (ảnh hưởng cả đường feedback).
+- `gs_jit_diff` thêm PSMZ32, texel đen (TEXA.AEM) và test `gs_jit_region` cho lỗi trên.
+- Đo với BIOS SCPH-70012, GS vẽ bằng CPU, Linux 1 nhân, 1200 khung, xen kẽ 6 lần mỗi bản: CPU-time trung vị 24,4 s → 20,3 s (giảm 17%). Hash VRAM và khung hình giống hệt bản trước ở 48 mốc trong 2400 khung.
+- Chưa đo: Windows/MinGW, game thật, GPU thật. Ở chế độ Vulkan phần này chỉ chạy cho hình phải vẽ bù bằng CPU, nên lợi ích có thể không đáng kể.
+
+## Đo thời gian CPU và PGO cho MinGW (2026-12-28)
+
+- Thanh trạng thái có thêm `EE~ IOP~ SPU~`: phần trăm thời gian mỗi khung, ước lượng bằng cách lấy mẫu 1/61 số lát 64 chu kỳ. `EE` gồm cả IPU; phần còn lại so với 100% là DMA, timer và vòng lặp.
+- `build_pgo.bat` dùng được với MinGW (trước đây chỉ MSVC). Cờ `-fprofile-use -fprofile-partial-training`.
+- Đo trên Linux (GCC, 1 nhân, tải giả lập, huấn luyện bằng chính tải đo): vòng khung hình nhanh hơn 8–13%, interpreter EE khoảng +20%, vài phép đo tam giác nhỏ của GS chậm hơn tới 15%, checksum không đổi. Huấn luyện bằng unit test thì gần như không lợi.
+- Chưa kiểm tra: MinGW trên Windows, game thật.
 
 ## Hình rung do ghép field sai (Gran Turismo 4, 2026-12-27)
 
