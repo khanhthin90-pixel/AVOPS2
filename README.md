@@ -1,189 +1,298 @@
 # AVOPS2
 
-Trình giả lập PlayStation 2 chúng tôi đang viết bằng C++17, giao diện Qt 6.
+**AVOPS2** là trình giả lập PlayStation 2 thử nghiệm, viết bằng **C++17**, có giao diện desktop **Qt 6**. Dự án đang được phát triển; khả năng tương thích, hiệu năng và độ chính xác vẫn thay đổi theo từng commit.
 
-v0.1 (EXPERIMENT) · In Development – Not Released
+<p align="center">
+  <a href="https://khanhthin90-pixel.github.io/AVOPS2/"><strong>🌐 Website AVOPS2</strong></a>
+  ·
+  <a href="https://khanhthin90-pixel.github.io/AVOPS2/downloads.html"><strong>Downloads</strong></a>
+  ·
+  <a href="https://github.com/khanhthin90-pixel/AVOPS2/releases"><strong>GitHub Releases</strong></a>
+  ·
+  <a href="https://github.com/khanhthin90-pixel/AVOPS2/issues"><strong>Issues</strong></a>
+</p>
 
-> **Lưu ý về mức độ kiểm chứng:** Đây là kết quả tự thử nghiệm do nhóm phát triển ghi nhận trên bản source được đăng trong repository GitHub này. AVOPS2 vẫn là phần mềm thử nghiệm, chưa phải bản phát hành ổn định; kết quả có thể thay đổi theo cảnh trong game và cấu hình máy.
+> [!WARNING]
+> **Đây là phần mềm thử nghiệm, không phải bản giả lập ổn định.** Một game vào được gameplay không có nghĩa là game đã chơi hoàn chỉnh. FPS, hình ảnh, âm thanh và độ ổn định phụ thuộc vào phiên bản AVOPS2, BIOS, ảnh đĩa, thiết lập và cấu hình máy. Các kết quả trong README là ghi nhận kiểm thử, không phải cam kết hiệu năng.
 
-## Đang tới đâu rồi
+## Liên kết nhanh
 
-Trong lần kiểm thử trên Windows 11 với CPU Intel Core i3-N305 và đồ họa tích hợp Intel UHD, cả ba tựa game GTA III, GTA Vice City và GTA San Andreas đều đã vào được gameplay. Theo kết quả đo của nhà phát triển, tốc độ trung bình nằm khoảng **12–14 FPS**; ở những cảnh nhẹ, FPS có thể tăng lên khoảng **20 FPS**.
+| Nội dung | Liên kết |
+|---|---|
+| Website chính thức | [khanhthin90-pixel.github.io/AVOPS2](https://khanhthin90-pixel.github.io/AVOPS2/) |
+| Danh sách tương thích game | [Compatibility](https://khanhthin90-pixel.github.io/AVOPS2/#compatibility) |
+| Báo cáo kiểm thử từng game | [Game Reports](https://khanhthin90-pixel.github.io/AVOPS2/#reports) |
+| Tải các bản Nightly | [Downloads trên website](https://khanhthin90-pixel.github.io/AVOPS2/downloads.html) |
+| Tất cả bản phát hành và mã SHA-256 | [GitHub Releases](https://github.com/khanhthin90-pixel/AVOPS2/releases) |
+| Lịch sử thay đổi | [CHANGELOG.md](CHANGELOG.md) |
+| Báo lỗi / gửi kết quả kiểm thử | [GitHub Issues](https://github.com/khanhthin90-pixel/AVOPS2/issues) |
+| Kiểm tra tự động | [GitHub Actions](https://github.com/khanhthin90-pixel/AVOPS2/actions) |
+| Rà soát giấy phép | [LICENSE_AUDIT.md](LICENSE_AUDIT.md) |
 
-| Game | Kết quả kiểm thử | Ghi chú |
+## Tình trạng tương thích
+
+Website tương thích hiện có **9 báo cáo**: **8 game đạt trạng thái In-game** và **1 game đạt trạng thái Menu** (ảnh chụp tình trạng ngày **01-01-2027**). Không có game nào được xác nhận là đã chơi hoàn chỉnh từ đầu đến cuối.
+
+| Game | Trạng thái | Kết quả đã ghi nhận |
 |---|---|---|
-| GTA III | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
-| GTA Vice City | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
-| GTA San Andreas | Trung bình khoảng 12–14 FPS; cảnh nhẹ có thể đạt khoảng 20 FPS | Đã vào gameplay |
+| [FIFA 13](https://khanhthin90-pixel.github.io/AVOPS2/games/fifa-13.html) | **In-game** | Đã vào gameplay; lần đo chi tiết gần nhất ghi khoảng 7–8 FPS và có nhiễu/lỗi hình đáng kể ở cutscene. |
+| [God of War II](https://khanhthin90-pixel.github.io/AVOPS2/games/god-of-war-ii.html) | **In-game** | Đã vào gameplay; báo cáo ghi khoảng 6–10 FPS và âm thanh không ổn định. |
+| [Gran Turismo 4](https://khanhthin90-pixel.github.io/AVOPS2/games/gran-turismo-4.html) | **Menu** | Đến màn hình chọn xe; xuất hiện sọc ngang và răng cưa. Chuyển vào cuộc đua sau khi nhấn START bị treo. |
+| [Grand Theft Auto III](https://khanhthin90-pixel.github.io/AVOPS2/games/gta-iii.html) | **In-game** | Đã vào Liberty City; hiệu năng và tương thích vẫn còn hạn chế, chưa xác nhận hoàn thành game. |
+| [GTA: Liberty City Stories](https://khanhthin90-pixel.github.io/AVOPS2/games/gta-liberty-city-stories.html) | **In-game** | Đã vào gameplay; lần ghi nhận hiện có khoảng 1–2 FPS, điều khiển rất chậm. |
+| [Grand Theft Auto: San Andreas](https://khanhthin90-pixel.github.io/AVOPS2/games/gta-san-andreas.html) | **In-game** | Báo cáo ngày 01-01-2027 ghi khoảng 34–35 FPS tại Las Venturas. Đây là kết quả của một khu vực, không đại diện toàn bộ bản đồ hoặc toàn game. |
+| [Grand Theft Auto: Vice City](https://khanhthin90-pixel.github.io/AVOPS2/games/gta-vice-city.html) | **In-game** | Đã vào gameplay; đường khởi động và nạp đĩa vẫn cần kiểm tra thêm. |
+| [Grand Theft Auto: Vice City Stories](https://khanhthin90-pixel.github.io/AVOPS2/games/gta-vice-city-stories.html) | **In-game** | Đã vào gameplay; khoảng 10–12 FPS trong lần thử được ghi nhận, âm thanh bị méo nghiêm trọng. |
+| [Shadow of the Colossus](https://khanhthin90-pixel.github.io/AVOPS2/games/shadow-of-the-colossus.html) | **In-game** | Đã vào gameplay; khoảng 6–7 FPS và âm thanh méo nghiêm trọng. Hình ảnh được nhận xét khá tốt trong phần đã thử. |
 
-**Cấu hình kiểm thử:** Windows 11 · Intel Core i3-N305 · Intel UHD Graphics tích hợp.
+Các mức trạng thái được dùng trên website:
 
-**Cách hiểu số liệu và chất lượng hình ảnh:** Đây là khoảng FPS được ghi nhận trong quá trình tự thử nghiệm, không phải kết quả benchmark độc lập hay cam kết FPS cố định. Tốc độ thay đổi theo khu vực, hiệu ứng, thiết lập và tình trạng tải của hệ thống. Dù cả ba game đã vào được gameplay, chất lượng hình ảnh vẫn chưa ổn định: còn hiện tượng rách/vỡ nét font chữ, lỗi hiển thị ký tự và nhiều lỗi đồ họa khác. Khung hình thấp cũng có thể khiến chuyển động khựng và âm thanh giật. Vì vậy, kết quả vào được gameplay không đồng nghĩa các game đã chạy hoàn chỉnh hoặc không còn lỗi.
+- **Playable** — đã có bằng chứng kiểm thử đủ mạnh cho khả năng chơi; không tự động đồng nghĩa hoàn hảo.
+- **In-game** — đã vào gameplay nhưng vẫn còn lỗi hoặc chưa xác nhận hoàn thành.
+- **Menu** — mới đến menu, chưa xác nhận gameplay.
+- **Boot** — khởi động được nhưng chưa đến menu/gameplay.
+- **Nothing** — chưa xác nhận khởi động thành công.
 
-### FIFA 13 (SLES-55665): sửa ngắt VIF1
+Luôn mở trang báo cáo riêng để xem build, cấu hình, bằng chứng, lỗi đã biết và ngày kiểm thử. Không dùng một số FPS đơn lẻ để suy ra hiệu năng của game khác hoặc toàn bộ game.
 
-**Trạng thái:** đã sửa trong mã nguồn, **chưa xác nhận với game**. Lần thử trước khi sửa chỉ thấy màn hình khởi động của Sony/EA, chưa vào được gameplay.
+## Các thành phần chính
 
-- **Triệu chứng:** game báo nội bộ `Texture DMA chain did not terminate`, rồi giả lập ghi lỗi EE `BadVAddr=24030013` và treo.
-- **Nguyên nhân:** AVOPS2 bỏ qua bit ngắt (bit 31) của VIFcode. FIFA 13 chờ đủ ngắt VIF1 và ngắt DMA kênh 2 mới chạy tiếp chuỗi nạp texture.
-- **Đã sửa:** phát ngắt VIF (`INTC 4/5`), tạm dừng VIF và DMA của nó, chạy tiếp khi game ghi `FBRST.STC`; thêm `VIF_STAT` (INT/VIS) và `VIF_ERR`.
-- **Đã kiểm tra:** build trên Linux (g++ 13, không Qt, không Vulkan); `ctest` 7 bài đạt, `gs_vulkan` bị bỏ qua.
-- **Chưa kiểm tra:** bản Windows, FIFA 13, và chạy lại GTA III, Vice City, San Andreas (dùng chung đường VIF/DMA này).
-- **Giới hạn:** DMA dừng ngay khi VIF dừng (chưa mô phỏng FIFO 16 qword); `STP` và `FBK` chưa hỗ trợ.
+| Thành phần | Hiện trạng |
+|---|---|
+| Emotion Engine (EE) | Interpreter và JIT x64. |
+| I/O Processor (IOP) | Interpreter R3000A. |
+| Vector Units | VU0 interpreter; VU1 có JIT. |
+| Graphics Synthesizer (GS) | Bộ vẽ Software GS chạy trên CPU, có đường tối ưu AVX2; thêm backend Vulkan compute đang thử nghiệm. |
+| IPU | Giải mã video MPEG-1/2. |
+| SPU2 | Đường giả lập âm thanh PlayStation 2; chất lượng và đồng bộ âm thanh vẫn đang phát triển. |
+| CDVD / Disc | Đọc ảnh đĩa và nhận diện đĩa PS1/PS2; định dạng hỗ trợ còn giới hạn. |
+| Frontend | Ứng dụng desktop Qt 6 Widgets và Qt Multimedia. |
 
-### Gran Turismo 4: thêm bộ điều khiển USB (OHCI) của IOP
+Các kết quả benchmark của một subsystem (EE, VU hoặc GS) không tương đương với FPS trong game. Hiệu năng thực tế còn phụ thuộc vào phần CPU/GPU đang là nút thắt, độ phức tạp cảnh, đồng bộ và trạng thái tương thích của game.
 
-**Trạng thái:** đã sửa trong mã nguồn, **chưa xác nhận với game**. Lần thử trước khi sửa dừng ở màn hình đen sau dòng bản quyền.
+## Những phần đã triển khai gần đây
 
-- **Nguyên nhân (theo phân tích dump):** thanh ghi OHCI (`1F801600h`) chỉ được giả lập như ô nhớ, nên bit reset không tự xóa, `USBD.IRX` khởi tạo thất bại và để lại một thread chiếm CPU của IOP.
-- **Đã sửa:** mô phỏng các thanh ghi OHCI tối thiểu với 2 cổng trống; bit reset tự về 0.
-- **Đã kiểm tra:** unit test cho thanh ghi; `ctest` 7 bài đạt, `gs_vulkan` bị bỏ qua (Linux, không Qt, không Vulkan).
-- **Chưa kiểm tra:** bản Windows và GT4.
-- **Giới hạn:** không có thiết bị USB, ngắt USB hay bộ đếm khung.
+### Khởi động PS2 theo luồng BIOS đầy đủ
 
-### Phần đã làm được
+- Fast Boot mặc định **tắt**. BIOS PS2 được chạy theo luồng khởi động đầy đủ và tự nhận diện đĩa.
+- Đĩa PS2 được đưa qua đường khởi động BIOS, bao gồm PS2LOGO.
+- Khi nhận diện đĩa PS1, BIOS có thể gọi PS1DRV; điều đó **chưa có nghĩa game PS1 đã chạy được**.
+- Dữ liệu cài đặt hệ thống được khởi tạo để BIOS không dừng ở màn hình chọn ngôn ngữ trong luồng kiểm thử hiện tại.
+- Thay đổi trong System Configuration có thể giữ qua reset và đổi đĩa trong phiên chạy, nhưng hiện **chưa được lưu bền vững ra file** khi thoát AVOPS2.
 
-EE và VU1 đều có JIT, GS phần mềm có thêm JIT AVX2, IPU giải mã được video MPEG-1/2, SPU2 đã phát tiếng, giao diện đã chuyển sang Qt 6. GS Vulkan cũng đã có nhưng mới ở mức thử nghiệm.
+### Tùy chọn dựng đủ tháp trong BIOS
 
-Đo bằng các bài test tổng hợp trên Linux (máy 1 nhân), JIT của EE nhanh hơn interpreter khoảng 4,5 đến 5,6 lần, JIT của VU1 khoảng 6 lần, còn JIT của GS nhanh hơn bản C++ từ 2 đến 4 lần ở nhiều kiểu vẽ. Đây là số đo từng phần, không phải FPS trong game.
+Menu **Giả lập → Đủ tháp khi khởi động** cho phép thử nghiệm việc BIOS dựng đủ trường tháp trên màn hình khởi động. Tùy chọn được lưu trong **avops2.ini** và áp dụng sau khi reset bằng **F5**. Phần kiểm thử hiện chỉ xác nhận với BIOS v2.30; không nên suy rộng kết quả sang BIOS khác.
 
-### Phần còn lỗi
+### Nhánh tương thích PS1 trên máy SCPH-75000 trở lên
 
-- Tốc độ giả lập còn hạn chế, đây là vấn đề lớn nhất.
-- Âm thanh giật, rè vì giả lập không chạy kịp.
-- **Lỗi font và hiển thị chữ:** chữ/ký tự có thể bị rách, vỡ nét hoặc hiển thị không chính xác. Nguyên nhân chưa được xác định; hiện mới là giả thuyết có thể liên quan đến bảng màu CLUT hoặc cách làm tròn tọa độ texture, chưa phải kết luận đã kiểm chứng.
-- **Các lỗi đồ họa khác:** vẫn còn nhiều lỗi hiển thị trong game và cần tiếp tục kiểm tra, sửa theo từng trường hợp.
+Một số máy PS2 đời SCPH-75000 trở lên xử lý PS1 thông qua PS1DRV và GS thay vì một GPU PS1 riêng. AVOPS2 đã có các phần thử nghiệm sau:
 
-Chưa có bản tải sẵn, muốn dùng thì bạn tự build từ mã nguồn.
+- Nhận diện ảnh đĩa PS1 và đọc sector thô từ ảnh đĩa.
+- Chuyển IOP sang chế độ PS1 khi BIOS kích hoạt PS1DRV.
+- Xử lý sớm hàng đợi GP0/GP1, DMA và đường chuyển dữ liệu tới GS.
+- Có chương trình kiểm thử GPU tự tạo để kiểm tra lệnh vẽ và đọc ngược VRAM.
 
-## Cần có gì
+**Giới hạn quan trọng:** AVOPS2 hiện chưa có ổ đĩa CD kiểu PS1 hoàn chỉnh, GTE, tay cầm PS1, thẻ nhớ PS1 và âm thanh PS1. Vì vậy, các game PS1 thương mại **chưa được xác nhận chạy**. Đây là nhánh nghiên cứu tương thích, không phải tính năng chơi PS1 hoàn chỉnh.
 
-- CPU x86-64. Có SSE4.1 thì chạy được JIT của VU1, có AVX2 thì GS nhanh hơn.
-- Windows 64-bit, Visual Studio 2022, CMake, Ninja, Windows SDK.
-- Qt 6 (Widgets, Multimedia) bản MSVC 64-bit.
-- Vulkan SDK và card hỗ trợ Vulkan 1.1, nếu muốn thử GS Vulkan.
-- File BIOS PS2 4 MB lấy từ máy của bạn.
+## Định dạng đĩa và giới hạn hiện tại
 
-## Build
+Đường đọc ảnh đĩa hiện hỗ trợ:
 
-Cài Visual Studio 2022 với mục "Desktop development with C++", rồi cài Qt 6 (nhớ chọn thêm Qt Multimedia). Vulkan SDK thì tùy.
+- **.iso**
+- Ảnh đĩa thô **.bin**
+- **.cue** trỏ tới một hoặc nhiều file dữ liệu/track dạng BINARY
 
-Tải mã nguồn:
+Một file CUE phải tham chiếu đầy đủ các file cần thiết và đúng đường dẫn. Một số kiểu track hoặc định dạng khác chưa được hỗ trợ.
 
-```cmd
-git clone https://github.com/khanhthin90-pixel/AVOPS2.git AVOPS2
-cd AVOPS2
-```
+**Chưa hỗ trợ CHD và CSO.** Không đổi đuôi file để giả lập định dạng được hỗ trợ.
 
-Nhanh nhất là chạy `chay.bat`. Nó tự tìm công cụ có sẵn trên máy, build rồi mở giả lập. Nếu lỗi thì xem `chay_log.txt`.
+Các giới hạn đáng chú ý khác:
 
-Muốn build tay thì mở "x64 Native Tools Command Prompt for VS 2022", sửa đường dẫn Qt cho đúng máy bạn:
+- Chưa có thẻ nhớ PS2 để lưu dữ liệu game.
+- Âm thanh có thể giật, méo hoặc chạy chậm khi giả lập không theo kịp thời gian thực.
+- Một số game có lỗi hình, treo khi chuyển cảnh hoặc chưa vượt qua menu.
+- Hệ thống timing, DMA, CDVD và các ngoại vi vẫn cần tiếp tục hoàn thiện.
 
-```cmd
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:\Qt\6.x.x\msvc2022_64
-cmake --build build --parallel
-set PATH=C:\Qt\6.x.x\msvc2022_64\bin;%PATH%
-ctest --test-dir build --output-on-failure
-windeployqt --release --compiler-runtime build\AVOPS2.exe
-build\AVOPS2.exe
-```
+## Tải AVOPS2
 
-Không thấy file `AVOPS2.exe` thì thường là do CMake không tìm ra Qt. `build_pgo.bat` dùng để build bản tối ưu theo cách bạn chơi.
+Các bản build thử nghiệm được đăng tại:
+
+- **[GitHub Releases](https://github.com/khanhthin90-pixel/AVOPS2/releases)**
+- **[Downloads trên website AVOPS2](https://khanhthin90-pixel.github.io/AVOPS2/downloads.html)**
+
+Nightly được tách thành hai gói Windows x64:
+
+| Gói | Backend đồ họa | Yêu cầu |
+|---|---|---|
+| **Software GS Nightly** | Software GS chạy trên CPU | Không cần Vulkan. |
+| **Vulkan GS Nightly** | Backend Vulkan GS thử nghiệm | GPU hỗ trợ Vulkan và driver/runtime Vulkan hoạt động. |
+
+Hai gói được build riêng từ cùng commit nguồn khi workflow Nightly tương ứng chạy. Mỗi gói có file **.sha256** để kiểm tra tính toàn vẹn. Các bản Nightly là **pre-release phục vụ phát triển**, không phải bản ổn định.
+
+**Không gói phát hành nào kèm BIOS PlayStation 2 hoặc ảnh đĩa game.** Người dùng phải tự cung cấp BIOS và ảnh đĩa mà mình có quyền sử dụng. Không tải BIOS, ISO hoặc file game lên Issues, Pull Requests hay repository công khai.
+
+## Yêu cầu hệ thống
+
+### Để chạy bản Windows
+
+- Windows x64 là nền tảng của các gói Nightly hiện tại.
+- CPU x86-64.
+- Bộ BIOS PS2 phù hợp; AVOPS2 không phân phối BIOS.
+- Với gói Vulkan: GPU, driver và runtime hỗ trợ Vulkan.
+
+Chưa có cấu hình CPU/GPU/RAM tối thiểu được xác nhận cho mọi game. Tốc độ thực tế thay đổi đáng kể theo game và cảnh.
+
+### Để build từ mã nguồn
+
+- C++17.
+- CMake 3.16 trở lên.
+- Visual Studio **2026 (Visual Studio 18)** với workload **Desktop development with C++**, MSVC x64 và Windows SDK.
+- Qt **6.8.3** x64, gồm Qt Widgets và Qt Multimedia.
+- Vulkan SDK **1.4.309.0** và **glslangValidator** nếu build backend Vulkan.
+
+Workflow Windows chính thức hiện cấu hình bằng generator **Visual Studio 18 2026**. Không đổi generator của dự án xuống Visual Studio 2022.
+
+## Build trên Windows
+
+### Cách nhanh: dùng chay.bat
+
+Script sẽ tìm các công cụ đã cài trên máy (Qt 6, MSVC hoặc MinGW phù hợp, CMake và Ninja), cấu hình, build, deploy Qt runtime rồi mở AVOPS2. Script **không tự tải hoặc cài đặt** các công cụ còn thiếu.
+
+Mở Command Prompt tại thư mục repository:
+
+    git clone https://github.com/khanhthin90-pixel/AVOPS2.git
+    cd AVOPS2
+    chay.bat
+
+Nếu thất bại, xem **chay_log.txt** trong thư mục repository và kiểm tra các đường dẫn Qt/compiler mà script tìm được.
+
+Để khởi chạy với Vulkan GS, dùng **chay_vulkan.bat** sau khi đã có Vulkan SDK và backend Vulkan được build thành công:
+
+    chay_vulkan.bat
+
+### Build thủ công bằng Visual Studio 2026
+
+Đặt **QTDIR** thành thư mục cài Qt 6.8.3 x64 có **lib\cmake\Qt6** và **bin\windeployqt.exe**. Sau đó chạy trong **Developer Command Prompt for VS 2026**:
+
+    set "QTDIR=C:\Qt\6.8.3\<your-msvc-x64-kit>"
+
+    cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DCMAKE_PREFIX_PATH="%QTDIR%" -DAVOPS2_QT=ON -DAVOPS2_VULKAN=OFF
+    cmake --build build --config Release --parallel
+    ctest --test-dir build -C Release --output-on-failure
+
+    set "PATH=%QTDIR%\bin;%PATH%"
+    build\Release\AVOPS2.exe
+
+Nếu muốn build Vulkan, cài Vulkan SDK, bảo đảm biến môi trường **VULKAN_SDK** được thiết lập và **glslangValidator** chạy được, rồi cấu hình với:
+
+    cmake -S . -B build-vulkan -G "Visual Studio 18 2026" -A x64 -DCMAKE_PREFIX_PATH="%QTDIR%" -DAVOPS2_QT=ON -DAVOPS2_VULKAN=ON
+    cmake --build build-vulkan --config Release --parallel
+    ctest --test-dir build-vulkan -C Release --output-on-failure
+
+Các bài test Vulkan cần thiết bị/driver Vulkan khả dụng; trên runner không có GPU hoặc driver phù hợp, một số bài kiểm thử đồ họa có thể được đánh dấu **Skipped**. Điều đó không thay thế việc kiểm tra Vulkan trên GPU thật.
 
 ## Chạy game
 
-Để file BIOS cạnh `AVOPS2.exe`, hoặc vào menu chọn BIOS. Sau đó bấm Ctrl+O hay kéo thả file `.iso`, `.bin`, `.cue` vào cửa sổ. File `.cue` có thể gồm nhiều file và nhiều track; mọi file ghi trong đó phải có đủ. Mặc định máy boot đầy đủ: BIOS PS2 tự nhận đĩa và tự chạy. Nếu một game không lên, thử bật "Khởi động nhanh đĩa" trong menu. Cài đặt hệ thống đổi trong BIOS chưa được lưu ra file. Đĩa PS1 mới ở giai đoạn thử nghiệm (cần BIOS của máy SCPH-75000 trở lên): BIOS gọi được trình chạy PS1 và chip hình đã vẽ được, nhưng **chưa có ổ đĩa kiểu PS1 nên game chưa chạy**. CHD, CSO chưa đọc được. Nếu game đứng ở đoạn phim, bật "Bỏ qua video".
+1. Khởi động **AVOPS2.exe**.
+2. Đặt file BIOS PS2 cạnh **AVOPS2.exe** hoặc chọn BIOS trong giao diện.
+3. Nhấn **Ctrl+O** để mở **.iso**, **.bin** hoặc **.cue**; cũng có thể kéo ảnh đĩa vào cửa sổ.
+4. Fast Boot mặc định tắt, vì vậy BIOS sẽ chạy luồng khởi động đầy đủ. Tùy chọn **Khởi động nhanh đĩa** vẫn có trong menu Giả lập để phục vụ kiểm thử.
 
-Muốn dùng Vulkan thì chạy `chay_vulkan.bat`.
+Nếu game dừng ở cutscene, có thể thử tùy chọn **Bỏ qua video**. Đây là cách kiểm thử tạm thời, không phải cách sửa lỗi tương thích.
 
-## Tháp ở màn hình khởi động
-
-BIOS PS2 chỉ dựng các khối tháp khi máy đã có lịch sử chơi game. Bật "Đủ tháp khi khởi động" trong menu Giả lập rồi bấm F5 để BIOS dựng đủ trường tháp. Hiện chỉ hỗ trợ BIOS v2.30. Thuật toán tham khảo [aap/osdbits](https://github.com/aap/osdbits).
-
-## Phím
+## Phím điều khiển
 
 | Tay cầm PS2 | Bàn phím |
 |---|---|
-| D-pad | Mũi tên |
+| D-pad | Phím mũi tên |
 | X, O, Vuông, Tam giác | Z, X, A, S |
 | L1, R1, L2, R2 | Q, W, E, R |
 | L3, R3 | C, V |
 | Start, Select | Enter, Backspace |
-| Cần trái | I J K L |
-| Cần phải | Numpad 8 4 5 6 |
+| Cần trái | I, J, K, L |
+| Cần phải | Numpad 8, 4, 5, 6 |
 
-Tay cầm XInput cắm vào là dùng được.
+Tay cầm XInput được hỗ trợ.
 
-F2 tạm dừng, F3 xem log, F4 giới hạn tốc độ, F5 khởi động lại, F6 đổi số luồng GS, F7 flag hack VU1, F8 và Shift+F8 bật tắt JIT của EE và VU1, F9 ghi lại khung hình để soi lỗi, F11 toàn màn hình, F12 chụp ảnh, Ctrl+M bật tắt tiếng.
+| Phím | Chức năng |
+|---|---|
+| F2 | Tạm dừng / tiếp tục |
+| F3 | Bật/tắt Debug Console |
+| F4 | Bật/tắt giới hạn tốc độ |
+| F5 | Khởi động lại máy |
+| F6 | Đổi số luồng GS |
+| F7 | Bật/tắt VU1 flag hack |
+| F8 | Bật/tắt JIT EE |
+| Shift+F8 | Bật/tắt JIT VU1 |
+| F9 | Ghi trạng thái GS của khung hiện tại để chẩn đoán |
+| F11 | Toàn màn hình |
+| F12 | Chụp màn hình |
+| Ctrl+M | Bật/tắt âm thanh |
+| Ctrl+O | Mở ảnh đĩa game |
 
-Game chậm thì thử bấm F6, mặc định luồng GS đang tắt.
+## Kiểm thử và GitHub Actions
 
-## Bên trong
+Repository có các workflow tự động phục vụ build, kiểm tra và website:
 
-- EE: interpreter và JIT x64 (`ee.cpp`, `jit.cpp`).
-- IOP: interpreter R3000A (`iop.cpp`).
-- DMA, SIF, timer, tay cầm: `bus.cpp`.
-- GS: vẽ bằng CPU, có JIT AVX2, thêm bản Vulkan thử nghiệm (`gs.cpp`, `gs_jit.cpp`, `vk/`).
-- VU0 chạy interpreter, VU1 có JIT (`vu.cpp`, `vu_jit.inl`).
-- IPU giải mã MPEG-1/2 (`ipu.cpp`).
-- SPU2 (`spu2.cpp`), CDVD (`cdvd.cpp`).
-- Giao diện: `src/qt` và `src/app`.
+- **Software GS Nightly** — build Windows x64 không bật Vulkan, chạy CTest và tạo gói Nightly.
+- **Vulkan GS Nightly** — build riêng backend Vulkan, chạy CTest và tạo gói Vulkan Nightly.
+- **Vulkan Regression Test** — so sánh kết quả đường vẽ Vulkan với kiểm thử tương ứng.
+- **BIOS Visual Regression** — kiểm tra khung hình BIOS với BIOS được cấp từ kho riêng; BIOS không được đưa vào repository công khai.
+- **Compatibility Website** — tạo bảng tương thích và các trang Downloads/History từ dữ liệu trong repository.
+- **Website Quality Guard** — kiểm tra HTML, liên kết nội bộ, anchors, assets và metadata.
+- **Pages Live Verification** — xác minh website công khai khớp với manifest của build được triển khai.
+- **Game Report Intake** — kiểm tra Issue gửi báo cáo game và tạo Pull Request nháp khi dữ liệu hợp lệ.
+- **Release Automation** — kiểm tra gói phát hành, checksum và cập nhật dữ liệu hiển thị trên website.
 
-Gặp lỗi lạ, thử tắt JIT (F8, Shift+F8) xem còn bị không.
+Xem trạng thái thực tế tại [GitHub Actions](https://github.com/khanhthin90-pixel/AVOPS2/actions). Một workflow thành công chỉ xác nhận các bước kiểm tra được định nghĩa trong workflow đó; nó không chứng minh mọi game chạy hoàn hảo.
 
-## Dự kiến sẽ sửa
+## Gửi báo cáo tương thích game
 
-### Tăng hiệu năng
+Dùng mẫu **AVOPS2 Game Compatibility Report** trong [GitHub Issues](https://github.com/khanhthin90-pixel/AVOPS2/issues). Để báo cáo có thể tái kiểm tra, hãy ghi:
 
-Đây là việc chúng tôi ưu tiên trước.
+- Tên game và serial/product code nếu biết.
+- Commit hoặc phiên bản AVOPS2 đang thử.
+- BIOS model/version (chỉ ghi thông tin, **không đính kèm file BIOS**).
+- CPU, GPU, phiên bản Windows và backend Software GS/Vulkan.
+- Các bước tái hiện, cảnh thử, FPS nếu có đo, vấn đề hình ảnh/âm thanh và log/ảnh chụp phù hợp.
 
-**GS** đang là phần ngốn thời gian nhất, nên làm trước:
+Workflow chỉ xử lý Issue có đúng mẫu và dữ liệu vượt qua kiểm tra. Nó sẽ tạo Pull Request nháp để maintainer xem xét. Báo cáo chỉ xuất hiện trên website sau khi Pull Request được rà soát và merge; Issue không tự động được công bố thành báo cáo.
 
-- Cho JIT vẽ được cả khung hình và Z 16-bit, hiện hai loại này vẫn chạy bằng C++.
-- Tối ưu các hình nhỏ. Hình dưới 40 pixel chưa được hưởng gì từ JIT.
-- Đo lại vẽ đa luồng trên máy nhiều nhân, nếu có lợi thì bật mặc định thay vì phải bấm F6.
-- Cải thiện texture cache để đỡ phải giải mã lại.
-- Làm tiếp Vulkan, chuyển bớt những thứ CPU còn phải vẽ sang GPU và thử trên card thật.
+**Không gửi** BIOS, ISO, BIN/CUE chứa nội dung game, ROM hoặc dữ liệu có bản quyền mà bạn không có quyền phân phối.
 
-**VU** là việc kế tiếp:
+## Cấu trúc mã nguồn
 
-- Viết JIT cho VU0, giờ vẫn chạy interpreter.
-- Tối ưu thêm mã sinh ra của VU1 và phần gửi dữ liệu qua XGKICK.
-
-**EE và phần còn lại:**
-
-- Dịch thẳng thêm nhiều lệnh trong JIT, bớt gọi ngược về C++.
-- Giảm chi phí đọc ghi bộ nhớ và DMA.
-- Dùng build PGO để ép thêm tốc độ từ trình biên dịch.
-
-Sau mỗi đợt tối ưu chúng tôi sẽ đo lại cả ba game ở cùng một đoạn để biết có nhanh hơn thật không. F9 có ghi thời gian của VU0, VU1 và XGKICK, dùng để tìm chỗ nghẽn.
-
-### Sửa lỗi
-
-- Lỗi rách chữ: chụp F9 đúng khung bị lỗi rồi phát lại để tìm lệnh vẽ sai.
-- Âm thanh: đã thêm phần kéo giãn tiếng để đỡ đứt khi game chạy chậm, còn phải build và thử với game. Sau đó làm reverb.
-- Các lỗi đồ họa còn lại: xử lý dần theo từng game, bổ sung mipmap.
-
-### Tính năng còn thiếu
-
-Thẻ nhớ (để lưu game), rung, tay cầm thứ hai, timing sát máy thật hơn cho DMA, CDVD và IPU.
-
-## Báo lỗi
-
-Mở Issue, ghi tên game, máy của bạn (CPU, GPU, Windows), làm gì thì bị, có bật Vulkan hay không, kèm ảnh chụp. Đừng gửi BIOS, ISO hay các file `avops2_*.bin` lên.
+| Đường dẫn | Nội dung |
+|---|---|
+| src/ee.cpp, src/jit.cpp | EE và JIT x64 |
+| src/iop.cpp, src/bus.cpp | IOP, bus, DMA, SIF và timer |
+| src/vu.cpp, src/vu_jit.inl | VU0/VU1 |
+| src/gs.cpp, src/gs_jit.cpp | Software GS và JIT GS |
+| src/vk/ | Backend Vulkan GS và compute shader |
+| src/ipu.cpp, src/ipu_vlc.hpp | IPU và giải mã MPEG |
+| src/spu2.cpp, src/cdvd.cpp, src/disc.cpp | Âm thanh và đường đĩa |
+| src/pgpu.cpp | Nhánh giao tiếp đồ họa PS1DRV trên PS2 đời SCPH-75000+ |
+| src/app/ | Phiên giả lập dùng chung |
+| src/qt/ | Giao diện Qt 6 |
+| tests/ | Unit test, kiểm thử JIT, GS, đĩa và các thành phần khác |
+| .github/workflows/ | Tự động hóa build, kiểm thử, phát hành và website |
+| games/ | Dữ liệu trang báo cáo tương thích từng game |
 
 ## Giấy phép và nguồn gốc mã
 
-Repository hiện có file [LICENSE](LICENSE) chứa văn bản MIT. **Tuy nhiên, MIT chưa được xác nhận là giấy phép phù hợp cho toàn bộ nội dung repository.** Việc kiểm tra nguồn gốc mã, bảng dữ liệu và thành phần tham khảo vẫn đang tiến hành.
+Repository có file [LICENSE](LICENSE) chứa văn bản MIT. Tuy nhiên, **chưa xác nhận rằng MIT đã phù hợp cho toàn bộ nội dung trong repository**. Việc rà soát nguồn gốc mã, bảng dữ liệu, hằng số và thành phần tham khảo vẫn đang được tiếp tục.
 
-Đợt rà soát ngày 26-12-2026 đã bổ sung đối chiếu văn bản/token giữa các tệp EE, VU/VIF, VU JIT, GS, SPU2 và IPU với PCSX2. Chưa phát hiện đoạn triển khai dài trùng nguyên văn trong các cặp đã thử; có các bảng/hằng số chung như Zig-zag MPEG và VIF UNPACK cần ghi nguồn. Đây chỉ là sàng lọc văn bản, không loại trừ mã được viết lại hoặc tác phẩm phái sinh. Nguồn gốc từng bảng VLC vẫn cần truy nguyên.
+Xem [LICENSE_AUDIT.md](LICENSE_AUDIT.md) để biết phạm vi rà soát, các điểm cần truy nguyên và những việc còn lại. Việc một repository được công khai không tự động chứng minh mọi nội dung trong đó có thể được phát hành lại theo MIT.
 
-Xem **[LICENSE_AUDIT.md](LICENSE_AUDIT.md)** để biết phạm vi đã kiểm tra, các điểm cần truy nguyên và việc còn phải làm. Lưu ý: việc repository được công khai không đồng nghĩa toàn bộ nội dung đã được xác nhận có thể phát hành theo MIT.
+## Tài liệu tham khảo
 
-## Tham khảo
+- [CHANGELOG.md](CHANGELOG.md) — ghi chép thay đổi theo từng giai đoạn.
+- [BIOS Visual Regression](docs/BIOS_VISUAL_REGRESSION.md) — cấu hình và nguyên tắc kiểm thử hình ảnh BIOS.
+- [ps2tek](https://israpps.github.io/ps2tek/) — tài liệu kỹ thuật PlayStation 2.
+- [PCSX2](https://github.com/PCSX2/pcsx2) — tài liệu và mã nguồn tham khảo để nghiên cứu phần cứng; AVOPS2 không tuyên bố tương thích mã nguồn với PCSX2.
+- ISO/IEC 13818-2 — tiêu chuẩn video MPEG-2.
 
-- [ps2tek](https://israpps.github.io/ps2tek/)
-- [PCSX2](https://github.com/PCSX2/pcsx2), xem để hiểu phần cứng hoạt động ra sao
-- ISO/IEC 13818-2 cho phần MPEG-2
+---
 
-Lịch sử thay đổi nằm trong [CHANGELOG.md](CHANGELOG.md).
+**AVOPS2 vẫn đang được phát triển.** Hãy theo dõi [website](https://khanhthin90-pixel.github.io/AVOPS2/), [CHANGELOG](CHANGELOG.md), [Compatibility Reports](https://khanhthin90-pixel.github.io/AVOPS2/#compatibility) và [GitHub Releases](https://github.com/khanhthin90-pixel/AVOPS2/releases) để xem thông tin mới nhất.
