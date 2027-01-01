@@ -1,5 +1,58 @@
 {
   "schema_version": 1,
-  "updated_at": null,
-  "releases": []
+  "updated_at": "2027-01-01T08:31:54Z",
+  "releases": [
+    {
+      "tag_name": "vulkan-nightly-53acc20ca883",
+      "name": "AVOPS2 Vulkan Nightly - 53acc20ca883",
+      "published_at": "2027-01-01T08:31:54Z",
+      "html_url": "https://github.com/khanhthin90-pixel/AVOPS2/releases/tag/vulkan-nightly-53acc20ca883",
+      "prerelease": true,
+      "body": "Experimental AVOPS2 Vulkan GS Nightly prerelease.\n\n- Source commit: 53acc20ca88397708a0521d007ee993f168e6657\n- Build: Windows x64, Visual Studio 2026, Qt 6.8.3, Release\n- Graphics: experimental Vulkan GS backend enabled.\n- Vulkan SDK: 1.4.309.0.\n- Validation: the configured CTest suite completed successfully before publication. Vulkan rendering tests may be skipped on GitHub-hosted runners without a usable GPU/driver.\n- A Vulkan-capable GPU and a working Vulkan driver/runtime are required.\n- BIOS and game disc images are not included.\n\nThis is an experimental development build, not a stable release.\nBuild log: https://github.com/khanhthin90-pixel/AVOPS2/actions/runs/53112814633",
+      "assets": [
+        {
+          "name": "AVOPS2-Vulkan-nightly-53acc20ca883.zip",
+          "size": 42345101,
+          "download_count": 1,
+          "browser_download_url": "https://github.com/khanhthin90-pixel/AVOPS2/releases/download/vulkan-nightly-53acc20ca883/AVOPS2-Vulkan-nightly-53acc20ca883.zip",
+          "content_type": "application/zip",
+          "sha256": "544733c03b4cc9e6fe03031e1953013147cb8d99241a60d176dbdc38cfe032ed"
+        },
+        {
+          "name": "AVOPS2-Vulkan-nightly-53acc20ca883.sha256",
+          "size": 106,
+          "download_count": 1,
+          "browser_download_url": "https://github.com/khanhthin90-pixel/AVOPS2/releases/download/vulkan-nightly-53acc20ca883/AVOPS2-Vulkan-nightly-53acc20ca883.sha256",
+          "content_type": "application/octet-stream",
+          "sha256": "d4245abc34300aa522fb7bbf5157b137d5004c83214f67a8f17938106884292c"
+        }
+      ]
+    },
+    {
+      "tag_name": "nightly-53acc20ca883",
+      "name": "AVOPS2 Nightly - 53acc20ca883",
+      "published_at": "2027-01-01T08:31:06Z",
+      "html_url": "https://github.com/khanhthin90-pixel/AVOPS2/releases/tag/nightly-53acc20ca883",
+      "prerelease": true,
+      "body": "Automated AVOPS2 Nightly prerelease.\n\n- Source commit: 53acc20ca88397708a0521d007ee993f168e6657\n- Build: Windows x64, Visual Studio 2026, Qt 6.8.3, Release\n- Validation: the complete configured CTest suite passed before publication.\n- Graphics: software GS build; Vulkan is disabled in this hosted build.\n- BIOS and game disc images are not included.\n\nThis is an experimental development build, not a stable release.\nBuild log: https://github.com/khanhthin90-pixel/AVOPS2/actions/runs/53112793211",
+      "assets": [
+        {
+          "name": "AVOPS2-nightly-53acc20ca883.zip",
+          "size": 32907309,
+          "download_count": 1,
+          "browser_download_url": "https://github.com/khanhthin90-pixel/AVOPS2/releases/download/nightly-53acc20ca883/AVOPS2-nightly-53acc20ca883.zip",
+          "content_type": "application/zip",
+          "sha256": "2ab40ab0a3046b43964601428d763ef5bd8214dc944da9095ee4f6205d66ddf4"
+        },
+        {
+          "name": "AVOPS2-nightly-53acc20ca883.sha256",
+          "size": 99,
+          "download_count": 1,
+          "browser_download_url": "https://github.com/khanhthin90-pixel/AVOPS2/releases/download/nightly-53acc20ca883/AVOPS2-nightly-53acc20ca883.sha256",
+          "content_type": "application/octet-stream",
+          "sha256": "efc8b486677ac4d3e2d1ca10f9bf45dff4686407438f8adcaa75257d81d26eba"
+        }
+      ]
+    }
+  ]
 }

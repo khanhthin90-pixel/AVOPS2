@@ -351,14 +351,15 @@
 </header>
 <main id="top" tabindex="-1">
   <div class="wrap hero">
-    <span class="status"><span class="dot"></span> v0.7 (EXPERIMENT) · IN DEVELOPMENT · NOT RELEASED</span>
+    <span class="status"><span class="dot"></span> v0.7 (EXPERIMENT) · IN DEVELOPMENT · NIGHTLY BUILDS AVAILABLE</span>
     <div class="eyebrow" style="margin-top:24px">A native C++ PlayStation 2 emulation project</div>
     <h1>Meet AVOPS2.</h1>
     <p class="lead">An experimental PlayStation 2 emulator written in C++17 with a Qt 6 desktop interface. The project is focused on understanding the PS2 hardware, improving performance and fixing compatibility one subsystem at a time.</p>
     <div class="actions">
-      <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Explore source code ↗</a>
-      <a class="btn" id="latest-release-link" href="downloads.html">Download History</a>
-      <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/README.md">Read build instructions</a>
+      <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/latest">Download latest Nightly ↗</a>
+      <a class="btn" id="latest-release-link" href="downloads.html">All releases &amp; checksums</a>
+      <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2">Explore source code ↗</a>
+      <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/README.md">Build from source</a>
       <a class="btn" href="#videos">Watch gameplay videos <span aria-hidden="true">↓</span></a>
     </div>
   </div>
@@ -374,7 +375,7 @@
 
   <section id="progress"><div class="wrap">
     <h2>Development progress — v0.7 (EXPERIMENT)</h2>
-    <p>All compatibility notes on this page refer to the developer's current <strong>AVOPS2 v0.7 (EXPERIMENT)</strong> test build. This is an in-development test version, not a stable release. Select any game in the compatibility table below to read its individual test record.</p>
+    <p>This page combines current and historical test reports. Each game record describes its latest documented result; where a test build was not recorded, the report says so. AVOPS2 v0.7 (EXPERIMENT) remains in active development and is not a stable release.</p>
     <div class="notice"><p><strong>Important:</strong> Results are build-specific observations. They are not claims of full compatibility, and performance figures must not be treated as guaranteed benchmarks.</p></div>
   </div></section>
 
@@ -397,8 +398,8 @@
         <tbody>
           <tr data-status="In-game"><td>1</td><td><a class="game-open" href="games/gta-iii.html">Grand Theft Auto III ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; severe performance and compatibility issues remain.</td></tr>
           <tr data-status="In-game"><td>2</td><td><a class="game-open" href="games/gta-vice-city.html">Grand Theft Auto: Vice City ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing; loading and visual issues remain.</td></tr>
-          <tr data-status="In-game"><td>3</td><td><a class="game-open" href="games/gta-san-andreas.html">Grand Theft Auto: San Andreas ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached; very low performance and compatibility issues remain.</td></tr>
-          <tr data-status="In-game"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13 ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached at approximately 7–8 FPS in an observed test; unstable performance and severe visual corruption/noise remain, especially in cutscenes.</td></tr>
+          <tr data-status="In-game"><td>3</td><td><a class="game-open" href="games/gta-san-andreas.html">Grand Theft Auto: San Andreas ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Las Venturas gameplay reached at approximately 34–35 FPS in the latest reported test; full-game compatibility remains unverified.</td></tr>
+          <tr data-status="Boot"><td>4</td><td><a class="game-open" href="games/fifa-13.html">FIFA 13 ↗</a></td><td><span class="compat-status boot">Boot</span></td><td>The latest reported trace reaches the Sony/EA startup logos but not gameplay; an earlier 7–8 FPS gameplay result is historical.</td></tr>
           <tr data-status="In-game"><td>5</td><td><a class="game-open" href="games/gta-liberty-city-stories.html">Grand Theft Auto: Liberty City Stories ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached in testing at approximately 1–2 FPS; performance is far too low for practical play.</td></tr>
           <tr data-status="In-game"><td>6</td><td><a class="game-open" href="games/shadow-of-the-colossus.html">Shadow of the Colossus ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached at approximately 6–7 FPS; severe audio distortion makes the experience very poor. Graphics are reported as mostly good; testing is ongoing.</td></tr>
           <tr data-status="In-game"><td>7</td><td><a class="game-open" href="games/gta-vice-city-stories.html">Grand Theft Auto: Vice City Stories ↗</a></td><td><span class="compat-status ingame">In-game</span></td><td>Gameplay reached at approximately 10–12 FPS, including outdoors; no graphics glitches observed so far, but audio is severely distorted and slow.</td></tr>
@@ -448,7 +449,7 @@
         <div class="video-info">
           <span class="video-kicker">DEVELOPMENT DEMO 03</span>
           <h3>FIFA 13</h3>
-          <p>Open the original FIFA 13 gameplay demonstration.</p>
+          <p>Earlier FIFA 13 gameplay demonstration; the latest test report currently records startup only.</p>
           <span class="video-open">Watch on YouTube <span aria-hidden="true">↗</span></span>
         </div>
       </a>
@@ -469,8 +470,35 @@
   </div></section>
 
   <section id="build"><div class="wrap">
-    <h2>Build and launch AVOPS2 on Windows</h2>
-    <p>There is currently no ready-to-download binary release. After downloading or cloning the repository, you can build and launch AVOPS2 by running one of the two included batch files. You do not need to type CMake commands manually.</p>
+    <h2>Download or build AVOPS2 on Windows</h2>
+    <p>Windows x64 Nightly packages are now available as experimental pre-releases. Download the Software GS package for CPU-based rendering, or choose Vulkan GS for the Vulkan graphics backend. These are development builds, not stable releases.</p>
+    <div class="grid" style="margin:18px 0 26px">
+      <article class="card">
+        <div class="metric">Software GS</div>
+        <h3>Windows x64 · Nightly pre-release</h3>
+        <p>CPU-based Graphics Synthesizer renderer. Published 1 January 2027 · ZIP size 31.4 MiB.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/nightly-53acc20ca883/AVOPS2-nightly-53acc20ca883.zip">Download ZIP ↗</a>
+          <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/tag/nightly-53acc20ca883">Release notes ↗</a>
+          <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/nightly-53acc20ca883/AVOPS2-nightly-53acc20ca883.sha256">SHA-256 file ↗</a>
+        </div>
+        <p class="small">SHA-256: <code>2ab40ab0a3046b43964601428d763ef5bd8214dc944da9095ee4f6205d66ddf4</code></p>
+      </article>
+      <article class="card">
+        <div class="metric">Vulkan GS</div>
+        <h3>Windows x64 · Nightly pre-release</h3>
+        <p>Vulkan compute graphics backend. Requires a Vulkan-capable GPU and working driver/runtime. Published 1 January 2027 · ZIP size 40.4 MiB.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/vulkan-nightly-53acc20ca883/AVOPS2-Vulkan-nightly-53acc20ca883.zip">Download ZIP ↗</a>
+          <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/tag/vulkan-nightly-53acc20ca883">Release notes ↗</a>
+          <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/vulkan-nightly-53acc20ca883/AVOPS2-Vulkan-nightly-53acc20ca883.sha256">SHA-256 file ↗</a>
+        </div>
+        <p class="small">SHA-256: <code>544733c03b4cc9e6fe03031e1953013147cb8d99241a60d176dbdc38cfe032ed</code></p>
+      </article>
+    </div>
+    <p class="small">Both packages were built from source commit <code>53acc20ca88397708a0521d007ee993f168e6657</code>. The release notes include build validation details. Neither package includes a PS2 BIOS or commercial game files. Check the SHA-256 value against the accompanying checksum file before running a downloaded ZIP.</p>
+    <h3>Build from source</h3>
+    <p>Prefer to compile the emulator yourself? Follow the steps below. The included batch files configure and build the selected graphics backend automatically.</p>
     <article class="card" style="margin-bottom:16px">
       <h3>1. Prepare the required tools</h3>
       <ul>
@@ -517,9 +545,9 @@ cd AVOPS2</code>
 
   <section><div class="wrap lang">
     <h2>Giới thiệu bằng tiếng Việt</h2>
-    <p><strong>AVOPS2</strong> là dự án giả lập PlayStation 2 thử nghiệm, viết bằng C++17 và sử dụng Qt 6 cho giao diện. Dự án hiện ở trạng thái <strong>v0.7 (EXPERIMENT) – đang phát triển, chưa phát hành</strong>.</p>
-    <p>Nhóm phát triển đã thử nghiệm và vào được gameplay của GTA III, GTA Vice City và GTA San Andreas trên Windows 11 với Intel Core i3-N305 và Intel UHD Graphics tích hợp. FPS được ghi nhận khoảng 12–14 ở mức trung bình trong các lần thử nghiệm, nhưng còn nhiều lỗi đồ họa, lỗi chữ, âm thanh giật và hiệu năng thấp. Đây không phải cam kết tương thích hoặc benchmark độc lập.</p>
-    <p>Hiện chưa có file cài đặt hoặc bản tải sẵn. Sau khi tải mã nguồn và cài các công cụ build cần thiết, mở thư mục AVOPS2 rồi chạy một trong hai file BAT: <strong>chay.bat</strong> để build và chạy bản Software GS, dùng CPU xử lý đồ họa; hoặc <strong>chay_vulkan.bat</strong> để build và chạy bản Vulkan GS, dùng GPU tương thích Vulkan xử lý đồ họa. Chỉ cần chạy file BAT rồi chờ quá trình build hoàn tất; nếu build thành công, cửa sổ AVOPS2 sẽ tự mở. Bản Vulkan cần Vulkan SDK và driver GPU tương thích. Nếu gặp lỗi, xem file chay_log.txt trong thư mục dự án. Người dùng phải tự cung cấp BIOS PS2 hợp pháp của mình. Không gửi BIOS hoặc ISO trò chơi lên repository.</p>
+    <p><strong>AVOPS2</strong> là dự án giả lập PlayStation 2 thử nghiệm, viết bằng C++17 và sử dụng Qt 6 cho giao diện. Phiên bản dự án hiện tại là <strong>v0.7 (EXPERIMENT)</strong>; hai gói Nightly Windows x64 (Software GS và Vulkan GS) đã được xuất bản dưới dạng bản thử nghiệm pre-release, chưa phải bản ổn định.</p>
+    <p>Trong lần thử nghiệm gameplay GTA San Andreas mới nhất được báo cáo ngày 1/1/2027 tại Las Venturas, tốc độ đạt khoảng <strong>34–35 FPS</strong>. Đây là kết quả của một khu vực cụ thể, không phải benchmark cho toàn bộ trò chơi. Kết quả cũ 12–14 FPS không còn đại diện cho lần thử nghiệm mới nhất này; hiệu năng và độ tương thích vẫn thay đổi theo game, khu vực, cấu hình và phiên bản build.</p>
+    <p>Có thể tải trực tiếp <a href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/nightly-53acc20ca883/AVOPS2-nightly-53acc20ca883.zip">bản Software GS</a> hoặc <a href="https://github.com/khanhthin90-pixel/AVOPS2/releases/download/vulkan-nightly-53acc20ca883/AVOPS2-Vulkan-nightly-53acc20ca883.zip">bản Vulkan GS</a>; xem đầy đủ phiên bản, ghi chú và checksum tại <a href="downloads.html">trang Downloads &amp; Release History</a>. Nếu muốn tự build từ mã nguồn, dùng <strong>chay.bat</strong> cho Software GS hoặc <strong>chay_vulkan.bat</strong> cho Vulkan GS. Bản Vulkan cần GPU và driver Vulkan tương thích. AVOPS2 không kèm BIOS PS2 hoặc ISO trò chơi; người dùng phải tự cung cấp các tệp hợp pháp của mình và không tải chúng lên repository.</p>
     <p>Giấy phép MIT trong repository chưa được xác nhận là phù hợp cho toàn bộ nội dung; quá trình rà soát nguồn gốc mã vẫn đang tiếp tục.</p>
     <div class="actions"><a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Mở repository AVOPS2 ↗</a><a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/issues">Báo lỗi trên GitHub</a></div>
   </div></section>
