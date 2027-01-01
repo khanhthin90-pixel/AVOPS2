@@ -151,11 +151,11 @@ jobs:
 
       - name: Create immutable, commit-specific Nightly Release
         env:
-          GH_TOKEN: ${ github.token }}
-          GITHUB_REPOSITORY: ${ github.repository }}
-          COMMIT_SHA: ${ github.sha }}
-          SERVER_URL: ${ github.server_url }}
-          RUN_ID: ${ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          RUN_ID: ${{ github.run_id }}
         shell: bash
         run: |
           set -euo pipefail
