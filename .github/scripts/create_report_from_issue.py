@@ -9,6 +9,8 @@ import unicodedata
 from html.parser import HTMLParser
 from pathlib import Path
 
+from compatibility_intelligence import analyze_submission
+
 
 STATUS_CLASSES = {
     "Playable": "playable",
@@ -102,7 +104,7 @@ def set_output(name: str, value: str) -> None:
         stream.write(f"{name}={safe_value}\n")
 
 
-def validate_and_generate() -> tuple[str, str]:
+def validate_and_generate() -> tuple[str, str, dict]:
     issue_title = os.environ.get("ISSUE_TITLE", "")
     issue_body = os.environ.get("ISSUE_BODY", "")
     issue_url = os.environ.get("ISSUE_URL", "")
@@ -156,31 +158,22 @@ def validate_and_generate() -> tuple[str, str]:
         raise ValidationError(" ".join(errors))
 
     status = STATUS_LOOKUP[status_input.casefold()]
-    slug = make_slug(game_title)
+    intelligence = analyze_submission(
+        Path("."),
+        game_title=game_title,
+        serial=serial,
+        status=status,
+        summary=summary,
+        environment=environment,
+        avops2_version=version,
+        bios=bios,
+        test_steps=test_steps,
+    )
+    if intelligence["blocking"]:
+        raise ValidationError(" ".join(intelligence["blocking"]))
+
+    slug = intelligence.get("report_slug") or make_slug(game_title)
     report_path = Path("games") / f"{slug}.html"
-    games_dir = Path("games")
-
-    if report_path.exists():
-        raise ValidationError(f"A report file already exists at {report_path.as_posix()}. Please check the existing report instead of creating a duplicate.")
-
-    target_title = normalise_title(game_title)
-    if games_dir.is_dir():
-        for existing in games_dir.rglob("*.html"):
-            try:
-                source = existing.read_text(encoding="utf-8")
-            except (OSError, UnicodeError):
-                continue
-            parser = FirstHeadingParser()
-            try:
-                parser.feed(source)
-                parser.close()
-            except Exception:
-                continue
-            existing_title = clean_one_line(" ".join(parser.parts))
-            if existing_title and normalise_title(existing_title) == target_title:
-                raise ValidationError(f"This game already has a report: {existing.as_posix()}. Please update the existing report instead of submitting a duplicate.")
-            if serial and serial.casefold() in source.casefold():
-                raise ValidationError(f"The serial/product code {serial} already appears in {existing.as_posix()}. Please check whether this is a duplicate report.")
 
     description = clean_one_line(summary)
     if len(description) > 157:
@@ -260,12 +253,12 @@ th{{width:230px;color:#a9bdd5}}footer{{border-top:1px solid var(--line);margin-t
 
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(page, encoding="utf-8")
-    return report_path.as_posix(), game_title
+    return report_path.as_posix(), game_title, intelligence
 
 
 def main() -> int:
     try:
-        path, title = validate_and_generate()
+        path, title, intelligence = validate_and_generate()
     except ValidationError as exc:
         message = clean_one_line(str(exc))
         set_output("valid", "false")
@@ -275,6 +268,9 @@ def main() -> int:
     set_output("valid", "true")
     set_output("report_path", path)
     set_output("game_title", title)
+    set_output("intelligence_summary", intelligence["catalog_summary"])
+    set_output("intelligence_warning_count", str(len(intelligence["warnings"])))
+    set_output("intelligence_warnings", "\n".join(intelligence["warnings"]) or "No additional quality warnings.")
     print(f"Generated {path} for {title}.")
     return 0
 

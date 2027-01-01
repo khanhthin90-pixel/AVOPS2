@@ -117,6 +117,8 @@ jobs:
         env:
           PR_URL: ${{ steps.report-pr.outputs.pull-request-url }}
           PR_OPERATION: ${{ steps.report-pr.outputs.pull-request-operation }}
+          INTELLIGENCE_SUMMARY: ${{ steps.generate.outputs.intelligence_summary }}
+          INTELLIGENCE_WARNINGS: ${{ steps.generate.outputs.intelligence_warnings }}
         with:
           script: |
             const marker = '<!-- AVOPS2_GAME_REPORT_AUTOMATION -->';
@@ -130,17 +132,30 @@ jobs:
               const existing = openPRs.find(pr => pr.head?.ref === branch && pr.base?.ref === 'main');
               if (existing) prUrl = existing.html_url;
             }
+            const summary = process.env.INTELLIGENCE_SUMMARY || 'Compatibility catalogue checked.';
+            const warnings = (process.env.INTELLIGENCE_WARNINGS || '')
+              .split('\n').map(x => x.trim()).filter(Boolean);
             const body = prUrl
               ? [
                   marker,
                   'The report HTML has been generated and a **draft pull request** is ready for review: ' + prUrl,
                   '',
                   'The report will appear on the AVOPS2 website only after a maintainer approves and merges that pull request.',
-                  'Automation result: ' + (process.env.PR_OPERATION || 'checked')
+                  'Automation result: ' + (process.env.PR_OPERATION || 'checked'),
+                  '',
+                  '### Compatibility Intelligence',
+                  summary,
+                  '',
+                  warnings.length ? warnings.map(x => '- ' + x).join('\n') : 'No additional quality warnings.'
                 ].join('\n')
               : [
                   marker,
-                  'The report passed validation, but there are no file changes to propose. Check whether the same report was already submitted or merged.'
+                  'The report passed validation, but there are no file changes to propose. Check whether the same report was already submitted or merged.',
+                  '',
+                  '### Compatibility Intelligence',
+                  summary,
+                  '',
+                  warnings.length ? warnings.map(x => '- ' + x).join('\n') : 'No additional quality warnings.'
                 ].join('\n');
             const comments = await github.rest.issues.listComments({
               owner: context.repo.owner, repo: context.repo.repo, issue_number, per_page: 100
