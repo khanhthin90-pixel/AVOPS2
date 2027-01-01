@@ -1,0 +1,221 @@
+name: AVOPS2 Nightly Release
+
+on:
+  push:
+    branches:
+      - main
+      - automation/nightly-release-v1
+  pull_request:
+    branches:
+      - main
+      - automation/release-automation-v1
+    paths:
+      - ".github/workflows/nightly-release.yml"
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-package:
+    name: Build, test and package Windows x64
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Install Qt 6 MSVC 2022
+        id: qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+          cache: true
+          cache-key-prefix: avops2-qt-6.8.3-msvc2022
+
+      - name: Configure AVOPS2
+        shell: pwsh
+        run: |
+          if (-not $env:QT_ROOT_DIR) {
+            throw "Qt was installed but QT_ROOT_DIR is missing."
+          }
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DAVOPS2_VULKAN=OFF
+          if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
+
+      - name: Build emulator and test programs
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "AVOPS2 build failed." }
+
+          $exe = Join-Path $PWD "build\Release\AVOPS2.exe"
+          if (-not (Test-Path -LiteralPath $exe)) {
+            throw "Build finished without producing AVOPS2.exe."
+          }
+
+      - name: Run CTest suite
+        shell: pwsh
+        run: |
+          ctest --test-dir build -C Release --output-on-failure --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "One or more AVOPS2 tests failed; no Nightly Release will be created." }
+
+      - name: Deploy Qt runtime and create ZIP
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Join-Path $PWD "build\Release\AVOPS2.exe"
+          $stage = Join-Path $PWD "dist\AVOPS2"
+          $dist = Join-Path $PWD "dist"
+          $short = $env:GITHUB_SHA.Substring(0, 12)
+
+          if (-not (Test-Path -LiteralPath $exe)) {
+            throw "AVOPS2.exe is missing."
+          }
+          if (-not (Test-Path -LiteralPath "$env:QT_ROOT_DIR\bin\windeployqt.exe")) {
+            throw "windeployqt.exe is missing from the installed Qt kit."
+          }
+
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -LiteralPath $exe -Destination $stage
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --compiler-runtime --dir $stage $exe
+          if ($LASTEXITCODE -ne 0) {
+            throw "windeployqt failed; refusing to publish an incomplete package."
+          }
+
+          foreach ($required in @("AVOPS2.exe", "Qt6Core.dll", "Qt6Gui.dll", "Qt6Widgets.dll", "Qt6Multimedia.dll", "platforms\qwindows.dll")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $stage $required))) {
+              throw "Required runtime file was not deployed: $required"
+            }
+          }
+
+          Copy-Item -LiteralPath @("README.md", "CHANGELOG.md") -Destination $stage
+          @(
+            "AVOPS2 automated Nightly build"
+            "Commit: $env:GITHUB_SHA"
+            "Branch: $env:GITHUB_REF_NAME"
+            "Built (UTC): $([DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))"
+            "Workflow: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+            "Configuration: Windows x64 / MSVC 2022 / Qt 6.8.3 / Release"
+            "Graphics backend: software GS (Vulkan is disabled in this hosted build)"
+            "BIOS and game disc images are not included."
+          ) | Set-Content -LiteralPath (Join-Path $stage "BUILD-INFO.txt") -Encoding utf8
+
+          $zip = Join-Path $dist "AVOPS2-nightly-$short.zip"
+          $sum = Join-Path $dist "AVOPS2-nightly-$short.sha256"
+          if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -CompressionLevel Optimal
+
+          if (-not (Test-Path -LiteralPath $zip) -or (Get-Item -LiteralPath $zip).Length -eq 0) {
+            throw "Nightly ZIP was not created correctly."
+          }
+
+          python -c 'import re,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); names=z.namelist(); assert "AVOPS2.exe" in names, "AVOPS2.exe missing from ZIP"; assert z.testzip() is None, "ZIP CRC check failed"; bad=[n for n in names if n.lower().endswith((".iso",".cue",".chd",".cso",".elf",".rom")) or re.search(r"(^|/)(scph[^/]*|bios[^/]*|ps2rom[^/]*)\.bin$",n.lower())]; assert not bad, "Forbidden BIOS/disc data: "+repr(bad)' $zip
+          if ($LASTEXITCODE -ne 0) { throw "Nightly ZIP validation failed." }
+
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path -Leaf $zip)" | Set-Content -LiteralPath $sum -Encoding ascii
+          Write-Host "Created $zip"
+          Write-Host "SHA-256: $hash"
+
+      - name: Store build package for the Release job
+        uses: actions/upload-artifact@v4
+        with:
+          name: avops2-nightly-package
+          path: |
+            dist/AVOPS2-nightly-*.zip
+            dist/AVOPS2-nightly-*.sha256
+          if-no-files-found: error
+          retention-days: 3
+
+  publish-nightly:
+    name: Publish GitHub Nightly prerelease
+    needs: build-test-package
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the tested Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: avops2-nightly-package
+          path: dist
+
+      - name: Create immutable, commit-specific Nightly Release
+        env:
+          GH_TOKEN: ${ github.token }}
+          GITHUB_REPOSITORY: ${ github.repository }}
+          COMMIT_SHA: ${ github.sha }}
+          SERVER_URL: ${ github.server_url }}
+          RUN_ID: ${ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          short="${COMMIT_SHA:0:12}"
+          tag="nightly-${short}"
+          zip="dist/AVOPS2-nightly-${short}.zip"
+          sum="dist/AVOPS2-nightly-${short}.sha256"
+          notes="dist/nightly-notes.md"
+          title="AVOPS2 Nightly - ${short}"
+
+          test -s "$zip"
+          test -s "$sum"
+
+          cat > "$notes" <<EOF
+          Automated AVOPS2 Nightly prerelease.
+
+          - Source commit: ${COMMIT_SHA}
+          - Build: Windows x64, MSVC 2022, Qt 6.8.3, Release
+          - Validation: the complete configured CTest suite passed before publication.
+          - Graphics: software GS build; Vulkan is disabled in this hosted build.
+          - BIOS and game disc images are not included.
+
+          This is an experimental development build, not a stable release.
+          Build log: ${SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}
+          EOF
+
+          # A rerun must not try to replace assets on an already-published
+          # release, because repositories may enforce immutable releases.
+          if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${tag}" > dist/existing-release.json 2>/dev/null; then
+            draft="$(jq -r '.draft' dist/existing-release.json)"
+            if [[ "$draft" == "false" ]]; then
+              jq -e --arg zip "$(basename "$zip")" --arg sum "$(basename "$sum")" \
+                '(.assets | any(.name == $zip)) and (.assets | any(.name == $sum))' \
+                dist/existing-release.json >/dev/null || {
+                  echo "::error::The Nightly tag already has a published Release but is missing one or more expected assets."
+                  exit 1
+                }
+              echo "The Nightly Release for ${COMMIT_SHA} is already published; rerun is safe."
+              exit 0
+            fi
+          else
+            gh release create "$tag" \
+              --draft \
+              --prerelease \
+              --latest=false \
+              --title "$title" \
+              --notes-file "$notes" \
+              --target "$COMMIT_SHA"
+          fi
+
+          # Assets are uploaded while the Release is still a draft. Only then
+          # is it published, so immutable-release protection cannot lock an
+          # incomplete package.
+          gh release upload "$tag" "$zip" "$sum" --clobber
+          gh release edit "$tag" \
+            --draft=false \
+            --prerelease \
+            --title "$title" \
+            --notes-file "$notes"
+
+          gh release view "$tag" --json url,isDraft,isPrerelease,assets
+          echo "Published ${tag} with the tested Windows x64 package and SHA-256."
