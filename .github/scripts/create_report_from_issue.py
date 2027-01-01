@@ -172,7 +172,7 @@ def validate_and_generate() -> tuple[str, str, dict]:
     if intelligence["blocking"]:
         raise ValidationError(" ".join(intelligence["blocking"]))
 
-    slug = make_slug(game_title)
+    slug = intelligence.get("report_slug") or make_slug(game_title)
     report_path = Path("games") / f"{slug}.html"
 
     description = clean_one_line(summary)
