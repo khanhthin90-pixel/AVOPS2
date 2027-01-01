@@ -15,7 +15,11 @@ on:
       - "*.js"
       - "README.md"
       - ".github/scripts/build_compatibility.py"
+      - ".github/scripts/build_release_history.py"
+      - ".github/scripts/release_automation.py"
       - ".github/scripts/website_quality_guard.py"
+      - "releases/**"
+      - ".github/workflows/release-automation.yml"
       - ".github/workflows/website-quality-guard.yml"
   pull_request:
     branches:
@@ -31,7 +35,11 @@ on:
       - "*.js"
       - "README.md"
       - ".github/scripts/build_compatibility.py"
+      - ".github/scripts/build_release_history.py"
+      - ".github/scripts/release_automation.py"
       - ".github/scripts/website_quality_guard.py"
+      - "releases/**"
+      - ".github/workflows/release-automation.yml"
       - ".github/workflows/website-quality-guard.yml"
   schedule:
     - cron: "23 3 * * 1"
@@ -56,6 +64,9 @@ jobs:
 
       - name: Build temporary GitHub Pages preview
         run: python3 .github/scripts/build_compatibility.py --root . --output _site
+
+      - name: Generate release downloads and history page
+        run: python3 .github/scripts/build_release_history.py --root . --site _site
 
       - name: Check HTML, local links, anchors, assets and search metadata
         run: python3 .github/scripts/website_quality_guard.py --site _site
