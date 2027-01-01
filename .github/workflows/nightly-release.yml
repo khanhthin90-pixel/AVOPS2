@@ -6,7 +6,6 @@ on:
       - main
       - automation/nightly-release-v1
     paths:
-      - ".github/workflows/nightly-release.yml"
       - "CMakeLists.txt"
       - "src/**"
       - "tests/**"
