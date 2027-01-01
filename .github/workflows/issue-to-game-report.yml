@@ -1,0 +1,157 @@
+name: AVOPS2 Game Report Intake
+
+on:
+  issues:
+    types:
+      - opened
+      - edited
+      - reopened
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: avops2-game-report-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  create-report:
+    name: Validate submission and open draft PR
+    if: startsWith(github.event.issue.title, '[AVOPS2 Game Report]') && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Validate Issue and generate HTML report
+        id: generate
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+        run: python3 .github/scripts/create_report_from_issue.py
+
+      - name: Explain validation failure on the Issue
+        if: steps.generate.outputs.valid == 'false'
+        uses: actions/github-script@v8
+        env:
+          VALIDATION_ERROR: ${{ steps.generate.outputs.error }}
+        with:
+          script: |
+            const marker = '<!-- AVOPS2_GAME_REPORT_AUTOMATION -->';
+            const body = [
+              marker,
+              'The AVOPS2 report was **not converted** because the submitted information needs correction:',
+              '',
+              process.env.VALIDATION_ERROR || 'The report did not pass validation.',
+              '',
+              'Edit this Issue using the **AVOPS2 Game Compatibility Report** form fields. The workflow runs again when the Issue is edited.',
+              'A report is not added to the website unless a maintainer reviews and merges its draft pull request.'
+            ].join('\n');
+            const issue_number = context.payload.issue.number;
+            const comments = await github.rest.issues.listComments({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number, per_page: 100
+            });
+            const previous = comments.data.find(c => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner, repo: context.repo.repo, comment_id: previous.id, body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number, body
+              });
+            }
+
+      - name: Ensure report label exists and label the Issue
+        if: steps.generate.outputs.valid == 'true'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const name = 'game-report';
+            const labels = await github.paginate(github.rest.issues.listLabelsForRepo, {
+              owner: context.repo.owner, repo: context.repo.repo, per_page: 100
+            });
+            if (!labels.some(label => label.name === name)) {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner, repo: context.repo.repo,
+                name, color: '1d76db',
+                description: 'Community-submitted AVOPS2 game compatibility report'
+              });
+            }
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.payload.issue.number, labels: [name]
+            });
+
+      - name: Create or update the draft report pull request
+        id: report-pr
+        if: steps.generate.outputs.valid == 'true'
+        uses: peter-evans/create-pull-request@v8.1.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: game-report/issue-${{ github.event.issue.number }}
+          delete-branch: false
+          add-paths: games/
+          commit-message: "docs: add game report from issue #${{ github.event.issue.number }}"
+          title: "AVOPS2 game compatibility report from Issue #${{ github.event.issue.number }}"
+          body: |
+            This report page was generated automatically from [Issue #${{ github.event.issue.number }}](${{ github.event.issue.html_url }}).
+
+            Please review the game title, serial, test environment, evidence and compatibility status before merging.
+
+            Merging this pull request adds the report to the website through the existing Compatibility Pages workflow.
+
+            Closes #${{ github.event.issue.number }}
+          draft: always-true
+          labels: game-report
+
+      - name: Post or update the PR link on the Issue
+        if: steps.generate.outputs.valid == 'true'
+        uses: actions/github-script@v8
+        env:
+          PR_URL: ${{ steps.report-pr.outputs.pull-request-url }}
+          PR_OPERATION: ${{ steps.report-pr.outputs.pull-request-operation }}
+        with:
+          script: |
+            const marker = '<!-- AVOPS2_GAME_REPORT_AUTOMATION -->';
+            const issue_number = context.payload.issue.number;
+            const branch = 'game-report/issue-' + issue_number;
+            let prUrl = process.env.PR_URL || '';
+            if (!prUrl) {
+              const openPRs = await github.paginate(github.rest.pulls.list, {
+                owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100
+              });
+              const existing = openPRs.find(pr => pr.head?.ref === branch && pr.base?.ref === 'main');
+              if (existing) prUrl = existing.html_url;
+            }
+            const body = prUrl
+              ? [
+                  marker,
+                  'The report HTML has been generated and a **draft pull request** is ready for review: ' + prUrl,
+                  '',
+                  'The report will appear on the AVOPS2 website only after a maintainer approves and merges that pull request.',
+                  'Automation result: ' + (process.env.PR_OPERATION || 'checked')
+                ].join('\n')
+              : [
+                  marker,
+                  'The report passed validation, but there are no file changes to propose. Check whether the same report was already submitted or merged.'
+                ].join('\n');
+            const comments = await github.rest.issues.listComments({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number, per_page: 100
+            });
+            const previous = comments.data.find(c => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner, repo: context.repo.repo, comment_id: previous.id, body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number, body
+              });
+            }
