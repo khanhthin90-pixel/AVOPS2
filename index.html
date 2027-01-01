@@ -95,18 +95,261 @@
     .lang{border-top:1px solid var(--line);margin-top:28px;padding-top:22px}
     footer{border-top:1px solid var(--line);margin-top:40px;padding:28px 0 44px;color:var(--muted);font-size:.9rem}
     @media(max-width:760px){.grid{grid-template-columns:1fr}.split{grid-template-columns:1fr}.hero{padding:58px 0 44px}nav{gap:10px}}
+
+    /* AVOPS2 2027 visual refresh */
+    :root{
+      color-scheme:dark;
+      --bg:#070c16;--panel:#0e1828;--panel2:#14243a;--text:#f4f8ff;
+      --muted:#9fb0c6;--line:#24364d;--accent:#72f0cf;--blue:#86baff;
+      --warn:#ffd58a;--glow:rgba(84,224,199,.18)
+    }
+    html{scroll-padding-top:105px}
+    body{
+      min-height:100vh;
+      background:
+        radial-gradient(ellipse at 12% 4%,rgba(40,103,145,.20),transparent 34%),
+        radial-gradient(ellipse at 88% 20%,rgba(35,139,126,.13),transparent 30%),
+        linear-gradient(180deg,#070c16 0%,#091221 54%,#070c16 100%);
+      color:var(--text);letter-spacing:.005em
+    }
+    body::before{
+      content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;
+      background-image:linear-gradient(rgba(129,170,207,.08) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(129,170,207,.08) 1px,transparent 1px);
+      background-size:52px 52px;
+      mask-image:linear-gradient(to bottom,black,transparent 78%)
+    }
+    .wrap{width:min(1160px,calc(100% - 44px))}
+    header{
+      position:sticky;top:0;z-index:60;padding:13px 0;
+      border-bottom:1px solid rgba(125,166,205,.16);
+      background:rgba(7,12,22,.78);backdrop-filter:blur(18px);
+      box-shadow:0 12px 36px rgba(0,0,0,.16)
+    }
+    .nav{flex-wrap:nowrap}
+    .brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:1.02rem;letter-spacing:.13em}
+    .brand-mark{
+      display:grid;place-items:center;width:34px;height:34px;border-radius:11px;
+      color:#061b19;background:linear-gradient(140deg,#a5ffe8,#50cbb4);
+      font-size:1.08rem;font-weight:950;letter-spacing:-.08em;
+      box-shadow:0 0 24px rgba(83,230,198,.25)
+    }
+    nav{gap:5px;align-items:center}
+    nav a{
+      color:#b8c7da;padding:8px 11px;border:1px solid transparent;
+      border-radius:10px;font-size:.85rem;white-space:nowrap;transition:.22s ease
+    }
+    nav a:hover,nav a.active{
+      color:#f5fffc;text-decoration:none;background:rgba(117,240,207,.08);
+      border-color:rgba(117,240,207,.2)
+    }
+    .hero{
+      position:relative;isolation:isolate;min-height:590px;
+      display:flex;flex-direction:column;justify-content:center;
+      padding:92px 0 78px
+    }
+    .hero::before{
+      content:"";position:absolute;z-index:-1;right:-8%;top:12%;width:min(470px,48vw);
+      aspect-ratio:1;border-radius:50%;
+      background:radial-gradient(circle at 36% 34%,rgba(105,240,208,.19),rgba(69,133,192,.09) 38%,transparent 69%);
+      filter:blur(12px);animation:hero-breathe 7s ease-in-out infinite
+    }
+    .hero::after{
+      content:"";position:absolute;z-index:-1;right:3%;top:18%;width:min(340px,37vw);
+      aspect-ratio:1;border:1px solid rgba(124,223,218,.19);border-radius:50%;
+      box-shadow:0 0 0 28px rgba(124,223,218,.025),0 0 0 58px rgba(124,223,218,.018);
+      transform:rotate(-24deg) scaleY(.58);animation:orbit-drift 18s linear infinite
+    }
+    .hero>*{position:relative}
+    .eyebrow{font-size:.73rem;letter-spacing:.19em;color:#80f0d5}
+    h1{
+      max-width:850px;font-size:clamp(3.4rem,9vw,7.4rem);
+      line-height:.94;letter-spacing:-.075em;margin:18px 0 24px;
+      background:linear-gradient(110deg,#fff 8%,#aaf8e4 48%,#88bfff 92%);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+      text-wrap:balance
+    }
+    .lead{max-width:720px;color:#b9c9dc;font-size:clamp(1.05rem,2vw,1.24rem);line-height:1.8}
+    .status{
+      align-self:flex-start;border:1px solid rgba(255,213,138,.3);
+      background:rgba(93,67,25,.24);color:#ffdda2;padding:8px 13px;
+      backdrop-filter:blur(10px)
+    }
+    .dot{box-shadow:0 0 12px rgba(255,213,138,.7);animation:dot-pulse 2s infinite}
+    .actions{gap:11px;margin-top:31px}
+    .btn{
+      min-height:47px;padding:12px 18px;border-radius:12px;
+      border-color:rgba(135,169,204,.24);background:rgba(15,27,44,.85);
+      transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease
+    }
+    .btn:hover{transform:translateY(-3px);border-color:rgba(114,240,207,.55);box-shadow:0 12px 28px rgba(0,0,0,.22);text-decoration:none}
+    .btn.primary{background:linear-gradient(120deg,#8bffe0,#55d7bb);border-color:#8bffe0;color:#06201a;box-shadow:0 8px 26px rgba(77,221,186,.13)}
+    section{padding:68px 0;scroll-margin-top:96px}
+    section h2{font-size:clamp(1.9rem,4vw,2.65rem);letter-spacing:-.045em;margin-bottom:13px}
+    section h2::after{
+      content:"";display:block;width:54px;height:3px;margin-top:15px;
+      border-radius:3px;background:linear-gradient(90deg,var(--accent),transparent)
+    }
+    section>div>p{max-width:900px;line-height:1.8}
+    .grid{gap:17px}
+    .card{
+      position:relative;overflow:hidden;padding:24px;
+      background:linear-gradient(145deg,rgba(19,34,54,.94),rgba(10,19,32,.96));
+      border:1px solid rgba(127,164,199,.18);border-radius:18px;
+      box-shadow:0 12px 38px rgba(0,0,0,.12);
+      transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease
+    }
+    .card:hover{
+      transform:translateY(-5px);border-color:rgba(114,240,207,.38);
+      box-shadow:0 18px 42px rgba(0,0,0,.22),0 0 30px rgba(79,209,183,.055)
+    }
+    .metric{font-size:1.82rem;letter-spacing:-.04em}
+    .small{color:#9cadc3}
+    .table-wrap{border-color:rgba(127,164,199,.2);box-shadow:0 12px 38px rgba(0,0,0,.12)}
+    table{background:rgba(13,24,40,.96)}
+    th{background:#14263b}
+    tbody tr{transition:background .18s ease}
+    tbody tr:hover{background:rgba(114,240,207,.045)}
+    .compat-filter{transition:.2s ease}
+    .compat-filter:hover{border-color:rgba(114,240,207,.5)}
+    .notice{border-left-color:#e9bd6d;background:rgba(73,54,24,.42)}
+    .code{background:#070e19;border-color:rgba(127,164,199,.2)}
+    .lang{border-color:rgba(127,164,199,.2)}
+    footer{border-color:rgba(127,164,199,.18);background:rgba(4,9,17,.25)}
+    .video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
+    .video-card{
+      display:block;min-width:0;overflow:hidden;border-radius:19px;
+      border:1px solid rgba(127,164,199,.2);
+      background:linear-gradient(150deg,#14263b,#0b1728);
+      color:var(--text);text-decoration:none;
+      box-shadow:0 14px 36px rgba(0,0,0,.2);
+      transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease
+    }
+    .video-card:hover{
+      transform:translateY(-6px);text-decoration:none;
+      border-color:rgba(114,240,207,.55);
+      box-shadow:0 20px 46px rgba(0,0,0,.28),0 0 28px rgba(114,240,207,.07)
+    }
+    .video-thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#101d30}
+    .video-thumb::after{
+      content:"";position:absolute;inset:0;
+      background:linear-gradient(180deg,rgba(3,8,15,.03),rgba(3,8,15,.5))
+    }
+    .video-thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
+    .video-card:hover .video-thumb img{transform:scale(1.055)}
+    .play-icon{
+      position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);
+      display:grid;place-items:center;width:58px;height:58px;padding-left:4px;
+      border-radius:50%;color:#062019;background:rgba(139,255,224,.94);
+      box-shadow:0 0 0 10px rgba(139,255,224,.12),0 8px 24px rgba(0,0,0,.3);
+      font-size:1.25rem;transition:transform .22s ease
+    }
+    .video-card:hover .play-icon{transform:translate(-50%,-50%) scale(1.1)}
+    .video-info{padding:20px 21px 22px}
+    .video-kicker{display:block;color:var(--accent);font-size:.7rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;margin-bottom:9px}
+    .video-info h3{font-size:1.12rem;margin:0 0 8px}
+    .video-info p{font-size:.91rem;line-height:1.65;margin:0;color:#aebed1}
+    .video-open{display:inline-flex;gap:8px;align-items:center;margin-top:15px;color:#9df5de;font-size:.86rem;font-weight:800}
+    .site-loader{
+      position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;
+      padding:24px;background:
+        radial-gradient(ellipse at 50% 42%,rgba(37,117,125,.24),transparent 35%),
+        radial-gradient(ellipse at 50% 100%,rgba(38,82,130,.22),transparent 48%),#050a13;
+      opacity:1;visibility:visible;transition:opacity .7s ease,visibility .7s ease
+    }
+    .site-loader.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .loader-grid{
+      position:absolute;inset:-20%;opacity:.18;pointer-events:none;
+      background-image:linear-gradient(rgba(121,203,207,.14) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(121,203,207,.14) 1px,transparent 1px);
+      background-size:48px 48px;transform:perspective(500px) rotateX(58deg) scale(1.5);
+      mask-image:linear-gradient(transparent,black 30%,black 72%,transparent)
+    }
+    .loader-orbit{
+      position:absolute;width:min(430px,82vw);aspect-ratio:1;border-radius:50%;
+      border:1px solid rgba(109,234,210,.16);
+      box-shadow:0 0 0 25px rgba(109,234,210,.025),0 0 0 58px rgba(109,234,210,.018);
+      transform:rotateX(63deg);animation:orbit-drift 11s linear infinite
+    }
+    .loader-content{position:relative;width:min(440px,100%);text-align:center}
+    .loader-kicker{color:#8ca9c1;font-size:.68rem;font-weight:800;letter-spacing:.23em}
+    .loader-logo{
+      margin:20px 0 12px;font-size:clamp(3.5rem,13vw,5.5rem);font-weight:950;
+      letter-spacing:-.085em;line-height:1;
+      background:linear-gradient(110deg,#fff,#91f5da 52%,#83baff);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+      filter:drop-shadow(0 0 24px rgba(103,231,204,.16))
+    }
+    .loader-greeting{margin:17px 0 5px;color:#f3fffb;font-size:.98rem;font-weight:850;letter-spacing:.12em}
+    .loader-subtitle{color:#91a8bd;font-size:.86rem;margin:0 0 27px}
+    .loader-track{height:3px;width:min(280px,78%);margin:0 auto;overflow:hidden;background:#1b3040;border-radius:99px}
+    .loader-track span{display:block;width:42%;height:100%;border-radius:99px;background:linear-gradient(90deg,#55cdb6,#b4ffe9);box-shadow:0 0 16px #69e7cd;animation:loader-progress 1.5s ease-in-out infinite}
+    .loader-skip{
+      margin-top:28px;padding:7px 13px;border:1px solid rgba(145,177,202,.22);
+      border-radius:9px;background:rgba(18,33,51,.55);color:#b8c9d9;
+      font:inherit;font-size:.77rem;cursor:pointer
+    }
+    .loader-skip:hover{border-color:rgba(114,240,207,.5);color:#eafff8}
+    .skip-link{
+      position:fixed;left:12px;top:8px;z-index:10000;padding:10px 14px;
+      border-radius:8px;background:#d7fff3;color:#062019;
+      transform:translateY(-150%);font-weight:800
+    }
+    .skip-link:focus{transform:translateY(0)}
+    @keyframes loader-progress{0%{transform:translateX(-120%)}100%{transform:translateX(310%)}}
+    @keyframes hero-breathe{0%,100%{transform:scale(.94);opacity:.7}50%{transform:scale(1.08);opacity:1}}
+    @keyframes orbit-drift{from{rotate:0deg}to{rotate:360deg}}
+    @keyframes dot-pulse{0%,100%{opacity:1}50%{opacity:.45}}
+    @media(max-width:900px){
+      .nav{align-items:flex-start;flex-direction:column;gap:9px}
+      nav{width:100%;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding:2px 0 7px;scrollbar-width:none}
+      nav::-webkit-scrollbar{display:none}
+      .hero{min-height:540px}
+      .video-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:600px){
+      .wrap{width:min(100% - 30px,1160px)}
+      header{padding:10px 0}
+      nav a{padding:7px 10px;font-size:.82rem}
+      .hero{min-height:520px;padding:66px 0 55px}
+      .hero::after{right:-13%;top:11%;width:56vw;opacity:.7}
+      .hero::before{right:-20%;width:66vw}
+      h1{font-size:clamp(3.2rem,16vw,5rem)}
+      section{padding:54px 0}
+      .card{padding:20px}
+      .video-grid{grid-template-columns:1fr;gap:14px}
+      .video-info{padding:18px}
+      .actions .btn{width:100%}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    }
+
   </style>
 </head>
 <body>
+<a class="skip-link" href="#top">Skip to content</a>
+<div class="site-loader" id="site-loader" role="status" aria-live="polite" aria-label="Loading AVOPS2">
+  <div class="loader-grid" aria-hidden="true"></div>
+  <div class="loader-orbit" aria-hidden="true"></div>
+  <div class="loader-content">
+    <span class="loader-kicker">AN INDEPENDENT PLAYSTATION 2 PROJECT</span>
+    <div class="loader-logo">AVOPS2</div>
+    <p class="loader-greeting">CHÀO MỪNG ĐẾN VỚI AVOPS2</p>
+    <p class="loader-subtitle">Đang khởi tạo trải nghiệm...</p>
+    <div class="loader-track" aria-hidden="true"><span></span></div>
+    <button class="loader-skip" type="button" id="loader-skip">Bỏ qua màn hình chào</button>
+  </div>
+</div>
 <header>
   <div class="wrap nav">
-    <a class="brand" href="#top" aria-label="AVOPS2 home">AVOPS2</a>
+    <a class="brand" href="#top" aria-label="AVOPS2 home"><span class="brand-mark" aria-hidden="true">A</span><span>AVOPS2</span></a>
     <nav aria-label="Main navigation">
-      <a href="#about">About</a><a href="#progress">Progress</a><a href="#compatibility">Compatibility</a><a href="#architecture">Architecture</a><a href="#build">Build</a><a href="#license">License</a><a href="downloads.html">Downloads</a>
+      <a href="#about">About</a><a href="#progress">Progress</a><a href="#compatibility">Compatibility</a><a href="#videos">Videos</a><a href="#architecture">Architecture</a><a href="#build">Build</a><a href="#license">License</a><a href="downloads.html">Downloads</a>
     </nav>
   </div>
 </header>
-<main id="top">
+<main id="top" tabindex="-1">
   <div class="wrap hero">
     <span class="status"><span class="dot"></span> v0.1 EXPERIMENT · IN DEVELOPMENT · NOT RELEASED</span>
     <div class="eyebrow" style="margin-top:24px">A native C++ PlayStation 2 emulation project</div>
@@ -116,9 +359,7 @@
       <a class="btn primary" href="https://github.com/khanhthin90-pixel/AVOPS2">Explore source code ↗</a>
       <a class="btn" id="latest-release-link" href="downloads.html">Download History</a>
       <a class="btn" href="https://github.com/khanhthin90-pixel/AVOPS2/blob/main/README.md">Read build instructions</a>
-      <a class="btn" href="https://www.youtube.com/watch?v=Js7T0DSImRk&amp;t=69s">Find the GTA III demo ↗</a>
-      <a class="btn" href="https://www.youtube.com/watch?v=ike7u99B_10&amp;t=91s">Find the Grand Theft Auto: San Andreas gameplay demo ↗</a>
-      <a class="btn primary" href="https://www.youtube.com/watch?v=gX99n_dlqIk&amp;t=24s" target="_blank" rel="noopener noreferrer">FIFA 13 GAME PLAY DEMO ↗</a>
+      <a class="btn" href="#videos">Watch gameplay videos <span aria-hidden="true">↓</span></a>
     </div>
   </div>
 
@@ -170,6 +411,50 @@
     <p class="small" style="margin-top:12px">Status definitions: <strong>Playable</strong> = can play through with no major blocking issues; <strong>In-game</strong> = gameplay is reached but major issues remain; <strong>Menu</strong> = reaches a game menu only; <strong>Boot</strong> = reaches startup/logo only; <strong>Nothing</strong> = tested but no meaningful output. FIFA 15 is awaiting testing and is deliberately excluded from the tested-game ranking.</p>
   </div></section>
 
+
+  <section id="videos"><div class="wrap">
+    <h2>Gameplay videos</h2>
+    <p>Development footage and test demonstrations from AVOPS2. Select a video to open the original YouTube link in a new tab.</p>
+    <div class="video-grid">
+      <a class="video-card" href="https://www.youtube.com/watch?v=Js7T0DSImRk&amp;t=69s" target="_blank" rel="noopener noreferrer" aria-label="Watch the GTA III demo on YouTube">
+        <div class="video-thumb">
+          <img src="https://img.youtube.com/vi/Js7T0DSImRk/hqdefault.jpg" alt="GTA III AVOPS2 demo thumbnail" loading="lazy">
+          <span class="play-icon" aria-hidden="true">▶</span>
+        </div>
+        <div class="video-info">
+          <span class="video-kicker">DEVELOPMENT DEMO 01</span>
+          <h3>Grand Theft Auto III</h3>
+          <p>Open the original GTA III demonstration video.</p>
+          <span class="video-open">Watch on YouTube <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+      <a class="video-card" href="https://www.youtube.com/watch?v=ike7u99B_10&amp;t=91s" target="_blank" rel="noopener noreferrer" aria-label="Watch the GTA San Andreas gameplay demo on YouTube">
+        <div class="video-thumb">
+          <img src="https://img.youtube.com/vi/ike7u99B_10/hqdefault.jpg" alt="GTA San Andreas AVOPS2 gameplay thumbnail" loading="lazy">
+          <span class="play-icon" aria-hidden="true">▶</span>
+        </div>
+        <div class="video-info">
+          <span class="video-kicker">DEVELOPMENT DEMO 02</span>
+          <h3>Grand Theft Auto: San Andreas</h3>
+          <p>Open the original San Andreas gameplay demonstration.</p>
+          <span class="video-open">Watch on YouTube <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+      <a class="video-card" href="https://www.youtube.com/watch?v=gX99n_dlqIk&amp;t=24s" target="_blank" rel="noopener noreferrer" aria-label="Watch the FIFA 13 gameplay demo on YouTube">
+        <div class="video-thumb">
+          <img src="https://img.youtube.com/vi/gX99n_dlqIk/hqdefault.jpg" alt="FIFA 13 AVOPS2 gameplay thumbnail" loading="lazy">
+          <span class="play-icon" aria-hidden="true">▶</span>
+        </div>
+        <div class="video-info">
+          <span class="video-kicker">DEVELOPMENT DEMO 03</span>
+          <h3>FIFA 13</h3>
+          <p>Open the original FIFA 13 gameplay demonstration.</p>
+          <span class="video-open">Watch on YouTube <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+    </div>
+  </div></section>
+
   <section id="architecture"><div class="wrap">
     <h2>Inside the emulator</h2>
     <div class="grid">
@@ -190,7 +475,7 @@
       <h3>1. Prepare the required tools</h3>
       <ul>
         <li>64-bit Windows and an x86-64 CPU</li>
-        <li>Visual Studio 2022 with <strong>Desktop development with C++</strong></li>
+        <li>Visual Studio 2026 with <strong>Desktop development with C++</strong></li>
         <li>CMake and Ninja</li>
         <li>Qt 6, 64-bit, with Widgets and Multimedia for the selected compiler</li>
         <li>Your own legally obtained PS2 BIOS image</li>
@@ -243,6 +528,45 @@ cd AVOPS2</code>
   <p>AVOPS2 is an independent experimental software project. PlayStation is a trademark of Sony Interactive Entertainment. This project is not affiliated with or endorsed by Sony.</p>
   <p>Project source: <a href="https://github.com/khanhthin90-pixel/AVOPS2">github.com/khanhthin90-pixel/AVOPS2</a></p>
 </div></footer>
+
+  <script>
+    (() => {
+      const loader = document.getElementById('site-loader');
+      const skip = document.getElementById('loader-skip');
+      if (!loader) return;
+      let dismissed = false;
+      const dismiss = () => {
+        if (dismissed) return;
+        dismissed = true;
+        loader.classList.add('is-hidden');
+        window.setTimeout(() => loader.remove(), 850);
+      };
+      if (skip) skip.addEventListener('click', dismiss);
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const afterLoad = () => window.setTimeout(dismiss, reduced ? 0 : 1050);
+      if (document.readyState === 'complete') afterLoad();
+      else window.addEventListener('load', afterLoad, { once: true });
+      window.setTimeout(dismiss, 4200);
+
+      const links = [...document.querySelectorAll('header nav a[href^="#"]')];
+      const observed = links
+        .map(link => ({ link, section: document.querySelector(link.getAttribute('href')) }))
+        .filter(item => item.section);
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            observed.forEach(item => {
+              if (item.section === entry.target) item.link.classList.add('active');
+              else item.link.classList.remove('active');
+            });
+          });
+        }, { rootMargin: '-28% 0px -62% 0px', threshold: 0 });
+        observed.forEach(item => observer.observe(item.section));
+      }
+    })();
+  </script>
+
   <script>
     (() => {
       const buttons = [...document.querySelectorAll('.compat-filter')];
