@@ -104,7 +104,7 @@ def set_output(name: str, value: str) -> None:
         stream.write(f"{name}={safe_value}\n")
 
 
-def validate_and_generate() -> tuple[str, str]:
+def validate_and_generate() -> tuple[str, str, dict]:
     issue_title = os.environ.get("ISSUE_TITLE", "")
     issue_body = os.environ.get("ISSUE_BODY", "")
     issue_url = os.environ.get("ISSUE_URL", "")
@@ -253,12 +253,12 @@ th{{width:230px;color:#a9bdd5}}footer{{border-top:1px solid var(--line);margin-t
 
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(page, encoding="utf-8")
-    return report_path.as_posix(), game_title
+    return report_path.as_posix(), game_title, intelligence
 
 
 def main() -> int:
     try:
-        path, title = validate_and_generate()
+        path, title, intelligence = validate_and_generate()
     except ValidationError as exc:
         message = clean_one_line(str(exc))
         set_output("valid", "false")
