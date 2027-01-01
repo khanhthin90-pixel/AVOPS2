@@ -88,6 +88,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake ninja-build g++ python3
 
+      - name: Validate visual regression script syntax
+        run: python3 -m py_compile .github/scripts/visual_regression.py
+
       - name: Configure Software GS build
         run: |
           cmake -S . -B build -G Ninja \
