@@ -1,5 +1,7 @@
 # AVOPS2
 
+**Version: 0.7 (Experiment)**
+
 **An experimental PlayStation 2 emulator developed from scratch in C++17, with a Qt 6 desktop interface.**
 
 - **Official website:** https://khanhthin90-pixel.github.io/AVOPS2/
