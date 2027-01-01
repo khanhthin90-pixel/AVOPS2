@@ -152,6 +152,7 @@ jobs:
       - name: Create immutable, commit-specific Nightly Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
           SERVER_URL: ${{ github.server_url }}
