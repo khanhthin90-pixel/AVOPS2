@@ -14,7 +14,7 @@ from collections import Counter
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 
 STATUS_ORDER = ("Playable", "In-game", "Menu", "Boot", "Nothing")
@@ -211,6 +211,23 @@ def update_index(index_html: str, reports: list[Report]) -> str:
     return updated
 
 
+
+def render_sitemap(reports: list[Report]) -> str:
+    """Generate a complete GitHub Pages sitemap from the reports in this build."""
+    base_url = "https://khanhthin90-pixel.github.io/AVOPS2/"
+    urls = [base_url]
+    urls.extend(base_url + quote(report.path, safe="/-._~") for report in reports)
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for url in urls:
+        lines.extend(["  <url>", f"    <loc>{html.escape(url, quote=True)}</loc>", "  </url>"])
+    lines.append("</urlset>")
+    return "\n".join(lines) + "\n"
+
+
+
 def ignore_for_website(directory: str, names: list[str]) -> set[str]:
     ignored_dirs = {
         ".git", ".github", "_site", "__pycache__", "src", "tests",
@@ -265,6 +282,7 @@ def main() -> int:
         shutil.rmtree(output)
     shutil.copytree(root, output, ignore=ignore_for_website)
     (output / "index.html").write_text(generated_index, encoding="utf-8")
+    (output / "sitemap.xml").write_text(render_sitemap(reports), encoding="utf-8")
     (output / ".nojekyll").touch()
 
     for report in reports:
