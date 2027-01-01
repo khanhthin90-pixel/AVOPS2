@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 MANIFEST_NAME = "avops2-pages-build.json"
 REQUIRED_FILES = {"index.html", "downloads.html", "sitemap.xml", "robots.txt"}
 MAX_MANIFEST_BYTES = 2 * 1024 * 1024
-MAX_FILE_BYTES = 32 * 1024 * 1024
+MAX_FILE_BYTES = 64 * 1024 * 1024
 
 
 class VerificationError(RuntimeError):
@@ -110,6 +110,19 @@ def verify_once(base_url: str, expected_sha: str, timeout: int, attempt: int) ->
     raw = fetch_bytes(make_url(base_url, MANIFEST_NAME, probe), timeout, MAX_MANIFEST_BYTES)
     source_sha, files = validate_manifest(raw, expected_sha)
     failures, verified = [], 0
+
+    # Check the actual site root URL as well as the explicit index.html asset.
+    index_entry = next(item for item in files if item["path"] == "index.html")
+    try:
+        root_body = fetch_bytes(add_probe(base_url.rstrip("/") + "/", probe), timeout, MAX_FILE_BYTES)
+        root_sha = hashlib.sha256(root_body).hexdigest()
+        if len(root_body) != index_entry["size_bytes"] or root_sha != index_entry["sha256"]:
+            failures.append("homepage /: live content does not match the index.html build checksum")
+        else:
+            verified += 1
+    except VerificationError as exc:
+        failures.append(f"homepage /: {exc}")
+
     for item in files:
         path = item["path"]
         try:

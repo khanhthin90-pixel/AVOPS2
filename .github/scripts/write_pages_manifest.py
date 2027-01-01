@@ -12,7 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 MANIFEST_NAME = "avops2-pages-build.json"
-TRACKED_SUFFIXES = {".html", ".css", ".js", ".xml", ".txt", ".json"}
+TRACKED_SUFFIXES = {".html", ".css", ".js", ".xml", ".txt", ".json", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".avif", ".woff", ".woff2", ".ttf", ".otf", ".webmanifest"}
 REQUIRED_FILES = {"index.html", "downloads.html", "sitemap.xml", "robots.txt"}
 
 
@@ -85,6 +85,7 @@ def self_test() -> None:
             "robots.txt": b"User-agent: *\n",
             "games/fifa-13.html": b"<h1>FIFA 13</h1>",
             "assets/site.css": b"body{}",
+            "assets/logo.svg": b"<svg/>",
             "releases/releases.json": b'{"schema_version":1}',
         }
         for name, data in samples.items():
@@ -98,7 +99,7 @@ def self_test() -> None:
         assert loaded["source_commit"] == "a" * 40
         assert loaded["file_count"] == len(entries)
         assert entries["games/fifa-13.html"]["sha256"] == hashlib.sha256(samples["games/fifa-13.html"]).hexdigest()
-        assert MANIFEST_NAME not in entries and "assets/site.css" in entries
+        assert MANIFEST_NAME not in entries and "assets/site.css" in entries and "assets/logo.svg" in entries
         print(f"Manifest self-test passed ({len(entries)} tracked files).")
 
 
