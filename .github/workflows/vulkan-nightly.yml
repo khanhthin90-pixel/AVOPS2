@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
   pull_request:
     branches:
       - main

@@ -5,6 +5,11 @@ on:
     branches:
       - main
       - automation/nightly-release-v1
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
   pull_request:
     branches:
       - main
@@ -22,12 +27,12 @@ permissions:
 jobs:
   build-test-package:
     name: Build, test and package Windows x64
-    runs-on: windows-2022
+    runs-on: windows-2025-vs2026
     steps:
       - name: Check out source
         uses: actions/checkout@v6
 
-      - name: Install Qt 6 MSVC 2022
+      - name: Install Qt 6 MSVC 2022 kit for the VS 2026 toolchain
         id: qt
         uses: jurplel/install-qt-action@v4
         with:
@@ -45,7 +50,7 @@ jobs:
           if (-not $env:QT_ROOT_DIR) {
             throw "Qt was installed but QT_ROOT_DIR is missing."
           }
-          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DAVOPS2_VULKAN=OFF
+          cmake -S . -B build -G "Visual Studio 18 2026" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DAVOPS2_VULKAN=OFF
           if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
 
       - name: Build emulator and test programs
@@ -102,7 +107,7 @@ jobs:
             "Branch: $env:GITHUB_REF_NAME"
             "Built (UTC): $([DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))"
             "Workflow: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
-            "Configuration: Windows x64 / MSVC 2022 / Qt 6.8.3 / Release"
+            "Configuration: Windows x64 / Visual Studio 2026 / Qt 6.8.3 / Release"
             "Graphics backend: software GS (Vulkan is disabled in this hosted build)"
             "BIOS and game disc images are not included."
           ) | Set-Content -LiteralPath (Join-Path $stage "BUILD-INFO.txt") -Encoding utf8
@@ -174,7 +179,7 @@ jobs:
           Automated AVOPS2 Nightly prerelease.
 
           - Source commit: ${COMMIT_SHA}
-          - Build: Windows x64, MSVC 2022, Qt 6.8.3, Release
+          - Build: Windows x64, Visual Studio 2026, Qt 6.8.3, Release
           - Validation: the complete configured CTest suite passed before publication.
           - Graphics: software GS build; Vulkan is disabled in this hosted build.
           - BIOS and game disc images are not included.
