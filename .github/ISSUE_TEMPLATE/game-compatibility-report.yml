@@ -1,0 +1,111 @@
+name: AVOPS2 Game Compatibility Report
+description: Submit a PlayStation game test. GitHub Actions will validate the report, generate its HTML page, and open a draft pull request.
+title: "[AVOPS2 Game Report] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in the game details below. The title entered in the **Game title** field is used for the report; the Issue title is only used to identify this form.
+
+        Use the official game title shown on the disc, case, or game screen. Do not submit general questions or emulator bug reports here.
+
+        **Do not upload BIOS files, game disc images, or copyrighted game files.** Enter only the BIOS model/version and attach screenshots or short logs if helpful.
+  - type: input
+    id: game_title
+    attributes:
+      label: Game title
+      description: Official full game title, not a question or a description of the problem.
+      placeholder: "Grand Theft Auto III"
+    validations:
+      required: true
+  - type: input
+    id: serial
+    attributes:
+      label: Game serial / product code
+      description: Optional. For example SLUS-20062, SLES-xxxxx, or another disc product code.
+      placeholder: "SLUS-20062"
+    validations:
+      required: false
+  - type: input
+    id: avops2_version
+    attributes:
+      label: AVOPS2 version / build
+      description: Enter the version or commit/build identifier that you tested.
+      placeholder: "AVOPS2 v7"
+    validations:
+      required: true
+  - type: input
+    id: bios_model
+    attributes:
+      label: PS2 BIOS model / version
+      description: Enter the BIOS model/version only. Never attach the BIOS file.
+      placeholder: "SCPH-70012 BIOS v12"
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Compatibility status
+      description: Choose the highest level you personally verified.
+      options:
+        - Playable
+        - In-game
+        - Menu
+        - Boot
+        - Nothing
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Test environment
+      description: Operating system, CPU, GPU, RAM and graphics backend if known.
+      placeholder: "Windows 11; Ryzen 7; Radeon 780M; Vulkan GS"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Test result summary
+      description: State what actually happened. Do not claim Playable unless you verified sustained gameplay or a complete playthrough.
+      placeholder: "The game boots, reaches the title screen, and enters gameplay. Rendering works, but sound is intermittent."
+    validations:
+      required: true
+  - type: textarea
+    id: test_steps
+    attributes:
+      label: Test steps
+      description: Optional. Explain how you launched the game and what you tested.
+      placeholder: "Booted through the PS2 BIOS with Fast Boot disabled..."
+    validations:
+      required: false
+  - type: textarea
+    id: known_issues
+    attributes:
+      label: Known issues
+      description: Optional. List freezes, rendering, audio, input or performance issues.
+      placeholder: "Intro video freezes; gameplay has graphical glitches..."
+    validations:
+      required: false
+  - type: textarea
+    id: log_excerpt
+    attributes:
+      label: Log excerpt
+      description: Optional. Paste a short relevant log excerpt. Remove personal information first.
+      render: shell
+    validations:
+      required: false
+  - type: upload
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Attach screenshots that show the actual result. Do not attach BIOS or game files.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      options:
+        - label: I confirm this is a PlayStation game and these are my own test observations.
+          required: true
