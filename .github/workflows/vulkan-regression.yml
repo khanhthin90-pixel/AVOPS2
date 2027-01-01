@@ -29,10 +29,6 @@ jobs:
     name: Vulkan GS regression on Mesa Lavapipe
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
-      VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
-      VK_INSTANCE_LAYERS: VK_LAYER_KHRONOS_validation
     steps:
       - name: Check out source
         uses: actions/checkout@v6
@@ -45,13 +41,88 @@ jobs:
             libvulkan-dev mesa-vulkan-drivers vulkan-tools \
             glslang-tools vulkan-validationlayers
 
-      - name: Verify Lavapipe and validation layer
+      - name: Discover Lavapipe ICD and validation layer
+        shell: bash
         run: |
           set -euo pipefail
+          : > vulkan-device.txt
+          exec > >(tee -a vulkan-device.txt) 2>&1
+
+          echo "Searching Vulkan ICD manifests..."
+          mapfile -t lvp_icds < <(
+            for dir in /usr/share/vulkan/icd.d /etc/vulkan/icd.d; do
+              if [[ -d "$dir" ]]; then
+                find "$dir" -maxdepth 2 -type f \
+                  \( -iname '*lvp*.json' -o -iname '*lavapipe*.json' \) -print
+              fi
+            done | sort -u
+          )
+
+          if (( ${#lvp_icds[@]} == 0 )); then
+            echo "::error::No Lavapipe ICD manifest was found."
+            echo "Available ICD manifests:"
+            find /usr/share/vulkan /etc/vulkan -type f -name '*.json' -print 2>/dev/null || true
+            echo "mesa-vulkan-drivers package files:"
+            dpkg -L mesa-vulkan-drivers || true
+            exit 1
+          fi
+
+          LVP_ICD="${lvp_icds[0]}"
+          test -s "$LVP_ICD"
+          echo "Using Lavapipe ICD: $LVP_ICD"
+          echo "VK_ICD_FILENAMES=$LVP_ICD" >> "$GITHUB_ENV"
+          echo "VK_DRIVER_FILES=$LVP_ICD" >> "$GITHUB_ENV"
+
+          echo "Searching for VK_LAYER_KHRONOS_validation manifest..."
+          mapfile -t validation_manifests < <(
+            for dir in /usr/share/vulkan/explicit_layer.d /etc/vulkan/explicit_layer.d; do
+              if [[ -d "$dir" ]]; then
+                find "$dir" -maxdepth 2 -type f -iname '*validation*.json' -print
+              fi
+            done | sort -u
+          )
+
+          VALIDATION_MANIFEST=""
+          for manifest in "${validation_manifests[@]}"; do
+            if grep -q 'VK_LAYER_KHRONOS_validation' "$manifest"; then
+              VALIDATION_MANIFEST="$manifest"
+              break
+            fi
+          done
+
+          if [[ -z "$VALIDATION_MANIFEST" ]] || [[ ! -s "$VALIDATION_MANIFEST" ]]; then
+            echo "::error::VK_LAYER_KHRONOS_validation manifest was not found."
+            echo "Available explicit layer manifests:"
+            find /usr/share/vulkan /etc/vulkan -type f -name '*.json' -print 2>/dev/null || true
+            echo "vulkan-validationlayers package files:"
+            dpkg -L vulkan-validationlayers || true
+            exit 1
+          fi
+
+          echo "Using validation layer manifest: $VALIDATION_MANIFEST"
+          echo "VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation" >> "$GITHUB_ENV"
+
+      - name: Verify Lavapipe and validation layer
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${VK_ICD_FILENAMES:?Lavapipe ICD was not exported}"
+          : "${VK_DRIVER_FILES:?Vulkan driver manifest was not exported}"
+          : "${VK_INSTANCE_LAYERS:?Validation layer was not enabled}"
           test -s "$VK_ICD_FILENAMES"
-          vulkaninfo --summary 2>&1 | tee vulkan-device.txt
-          grep -q "llvmpipe\|lavapipe" vulkan-device.txt
-          vulkaninfo 2>&1 | grep -m 1 "VK_LAYER_KHRONOS_validation"
+
+          echo "Active ICD: $VK_ICD_FILENAMES"
+          echo "Forced instance layer: $VK_INSTANCE_LAYERS"
+          vulkaninfo --summary 2>&1 | tee -a vulkan-device.txt
+
+          if ! grep -Eqi 'llvmpipe|lavapipe' vulkan-device.txt; then
+            echo "::error::Vulkan did not report the Lavapipe/llvmpipe device."
+            exit 1
+          fi
+          if ! grep -q 'VK_LAYER_KHRONOS_validation' vulkan-device.txt; then
+            echo "::error::Vulkan did not report VK_LAYER_KHRONOS_validation."
+            exit 1
+          fi
 
       - name: Configure Vulkan-only headless build
         run: |
