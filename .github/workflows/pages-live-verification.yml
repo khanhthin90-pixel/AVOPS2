@@ -1,0 +1,79 @@
+name: AVOPS2 Pages Live Verification
+
+on:
+  workflow_run:
+    workflows:
+      - AVOPS2 Compatibility Website
+    types:
+      - completed
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/scripts/write_pages_manifest.py"
+      - ".github/scripts/verify_pages_live.py"
+      - ".github/workflows/compatibility-pages.yml"
+      - ".github/workflows/pages-live-verification.yml"
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: "Optional full commit SHA to require from the currently deployed site"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avops2-pages-live-${{ github.event.workflow_run.id || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  self-test:
+    name: Test Pages manifest and verifier
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile Python scripts
+        run: python3 -m py_compile .github/scripts/write_pages_manifest.py .github/scripts/verify_pages_live.py
+      - name: Run manifest self-test
+        run: python3 .github/scripts/write_pages_manifest.py --self-test
+      - name: Run live-verifier self-test
+        run: python3 .github/scripts/verify_pages_live.py --self-test
+
+  verify-live-site:
+    name: Verify public GitHub Pages deployment
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out trusted verifier from main
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref }}
+          persist-credentials: false
+      - name: Verify deployed public files and source commit
+        env:
+          EXPECTED_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.expected_sha || '' }}
+        run: |
+          args=(
+            --base-url "https://khanhthin90-pixel.github.io/AVOPS2/"
+            --attempts 40
+            --retry-delay 15
+            --timeout 20
+          )
+          if [[ -n "$EXPECTED_SHA" ]]; then
+            args+=(--expected-sha "$EXPECTED_SHA")
+          fi
+          python3 .github/scripts/verify_pages_live.py "${args[@]}"
