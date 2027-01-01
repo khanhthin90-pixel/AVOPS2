@@ -175,9 +175,22 @@ def audit_catalog(root: Path) -> dict:
             title_groups[item.normalized_title].append(item)
         if item.serial:
             serial_groups[item.serial].append(item)
+    title_warnings: list[str] = []
     for group in title_groups.values():
         if len(group) > 1:
-            errors.append("Duplicate normalized game title: " + ", ".join(x.path for x in group))
+            serial_values = [item.serial for item in group]
+            known_serials = [value for value in serial_values if value]
+            if all(serial_values) and len(set(known_serials)) == len(group):
+                # Different disc serials identify separate regional/revision variants.
+                continue
+            if len(known_serials) != len(set(known_serials)) or not known_serials:
+                errors.append("Duplicate normalized game title without distinct serials: " + ", ".join(x.path for x in group))
+            else:
+                title_warnings.append(
+                    "Same title appears in multiple reports but at least one report has no structured serial: "
+                    + ", ".join(x.path for x in group)
+                    + ". Check whether these are distinct regional editions."
+                )
     for serial, group in serial_groups.items():
         if len(group) > 1:
             errors.append(f"Duplicate game serial {serial}: " + ", ".join(f"{x.title} ({x.path})" for x in group))
@@ -187,7 +200,7 @@ def audit_catalog(root: Path) -> dict:
     missing_environment = sum(not x.fields.get("testenvironment") for x in entries)
     missing_build = sum(not x.fields.get("avops2versionbuild") for x in entries)
     missing_bios = sum(not x.fields.get("ps2biosmodelversion") for x in entries)
-    warnings = []
+    warnings = list(title_warnings)
     if missing_serial:
         warnings.append(f"{missing_serial} existing report(s) have no structured game serial/product code.")
     if missing_environment:
@@ -214,17 +227,34 @@ def analyze_submission(
     title_key = normalize_title(game_title)
     serial_key = canonical_serial(serial)
 
+    ascii_title = unicodedata.normalize("NFKD", game_title).encode("ascii", "ignore").decode().casefold()
+    base_slug = re.sub(r"[^a-z0-9]+", "-", ascii_title).strip("-")[:64].rstrip("-")
+    report_slug = base_slug
+
     for item in entries:
-        if item.normalized_title == title_key:
-            blocking.append(
-                f"A report for {item.title} already exists at {item.path}. "
-                "Update or review that report instead of creating a second page."
-            )
-        elif serial_key and item.serial == serial_key:
+        if serial_key and item.serial == serial_key:
             blocking.append(
                 f"Game serial {serial_key} is already assigned to {item.title} ({item.path}). "
                 "Check the region/version or update the existing report."
             )
+        elif item.normalized_title == title_key:
+            if serial_key and item.serial and serial_key != item.serial:
+                report_slug = f"{base_slug}-{serial_key.casefold()}"
+                warnings.append(
+                    f"The title already exists as {item.title} with serial {item.serial}. "
+                    f"This submission has a different serial ({serial_key}), so it will use a separate regional/version page."
+                )
+            elif serial_key and not item.serial:
+                report_slug = f"{base_slug}-{serial_key.casefold()}"
+                warnings.append(
+                    f"An older report for {item.title} has no structured serial ({item.path}). "
+                    f"This submission uses {serial_key} and will get a separate page; a maintainer should confirm it is a distinct edition."
+                )
+            else:
+                blocking.append(
+                    f"A report for {item.title} already exists at {item.path}. "
+                    "The title/serial does not identify a separate edition; update or review that report instead."
+                )
         elif title_key and item.normalized_title:
             ratio = SequenceMatcher(None, title_key, item.normalized_title).ratio()
             length_ratio = min(len(title_key), len(item.normalized_title)) / max(len(title_key), len(item.normalized_title))
@@ -234,10 +264,8 @@ def analyze_submission(
                     "Check that this is not a spelling/duplicate variant."
                 )
 
-    ascii_title = unicodedata.normalize("NFKD", game_title).encode("ascii", "ignore").decode().casefold()
-    slug = re.sub(r"[^a-z0-9]+", "-", ascii_title).strip("-")[:64].rstrip("-")
-    expected_path = root / "games" / f"{slug}.html"
-    if expected_path.exists() and not any(expected_path.name in msg for msg in blocking):
+    expected_path = root / "games" / f"{report_slug}.html"
+    if expected_path.exists():
         blocking.append(f"The destination {expected_path.relative_to(root).as_posix()} already exists. Check the existing report.")
 
     if serial and not serial_key:
@@ -282,6 +310,7 @@ def analyze_submission(
         "warnings": list(dict.fromkeys(warnings)),
         "catalog_errors": audit["errors"],
         "catalog_summary": f"Current catalogue: {len(entries)} reports. {status_counts}.",
+        "report_slug": report_slug,
     }
 
 
