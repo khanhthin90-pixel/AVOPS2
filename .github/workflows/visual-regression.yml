@@ -1,0 +1,137 @@
+name: AVOPS2 BIOS Visual Regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/visual-regression.yml"
+      - ".github/scripts/**"
+      - ".github/visual-baselines/**"
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/visual-regression.yml"
+      - ".github/scripts/**"
+      - ".github/visual-baselines/**"
+      - "CMakeLists.txt"
+      - "src/**"
+      - "tests/**"
+      - "tools/**"
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Number of BIOS frames to emulate"
+        required: false
+        default: "600"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bios-visual-regression:
+    name: Software GS BIOS visual regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BIOS_REPOSITORY: ${{ vars.BIOS_REPOSITORY }}
+      FRAMES: ${{ inputs.frames || '600' }}
+      BIOS_FILE: ps2-0230a-20080220.bin
+    steps:
+      - name: Check out AVOPS2 source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check private BIOS configuration
+        id: bios-config
+        shell: bash
+        env:
+          BIOS_REPO_TOKEN: ${{ secrets.BIOS_REPO_TOKEN }}
+        run: |
+          if [[ -n "$BIOS_REPOSITORY" && -n "$BIOS_REPO_TOKEN" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::BIOS test is not configured. Set Actions variable BIOS_REPOSITORY and secret BIOS_REPO_TOKEN; core tests will still run."
+          fi
+
+      - name: Check out private BIOS repository
+        if: steps.bios-config.outputs.configured == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ vars.BIOS_REPOSITORY }}
+          token: ${{ secrets.BIOS_REPO_TOKEN }}
+          path: .private-bios
+          persist-credentials: false
+
+      - name: Verify and stage BIOS
+        id: bios-file
+        if: steps.bios-config.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=".private-bios/$BIOS_FILE"
+          test -s "$source"
+          echo "f609ed1ca62437519828cdd824b5ea79417fd756e71a4178443483e3781fedd2  $source" | sha256sum --check -
+          destination="$RUNNER_TEMP/avops2-bios/$BIOS_FILE"
+          mkdir -p "$(dirname "$destination")"
+          cp "$source" "$destination"
+          echo "path=$destination" >> "$GITHUB_OUTPUT"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ python3
+
+      - name: Validate visual regression script syntax
+        run: python3 -m py_compile .github/scripts/visual_regression.py
+
+      - name: Configure Software GS build
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DAVOPS2_VULKAN=OFF \
+            -DAVOPS2_QT=OFF
+
+      - name: Build emulator and tests
+        run: cmake --build build --parallel 2
+
+      - name: Run core and differential tests
+        run: ctest --test-dir build --output-on-failure --timeout 300
+
+      - name: Run BIOS visual checkpoints
+        if: steps.bios-config.outputs.configured == 'true'
+        run: |
+          python3 .github/scripts/visual_regression.py \
+            --headless build/headless \
+            --bios "$BIOS_PATH" \
+            --frames "$FRAMES" \
+            --out build/visual-regression \
+            --baseline .github/visual-baselines/ps2-0230a-20080220.json
+        env:
+          BIOS_PATH: ${{ steps.bios-file.outputs.path }}
+
+      - name: Record BIOS configuration instructions
+        if: steps.bios-config.outputs.configured != 'true'
+        run: |
+          mkdir -p build/visual-regression
+          cat > build/visual-regression/BIOS_SETUP_REQUIRED.txt <<'EOF'
+          BIOS visual checkpoints were skipped because the private BIOS source is not configured.
+          Set the Actions variable BIOS_REPOSITORY and secret BIOS_REPO_TOKEN.
+          See docs/BIOS_VISUAL_REGRESSION.md for the exact setup.
+          EOF
+
+      - name: Upload BIOS screenshots and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: avops2-bios-visual-${{ github.sha }}
+          path: |
+            build/visual-regression/
+          if-no-files-found: warn
+          retention-days: 14
