@@ -95,6 +95,22 @@ Some PS2 systems from the SCPH-75000 generation onward handle PS1 software throu
 
 **Important limitations:** AVOPS2 does not yet have a complete PS1-style CD drive, GTE, PS1 controller support, PS1 memory cards, or PS1 audio. Therefore, **commercial PS1 games have not been confirmed to run**. This is an experimental compatibility research path, not a complete PS1 gaming feature.
 
+## Separate PlayStation 1 emulator: AVOPSEMU_PS1
+
+AVOPS2 is not the only PS1-related project in this development effort. **[AVOPSEMU_PS1](https://github.com/nguyenthithinhbl88-code/AVOPSEMU_PS1)** is a separate, dedicated PlayStation 1 emulator project. It has its own C++17 emulation core and desktop/CLI frontends; it is not a subsystem or renamed version of AVOPS2.
+
+The related projects have different purposes:
+
+| Project | Purpose |
+|---|---|
+| [AVOPS2](https://github.com/khanhthin90-pixel/AVOPS2) | PlayStation 2 emulator, including experimental PS1DRV compatibility research for SCPH-75000-and-later PS2 systems. |
+| [AVOPSEMU_PS1](https://github.com/nguyenthithinhbl88-code/AVOPSEMU_PS1) | Dedicated PlayStation 1 emulator with its own C++17 core, Windows Win32/GDI frontend, optional Qt 6 frontend, and Linux CLI target. |
+| [AVOPSEMU_PS1_WEB](https://github.com/khanhthin90-pixel/AVOPSEMU_PS1_WEB) | Separate WebAssembly/browser port of AVOPSEMU_PS1. |
+
+The PS1 emulator's upstream source reached the **v79** development line on **December 16, 2026**. As of **January 2, 2027**, no newer upstream source-code commit is recorded. This is a development-activity note, not a claim that AVOPSEMU_PS1 has been discontinued or abandoned. Its current state and latest changes should be checked in its own repository and [Web Port](https://avopsemu-ps1.khanhthin90.workers.dev/).
+
+Do not interpret AVOPS2's experimental PS1DRV work as a replacement for AVOPSEMU_PS1, or interpret AVOPSEMU_PS1's progress as evidence that PS1 games already run in AVOPS2.
+
 ## Disc image formats and current limitations
 
 The disc-reading path currently supports:
